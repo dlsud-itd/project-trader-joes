@@ -22,6 +22,48 @@
       "when": 1792767305038,
       "tag": "0002_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793358496818,
+      "tag": "0003_ai_screenings",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793415864734,
+      "tag": "0004_screening_failure_reason",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793430063590,
+      "tag": "0005_add-applicant-role",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794659361864,
+      "tag": "0006_job_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794667974359,
+      "tag": "0007_notes_and_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795182748309,
+      "tag": "0008_resume_storage",
+      "breakpoints": true
     }
   ]
 }

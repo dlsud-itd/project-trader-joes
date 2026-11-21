@@ -1,0 +1,98 @@
+<div class="board" cdkDropListGroup>
+  @for (column of columns(); track column.stage) {
+    <section class="column" [attr.aria-label]="column.stage">
+      <header class="column__head">
+        <span class="tf-stage" [class]="'tf-stage--' + column.stage">{{
+          column.stage
+        }}</span>
+        <span class="column__count">{{ column.rows.length }}</span>
+      </header>
+
+      <div
+        class="column__cards"
+        cdkDropList
+        cdkDropListSortingDisabled
+        [cdkDropListData]="column.stage"
+        [cdkDropListDisabled]="!canMove()"
+        (cdkDropListDropped)="drop($event)"
+      >
+        @for (row of column.rows; track row.id) {
+          <article
+            class="card"
+            cdkDrag
+            [cdkDragData]="row"
+            [cdkDragDisabled]="!canMove() || isMoving(row.id)"
+            [class.is-moving]="isMoving(row.id)"
+          >
+            <div class="card__who">
+              <span class="avatar" aria-hidden="true">{{
+                initials(row.full_name)
+              }}</span>
+              <span class="card__text">
+                <a class="card__name" [routerLink]="[profilePath, row.id]">
+                  {{ row.full_name }}
+                </a>
+                <span class="card__sub">{{ row.posting_title }}</span>
+              </span>
+            </div>
+
+            @if (row.rating.average !== null || row.note_count) {
+              <div class="card__review">
+                @if (row.rating.average !== null) {
+                  <app-rating-average [rating]="row.rating" />
+                }
+                <app-note-count [count]="row.note_count" />
+              </div>
+            }
+
+            <div class="card__foot">
+              <app-fit-score-badge
+                variant="pill"
+                [score]="row.screening?.fit_score"
+                [status]="row.screening?.status"
+              />
+              <span class="card__date">{{
+                row.submitted_at | date: dateFormat
+              }}</span>
+            </div>
+
+            @if (canMove()) {
+              <!-- Keyboard and touch alternative to dragging -->
+              <select
+                #stageMenu
+                class="card__move"
+                [attr.aria-label]="'Stage for ' + row.full_name"
+                [disabled]="isMoving(row.id)"
+                (change)="pickStage(row, stageMenu.value)"
+              >
+                @for (stage of stages; track stage) {
+                  <option
+                    [value]="stage"
+                    [selected]="stage === row.kanban_stage"
+                  >
+                    {{ stage }}
+                  </option>
+                }
+              </select>
+            }
+          </article>
+        } @empty {
+          <p class="column__empty">No applicants</p>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+<!-- Always present so screen readers announce each new notice -->
+<p class="notice" role="status" aria-live="polite">
+  @if (notice(); as message) {
+    <span class="notice__text">
+      <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+        <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
+        <path d="M3 5.5l7 5.5 7-5.5" />
+      </svg>
+      {{ message }}
+    </span>
+  }
+</p>

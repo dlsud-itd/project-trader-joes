@@ -7,6 +7,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { User, UserRole } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus } from '../../core/job-postings';
 import { Apply } from './apply';
@@ -81,7 +83,70 @@ describe('Apply page', () => {
     await settle();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
+
+  const signInAs = async (role: UserRole) => {
+    const user: User = {
+      id: 3,
+      email: 'paula@example.com',
+      first_name: 'Paula',
+      last_name: 'Ng',
+      role,
+      created_at: '2026-11-01T00:00:00Z',
+    };
+    TestBed.inject(AuthService)
+      .login({ email: user.email, password: 'Password123' })
+      .subscribe();
+    http.expectOne(`${API}/auth/login`).flush({ token: TOKEN, user });
+    await settle();
+  };
+  const valueOf = (id: string): string =>
+    fixture.debugElement.query(By.css(`#${id}`)).nativeElement.value;
+  /** The link on the thank-you screen with this text, if shown. */
+  const doneLink = (label: string): HTMLAnchorElement | undefined =>
+    fixture.debugElement
+      .queryAll(By.css('.done a'))
+      .map((el) => el.nativeElement as HTMLAnchorElement)
+      .find((link) => link.textContent?.trim() === label);
+  /** Answers the application and resume requests with success. */
+  const finishSending = async () => {
+    http.expectOne(`${API}/applications`).flush({
+      message: 'Application submitted successfully.',
+      application: {
+        id: 101,
+        job_posting_id: 7,
+        kanban_stage: 'Applied',
+        submitted_at: '',
+      },
+      upload_token: TOKEN,
+    });
+    await settle();
+    http
+      .expectOne(`${API}/resumes`)
+      .flush({ message: 'Resume uploaded successfully.', resume: {} });
+    await settle();
+  };
+
+  it('fills in the name and email of a signed-in applicant', async () => {
+    await signInAs(UserRole.APPLICANT);
+    expect(valueOf('full_name')).toBe('Paula Ng');
+    expect(valueOf('email')).toBe('paula@example.com');
+  });
+
+  it('keeps what the applicant already typed', async () => {
+    type('full_name', 'Paula Mitchel Ng');
+    await signInAs(UserRole.APPLICANT);
+    expect(valueOf('full_name')).toBe('Paula Mitchel Ng');
+    expect(valueOf('email')).toBe('paula@example.com');
+  });
+
+  it('does not fill in the form for staff', async () => {
+    await signInAs(UserRole.RECRUITER);
+    expect(valueOf('full_name')).toBe('');
+  });
 
   it('shows the role being applied for', () => {
     expect(text()).toContain('Apply for Software Developer');
@@ -141,6 +206,24 @@ describe('Apply page', () => {
 
     expect(text()).toContain('Application sent');
     expect(text()).toContain('juan@example.com');
+    // Signed out: no account to track it with yet.
+    const register = doneLink('Create an account with this email to track it');
+    expect(register?.getAttribute('href')).toBe('/careers/register');
+    expect(doneLink('Track this application')).toBeUndefined();
+  });
+
+  it('lets a signed-in applicant track the application', async () => {
+    await signInAs(UserRole.APPLICANT);
+    chooseResume();
+    fixture.detectChanges();
+    await submit();
+    await finishSending();
+
+    const track = doneLink('Track this application');
+    expect(track?.getAttribute('href')).toBe('/careers/applications');
+    expect(
+      doneLink('Create an account with this email to track it'),
+    ).toBeUndefined();
   });
 
   it('shows the API error when the application is refused', async () => {
@@ -176,7 +259,7 @@ describe('Apply page', () => {
     http
       .expectOne(`${API}/resumes`)
       .flush(
-        { error: 'Upload a PDF or Word (.docx) file.' },
+        { error: 'Upload a PDF file.' },
         { status: 400, statusText: 'Bad' },
       );
     await settle();

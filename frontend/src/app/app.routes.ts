@@ -1,6 +1,18 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { AppPath } from './core/app-paths';
+import {
+  applicantGuard,
+  authGuard,
+  guestGuard,
+  roleGuard,
+  staffGuard,
+} from './core/auth/auth.guards';
+import { UserRole } from './core/auth/auth.models';
 import { unsavedChangesGuard } from './core/job-postings';
+import { BOARD_VIEW_QUERY } from './pages/applications/applications-view';
+
+/** Where the old /pipeline link now goes. */
+const BOARD_VIEW_URL = `${AppPath.APPLICATIONS}?${BOARD_VIEW_QUERY}`;
 
 export const routes: Routes = [
   {
@@ -9,7 +21,7 @@ export const routes: Routes = [
     title: 'Sign in · TalentFlow',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
-    {
+  {
     // Public pages for applicants. No sign-in needed.
     path: 'careers',
     loadComponent: () =>
@@ -22,6 +34,36 @@ export const routes: Routes = [
           import('./pages/careers/careers').then((m) => m.Careers),
       },
       {
+        // Applicant account routes. Listed before ':id' so 'login'/'register'
+        // are matched as literal paths, not as a career-detail id.
+        path: 'login',
+        canActivate: [guestGuard],
+        title: 'Sign in · TalentFlow',
+        loadComponent: () =>
+          import('./pages/applicant-login/applicant-login').then(
+            (m) => m.ApplicantLogin,
+          ),
+      },
+      {
+        path: 'register',
+        canActivate: [guestGuard],
+        title: 'Create account · TalentFlow',
+        loadComponent: () =>
+          import('./pages/applicant-register/applicant-register').then(
+            (m) => m.ApplicantRegister,
+          ),
+      },
+      {
+        // The applicant's own applications. Also listed before ':id'.
+        path: 'applications',
+        canActivate: [applicantGuard],
+        title: 'My applications · TalentFlow',
+        loadComponent: () =>
+          import('./pages/my-applications/my-applications').then(
+            (m) => m.MyApplications,
+          ),
+      },
+      {
         path: ':id',
         title: 'Careers · TalentFlow',
         loadComponent: () =>
@@ -32,9 +74,10 @@ export const routes: Routes = [
     ],
   },
   {
-    // Everything inside the shell requires a signed-in user.
+    // Everything inside the shell requires a signed-in staff member
+    // (manager or recruiter).
     path: '',
-    canActivate: [authGuard],
+    canActivate: [authGuard, staffGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
@@ -53,7 +96,7 @@ export const routes: Routes = [
       {
         path: 'postings/new',
         title: 'New job posting · TalentFlow',
-        canActivate: [roleGuard('manager')],
+        canActivate: [roleGuard(UserRole.MANAGER)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./pages/posting-form/posting-form').then(
@@ -63,7 +106,7 @@ export const routes: Routes = [
       {
         path: 'postings/:id/edit',
         title: 'Edit job posting · TalentFlow',
-        canActivate: [roleGuard('manager')],
+        canActivate: [roleGuard(UserRole.MANAGER)],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () =>
           import('./pages/posting-form/posting-form').then(
@@ -71,9 +114,30 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'applications',
+        title: 'Applications · TalentFlow',
+        loadComponent: () =>
+          import('./pages/applications/applications').then(
+            (m) => m.Applications,
+          ),
+      },
+      {
+        // The pipeline board is now the Board view of Applications.
+        path: 'pipeline',
+        redirectTo: BOARD_VIEW_URL,
+      },
+      {
+        path: 'applications/:id',
+        title: 'Applicant · TalentFlow',
+        loadComponent: () =>
+          import('./pages/applicant-profile/applicant-profile').then(
+            (m) => m.ApplicantProfile,
+          ),
+      },
+      {
         path: 'team',
         title: 'Team accounts · TalentFlow',
-        canActivate: [roleGuard('manager')],
+        canActivate: [roleGuard(UserRole.MANAGER)],
         loadComponent: () => import('./pages/team/team').then((m) => m.Team),
       },
     ],

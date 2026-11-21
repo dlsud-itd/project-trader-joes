@@ -15,7 +15,14 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { User, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import {
+  fullName,
+  JobAssignment,
+  JobAssignmentsService,
+  JobAssignmentWithUser,
+} from '../../core/job-assignments';
 import {
   JobPosting,
   JobPostingResponse,
@@ -24,6 +31,8 @@ import {
   STATUS_LABELS,
   splitRequirements,
 } from '../../core/job-postings';
+import { UsersService } from '../../core/users';
+import { PostingAssignments } from './posting-assignments';
 
 /** Status tabs above the list. Values match JobPostingStatus. */
 enum PostingFilter {
@@ -36,18 +45,31 @@ type RequirementsPreview = { shown: string[]; more: number };
 
 const PREVIEW_REQUIREMENTS = 4;
 
+const NO_ASSIGNMENTS: JobAssignmentWithUser[] = [];
+
+/** Shown when the API gives no reason of its own. */
+enum AssignmentError {
+  ASSIGN = 'Could not assign the recruiter.',
+  REMOVE = 'Could not remove the recruiter.',
+  LOAD_ASSIGNMENTS = 'Could not load recruiter assignments.',
+  LOAD_RECRUITERS = 'Could not load the recruiters.',
+}
+
 /**
- * Lists every job posting for signed-in staff.
- * Managers can also create, edit, and open or close postings from here.
+ * Lists every job posting for signed-in staff, with the recruiters assigned
+ * to each (WBS 4.5.2.1). Managers can also create, edit, open or close, and
+ * delete postings, and assign recruiters to them here.
  */
 @Component({
   selector: 'app-postings',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, PostingAssignments],
   templateUrl: './postings.html',
   styleUrl: './postings.scss',
 })
 export class Postings implements OnInit {
   private readonly postingsApi = inject(JobPostingsService);
+  private readonly assignmentsApi = inject(JobAssignmentsService);
+  private readonly usersApi = inject(UsersService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -58,7 +80,9 @@ export class Postings implements OnInit {
 
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly status = JobPostingStatus;
-  protected readonly canManage = computed(() => this.auth.hasRole('manager'));
+  protected readonly canManage = computed(() =>
+    this.auth.hasRole(UserRole.MANAGER),
+  );
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -69,14 +93,35 @@ export class Postings implements OnInit {
   });
   protected readonly pendingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly confirming = signal<JobPosting | null>(null);
+  protected readonly deleting = signal<JobPosting | null>(null);
   protected readonly flash = signal<string | null>(null);
   private readonly highlightId = signal<number | null>(null);
   private readonly query = toSignal(this.searchControl.valueChanges, {
     initialValue: '',
   });
 
+  protected readonly assignments = signal<JobAssignmentWithUser[]>([]);
+  /** Recruiters a manager can assign; recruiters can't list accounts. */
+  protected readonly recruiters = signal<User[]>([]);
+  protected readonly currentUserId = computed(
+    () => this.auth.user()?.id ?? null,
+  );
+
+  private readonly assignmentsByPosting = computed(() => {
+    const byPosting = new Map<number, JobAssignmentWithUser[]>();
+    for (const a of this.assignments()) {
+      byPosting.set(a.job_posting_id, [
+        ...(byPosting.get(a.job_posting_id) ?? []),
+        a,
+      ]);
+    }
+    return byPosting;
+  });
+
   private readonly dialog =
     viewChild<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly deleteDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
 
   protected readonly counts = computed(() => {
     const all = this.postings();
@@ -137,6 +182,90 @@ export class Postings implements OnInit {
             apiErrorMessage(err, 'Could not load job postings.'),
           ),
       });
+    this.loadAssignments();
+  }
+
+  protected assignmentsFor(posting: JobPosting): JobAssignmentWithUser[] {
+    return this.assignmentsByPosting().get(posting.id) ?? NO_ASSIGNMENTS;
+  }
+
+  protected assign(posting: JobPosting, userId: number): void {
+    const recruiter = this.recruiters().find((r: User) => r.id === userId);
+    if (!recruiter) return;
+    this.startAction(posting);
+    this.assignmentsApi
+      .assign(posting.id, userId)
+      .pipe(
+        finalize(() => this.endAction(posting)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (created: JobAssignment) => {
+          this.assignments.update((list: JobAssignmentWithUser[]) => [
+            ...list,
+            { ...created, user: recruiter },
+          ]);
+          this.flash.set(
+            `${fullName(recruiter)} was assigned to “${posting.title}”.`,
+          );
+        },
+        error: (err: unknown) =>
+          this.actionError.set(apiErrorMessage(err, AssignmentError.ASSIGN)),
+      });
+  }
+
+  protected unassign(
+    posting: JobPosting,
+    assignment: JobAssignmentWithUser,
+  ): void {
+    this.startAction(posting);
+    this.assignmentsApi
+      .remove(assignment.id)
+      .pipe(
+        finalize(() => this.endAction(posting)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.assignments.update((list: JobAssignmentWithUser[]) =>
+            list.filter((a: JobAssignmentWithUser) => a.id !== assignment.id),
+          );
+          this.flash.set(
+            `${fullName(assignment.user)} was removed from ` +
+              `“${posting.title}”.`,
+          );
+        },
+        error: (err: unknown) =>
+          this.actionError.set(apiErrorMessage(err, AssignmentError.REMOVE)),
+      });
+  }
+
+  /** Assignments for every staff member; recruiters to pick for managers. */
+  private loadAssignments(): void {
+    this.assignmentsApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: JobAssignmentWithUser[]) => this.assignments.set(list),
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, AssignmentError.LOAD_ASSIGNMENTS),
+          ),
+      });
+    if (!this.canManage()) return;
+    this.usersApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: User[]) =>
+          this.recruiters.set(
+            list.filter((u: User) => u.role === UserRole.RECRUITER),
+          ),
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, AssignmentError.LOAD_RECRUITERS),
+          ),
+      });
   }
 
   protected clearFilters(): void {
@@ -177,22 +306,65 @@ export class Postings implements OnInit {
     this.confirming.set(null);
   }
 
-  private setStatus(posting: JobPosting, status: JobPostingStatus): void {
+  /** Deleting can't be undone, so it always asks first. */
+  protected askDelete(posting: JobPosting): void {
+    this.deleting.set(posting);
+    this.deleteDialog()?.nativeElement.showModal();
+  }
+
+  protected cancelDelete(): void {
+    this.deleteDialog()?.nativeElement.close();
+    this.deleting.set(null);
+  }
+
+  /** The API refuses (409) when the posting has applicants. */
+  protected confirmDelete(): void {
+    const posting = this.deleting();
+    this.cancelDelete();
+    if (!posting) return;
+    this.startAction(posting);
+    this.postingsApi
+      .remove(posting.id)
+      .pipe(
+        finalize(() => this.endAction(posting)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.postings.update((list: JobPosting[]) =>
+            list.filter((p: JobPosting) => p.id !== posting.id),
+          );
+          this.flash.set(`“${posting.title}” was deleted.`);
+        },
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, 'Could not delete the posting.'),
+          ),
+      });
+  }
+
+  private startAction(posting: JobPosting): void {
     this.actionError.set(null);
     this.flash.set(null);
     this.pendingIds.update((ids: ReadonlySet<number>) =>
       new Set(ids).add(posting.id),
     );
+  }
+
+  private endAction(posting: JobPosting): void {
+    this.pendingIds.update((ids: ReadonlySet<number>) => {
+      const next = new Set(ids);
+      next.delete(posting.id);
+      return next;
+    });
+  }
+
+  private setStatus(posting: JobPosting, status: JobPostingStatus): void {
+    this.startAction(posting);
     this.postingsApi
       .setStatus(posting.id, status)
       .pipe(
-        finalize(() =>
-          this.pendingIds.update((ids: ReadonlySet<number>) => {
-            const next = new Set(ids);
-            next.delete(posting.id);
-            return next;
-          }),
-        ),
+        finalize(() => this.endAction(posting)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({

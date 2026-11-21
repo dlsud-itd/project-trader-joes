@@ -7,6 +7,10 @@ import { HealthController } from './health/health.controller.js';
 import { ResumesModule } from './resumes/resumes.module.js';
 import { UsersModule } from './users/users.module.js';
 import { ApplicationsModule } from './applications/applications.module.js';
+import { AiScreeningsModule } from './ai-screenings/ai-screenings.module.js';
+import { JobAssignmentsModule } from './job-assignments/job-assignments.module.js';
+import { ReviewsModule } from './reviews/reviews.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -17,6 +21,10 @@ import { ApplicationsModule } from './applications/applications.module.js';
     AuthModule,
     JobPostingsModule,
     ApplicationsModule,
+    AiScreeningsModule,
+    JobAssignmentsModule,
+    ReviewsModule,
+    DashboardModule,
   ],
   controllers: [HealthController],
 })

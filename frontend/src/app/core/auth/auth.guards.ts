@@ -1,33 +1,112 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-import { UserRole } from './auth.models';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  Router,
+  RouterStateSnapshot,
+  UrlTree,
+} from '@angular/router';
+import { map, Observable } from 'rxjs';
+import { ACCESS_DENIED_FLAG, AppPath } from '../app-paths';
+import { STAFF_ROLES, UserRole } from './auth.models';
 import { AuthService } from './auth.service';
 
 /** Lets signed-in users through; sends everyone else to the login page. */
-export const authGuard: CanActivateFn = async (_route, state) => {
+export const authGuard: CanActivateFn = (
+  _route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+): Observable<boolean | UrlTree> => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  if (await auth.restoreSession()) return true;
-  return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  return auth.restoreSession().pipe(
+    map(
+      (isSignedIn: boolean) =>
+        isSignedIn ||
+        router.createUrlTree([AppPath.LOGIN], {
+          queryParams: { returnUrl: state.url },
+        }),
+    ),
+  );
 };
 
-/** Keeps signed-in users away from the login page. */
-export const guestGuard: CanActivateFn = async () => {
+/**
+ * Lets only signed-in applicants through. Signed-out visitors go to the
+ * applicant sign-in and come back afterwards; staff go to the dashboard.
+ */
+export const applicantGuard: CanActivateFn = (
+  _route: ActivatedRouteSnapshot,
+  state: RouterStateSnapshot,
+): Observable<boolean | UrlTree> => {
   const auth = inject(AuthService);
   const router = inject(Router);
-  return (await auth.restoreSession()) ? router.createUrlTree(['/dashboard']) : true;
+  return auth.restoreSession().pipe(
+    map((isSignedIn: boolean) => {
+      if (!isSignedIn) {
+        return router.createUrlTree([AppPath.APPLICANT_LOGIN], {
+          queryParams: { returnUrl: state.url },
+        });
+      }
+      // Staff have no applications of their own; their home is the
+      // dashboard. Its "denied" notice is about manager-only pages, so it
+      // is not shown here.
+      return (
+        auth.hasRole(UserRole.APPLICANT) ||
+        router.createUrlTree([AppPath.DASHBOARD])
+      );
+    }),
+  );
+};
+
+/**
+ * Keeps signed-in users away from the login and sign-up pages: applicants
+ * go to the careers site, staff to the dashboard.
+ */
+export const guestGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth.restoreSession().pipe(
+    map((isSignedIn: boolean) => {
+      if (!isSignedIn) return true;
+      const home = auth.hasRole(UserRole.APPLICANT)
+        ? AppPath.CAREERS
+        : AppPath.DASHBOARD;
+      return router.createUrlTree([home]);
+    }),
+  );
+};
+
+/**
+ * Keeps applicants out of the staff area. Use after authGuard.
+ * Angular runs it at the same time as authGuard, so after a page refresh it
+ * waits for the session first; checking straight away would see nobody
+ * signed in and send staff to the careers site.
+ */
+export const staffGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth
+    .restoreSession()
+    .pipe(
+      map(() =>
+        auth.hasRole(...STAFF_ROLES)
+          ? true
+          : router.createUrlTree([AppPath.CAREERS]),
+      ),
+    );
 };
 
 /**
  * Restricts a route to the given roles. Use after authGuard:
- *   canActivate: [authGuard, roleGuard('manager')]
+ *   canActivate: [authGuard, roleGuard(UserRole.MANAGER)]
  */
 export function roleGuard(...roles: UserRole[]): CanActivateFn {
-  return () => {
+  return (): boolean | UrlTree => {
     const auth = inject(AuthService);
     const router = inject(Router);
     return auth.hasRole(...roles)
       ? true
-      : router.createUrlTree(['/dashboard'], { queryParams: { denied: 1 } });
+      : router.createUrlTree([AppPath.DASHBOARD], {
+          queryParams: { denied: ACCESS_DENIED_FLAG },
+        });
   };
 }
