@@ -2,10 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 /**
- * Used when GEMINI_MODEL is not set. Fast and open to new API keys
- * (gemini-2.5-* is not). Any Gemini 3+ model with JSON output works.
+ * Used when GEMINI_MODEL is not set. Flash-Lite, because the free tier
+ * allows far more requests a day than the full Flash models (about 20 a
+ * day there), and screening only needs met/partial/missing per
+ * requirement. Any Gemini 3+ model with JSON output works.
  */
-export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 const TIMEOUT_MS = 60_000;
