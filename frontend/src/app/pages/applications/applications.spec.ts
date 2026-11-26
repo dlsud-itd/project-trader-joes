@@ -101,6 +101,7 @@ describe('Applications', () => {
     requirement_matches: [],
     status: ScreeningStatus.COMPLETED,
     failure_reason: null,
+    low_confidence_reason: null,
     retry_count: 0,
     screened_at: '2026-11-06T01:00:00Z',
   });
@@ -293,6 +294,7 @@ describe('Applications', () => {
         status: ScreeningStatus.FAILED,
         retry_count: 0,
         failure_reason: 'The AI service is busy right now.',
+        low_confidence_reason: null,
       },
       { status: 422, statusText: 'Unprocessable Entity' },
     );
@@ -302,6 +304,7 @@ describe('Applications', () => {
       fit_score: null,
       status: ScreeningStatus.FAILED,
       failure_reason: 'The AI service is busy right now.',
+      low_confidence_reason: null,
     });
     await fixture.whenStable();
     fixture.detectChanges();

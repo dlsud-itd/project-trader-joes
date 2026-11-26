@@ -112,6 +112,12 @@
       </div>
     </div>
 
+    @if (s.low_confidence_reason; as reason) {
+      <p class="tf-alert tf-alert--info" role="note">
+        <span><strong>Double-check this score.</strong> {{ reason }}</span>
+      </p>
+    }
+
     @if (s.explanation) {
       <div class="why">
         <h3>Why this score</h3>

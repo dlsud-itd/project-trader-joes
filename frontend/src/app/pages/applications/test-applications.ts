@@ -53,6 +53,7 @@ function screening(
     requirement_matches,
     status: ScreeningStatus.COMPLETED,
     failure_reason: null,
+    low_confidence_reason: null,
     retry_count: 0,
     screened_at: '2026-10-30T09:20:00Z',
   };
@@ -67,6 +68,7 @@ function failed(application_id: number): AiScreening {
     requirement_matches: null,
     status: ScreeningStatus.FAILED,
     failure_reason: 'The AI service took too long to answer. Try again.',
+    low_confidence_reason: null,
     retry_count: 0,
     screened_at: '2026-10-30T09:24:00Z',
   };

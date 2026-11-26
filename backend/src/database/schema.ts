@@ -268,6 +268,11 @@ export const aiScreenings = pgTable('ai_screenings', {
   status: screeningStatusEnum('status').notNull(),
   /** Why the last screening failed, for the recruiter; null once it passes. */
   failure_reason: text('failure_reason'),
+  /**
+   * Why staff should double-check a completed score (a very short resume,
+   * or matches the AI couldn't back up); null when it looks solid.
+   */
+  low_confidence_reason: text('low_confidence_reason'),
   retry_count: integer('retry_count').notNull().default(0),
   screened_at: timestamp('screened_at', { withTimezone: true })
     .notNull()

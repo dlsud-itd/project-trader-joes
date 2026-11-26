@@ -55,3 +55,27 @@ describe('SCREENING_SYSTEM_PROMPT', () => {
     expect(SCREENING_SYSTEM_PROMPT).toMatch(/Do not mention a numeric score/);
   });
 });
+
+describe('SCREENING_SYSTEM_PROMPT rules from the AI audit (WBS 5.1.2.1)', () => {
+  it('does not count repeated keywords or a bare skills list as met', () => {
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/Repeating a keyword is not evidence/);
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/only listed/);
+  });
+
+  it('counts years only from dated jobs or projects', () => {
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/count only dated jobs or projects/);
+  });
+
+  it('does not let an unrelated profession meet a technical requirement', () => {
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/unrelated profession/);
+  });
+
+  it('judges Filipino and Taglish resumes the same way', () => {
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/Filipino\s+and Taglish/);
+  });
+
+  it('asks for evidence copied from the resume, never invented', () => {
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/copy the words from the resume/);
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(/Never write evidence/);
+  });
+});

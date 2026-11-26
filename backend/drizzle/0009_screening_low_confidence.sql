@@ -1,0 +1,1 @@
+ALTER TABLE "ai_screenings" ADD COLUMN "low_confidence_reason" text;
