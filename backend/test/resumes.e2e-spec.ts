@@ -17,6 +17,21 @@ import { ResumeStorage } from '../src/resumes/resume-storage.js';
 import { buildPdf } from './resume-files.js';
 
 /**
+ * Appwrite switched off whatever backend/.env says. (ConfigService also
+ * reads process.env, so an empty config alone would still pick up real
+ * APPWRITE_* keys and upload test files to the live bucket.)
+ */
+class DatabaseOnlyStorage extends ResumeStorage {
+  constructor() {
+    super(new ConfigService({}));
+  }
+
+  override isEnabled(): boolean {
+    return false;
+  }
+}
+
+/**
  * Runs against the database in backend/.env (seeded sample accounts required).
  * Appwrite is switched off here, so files stay in the database; the
  * Appwrite path is in resume-storage.e2e-spec.ts.
@@ -65,7 +80,7 @@ describe('Resumes (e2e)', () => {
       imports: [AppModule],
     })
       .overrideProvider(ResumeStorage)
-      .useValue(new ResumeStorage(new ConfigService({})))
+      .useValue(new DatabaseOnlyStorage())
       .compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');

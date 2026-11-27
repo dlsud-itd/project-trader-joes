@@ -38,6 +38,7 @@ const completed = (overrides: Partial<AiScreening> = {}): AiScreening => ({
   ],
   status: ScreeningStatus.COMPLETED,
   failure_reason: null,
+  low_confidence_reason: null,
   retry_count: 0,
   screened_at: '2026-10-31T04:00:00Z',
   ...overrides,
@@ -70,6 +71,23 @@ describe('FitScoreCard', () => {
     expect(text()).toContain("hasn't been screened");
     button('Score resume')?.click();
     expect(runs).toBe(1);
+  });
+
+  it('asks staff to double-check a low-confidence score', () => {
+    set({
+      screening: completed({
+        low_confidence_reason:
+          'The resume is very short, so there was little to judge.',
+      }),
+    });
+    const note = el().querySelector('[role="note"]');
+    expect(note?.textContent).toContain('Double-check this score.');
+    expect(note?.textContent).toContain('The resume is very short');
+  });
+
+  it('shows no confidence note when the score looks solid', () => {
+    set({ screening: completed() });
+    expect(el().querySelector('[role="note"]')).toBeNull();
   });
 
   it('shows the score, counts, and written explanation', () => {
@@ -163,6 +181,7 @@ describe('FitScoreCard', () => {
         explanation: null,
         requirement_matches: null,
         failure_reason: 'The AI service is busy right now. Try again later.',
+        low_confidence_reason: null,
       }),
     });
     expect(text()).toContain('The AI service is busy right now.');

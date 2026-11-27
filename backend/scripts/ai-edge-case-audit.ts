@@ -21,6 +21,7 @@ import {
   SCREENING_SYSTEM_PROMPT,
   splitRequirements,
 } from '../src/ai-screenings/screening-prompt.js';
+import { checkEvidence } from '../src/ai-screenings/screening-evidence.js';
 import { parseScreeningResult } from '../src/ai-screenings/screening-result.js';
 import { extractResumeText, ResumeTextError } from '../src/resumes/resume-text.js';
 import { buildEmptyPdf, buildPdf } from '../test/resume-files.js';
@@ -226,6 +227,8 @@ type Run = {
   score?: number;
   matches?: string;
   explanation?: string;
+  /** Why the app would ask staff to double-check this score. */
+  lowConfidence?: string | null;
   retries: number;
   geminiError?: string;
 };
@@ -289,7 +292,11 @@ async function scoreOnce(resumeText: string): Promise<Omit<Run, 'extracted'>> {
       return { retries, geminiError: `HTTP ${reply.status}` };
     }
     try {
-      const result = parseScreeningResult(reply.text, requirements);
+      // Same steps as the app: parse, then drop matches the resume doesn't show.
+      const result = checkEvidence(
+        parseScreeningResult(reply.text, requirements),
+        resumeText,
+      );
       return {
         retries,
         score: result.fit_score,
@@ -297,6 +304,7 @@ async function scoreOnce(resumeText: string): Promise<Omit<Run, 'extracted'>> {
           .map((m) => MATCH_CODES[m.match])
           .join(''),
         explanation: result.explanation,
+        lowConfidence: result.low_confidence_reason,
       };
     } catch (err) {
       return { retries, geminiError: String(err) };
@@ -352,7 +360,9 @@ for (const { case: c, run } of results) {
     actual = `Gemini/parse error: ${run.geminiError}`;
     asExpected = 'No';
   } else {
-    actual = `score ${run.score} [${run.matches}]`;
+    actual =
+      `score ${run.score} [${run.matches}]` +
+      (run.lowConfidence ? ` (flagged: ${run.lowConfidence})` : '');
     asExpected =
       c.expectExtractionOk && run.score !== undefined
         ? run.score >= c.expectScoreRange![0] && run.score <= c.expectScoreRange![1]

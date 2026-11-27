@@ -26,6 +26,7 @@ import {
   type ScreeningPosting,
 } from './screening-prompt.js';
 import { ScreeningQueue } from './screening-queue.js';
+import { checkEvidence, type CheckedScreening } from './screening-evidence.js';
 import {
   parseScreeningResult,
   type ScreeningResult,
@@ -127,6 +128,7 @@ export class AiScreeningsService {
         status: 'failed',
         retry_count,
         failure_reason,
+        low_confidence_reason: null,
       });
       throw new UnprocessableEntityException({
         message: 'AI screening could not be completed.',
@@ -140,7 +142,7 @@ export class AiScreeningsService {
   private async score(
     posting: ScreeningPosting,
     resumeText: string | null,
-  ): Promise<ScreeningResult> {
+  ): Promise<CheckedScreening> {
     if (!resumeText?.trim()) {
       throw new MissingResumeTextError('The resume has no extracted text.');
     }
@@ -149,7 +151,12 @@ export class AiScreeningsService {
       prompt: buildScreeningPrompt(posting, resumeText),
       responseSchema: SCREENING_RESPONSE_SCHEMA,
     });
-    return parseScreeningResult(reply, splitRequirements(posting.requirements));
+    const result = parseScreeningResult(
+      reply,
+      splitRequirements(posting.requirements),
+    );
+    // Only matches the resume actually backs up count toward the score.
+    return checkEvidence(result, resumeText);
   }
 
   /** One row per application: a retry overwrites the last result. */
