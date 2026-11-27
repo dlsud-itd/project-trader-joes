@@ -82,6 +82,7 @@ describe('EmailClient', () => {
   });
 
   describe('with Brevo', () => {
+    const brevoUrl = 'https://api.brevo.com/v3/smtp/email';
     const from = 'TalentFlow <talentflow.team@gmail.com>';
 
     it('posts the email to Brevo with the key and sender', async () => {
@@ -96,7 +97,7 @@ describe('EmailClient', () => {
 
       expect(isSent).toBe(true);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+      expect(url).toBe(brevoUrl);
       expect(init.headers).toMatchObject({ 'api-key': 'brevo-key' });
       expect(JSON.parse(init.body as string)).toEqual({
         sender: { name: 'TalentFlow', email: 'talentflow.team@gmail.com' },
@@ -118,7 +119,7 @@ describe('EmailClient', () => {
 
       expect(fetchMock).toHaveBeenCalledOnce();
       const [url] = fetchMock.mock.calls[0] as [string];
-      expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+      expect(url).toBe(brevoUrl);
     });
 
     it('throws without calling Brevo when EMAIL_FROM is not set', async () => {

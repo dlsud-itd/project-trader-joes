@@ -132,7 +132,7 @@ Applicants get an email when they apply and when their application moves to Inte
 - **Resend (fallback):** used only when `BREVO_API_KEY` is empty. Without a verified domain it only delivers to the Resend account owner's email.
 - **Neither key set:** email is turned off. This is the default locally and in tests.
 
-To set up Brevo: create a free account at [brevo.com](https://www.brevo.com), add and verify the team Gmail under **Senders, Domains & Dedicated IPs > Senders**, then create a key under **SMTP & API > API Keys**. In Render, set `BREVO_API_KEY` and `EMAIL_FROM`, remove `RESEND_API_KEY`, and redeploy. To test it, move an applicant to Interview and check that applicant's inbox.
+To set up Brevo: create a free account at [brevo.com](https://www.brevo.com), add and verify the team Gmail under **Senders, Domains & Dedicated IPs > Senders**, then create a key under **SMTP & API > API Keys** with only **Transactional email** access. Under **Security > Authorised IPs**, turn off IP blocking, because Render has no fixed outgoing IP. In Render, set `BREVO_API_KEY` and `EMAIL_FROM`, then redeploy. You can keep `RESEND_API_KEY` as a backup: it's used only if `BREVO_API_KEY` is removed. To test it, move an applicant to Interview and check that applicant's inbox.
 
 ## API (Sprint 1)
 

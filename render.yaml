@@ -23,13 +23,14 @@ services:
         sync: false # e.g. https://talentflow.appwrite.network,http://localhost:4200
       - key: GEMINI_API_KEY
         sync: false # from https://aistudio.google.com/apikey
-      # Applicant emails: Brevo when BREVO_API_KEY is set, else Resend, else off.
+      # Applicant emails: Brevo if BREVO_API_KEY is set, else Resend, else off.
       - key: BREVO_API_KEY
         sync: false # from https://app.brevo.com/settings/keys/api
       - key: RESEND_API_KEY
         sync: false # optional fallback, from https://resend.com/api-keys
       - key: EMAIL_FROM
-        sync: false # e.g. TalentFlow <talentflow.team@gmail.com>; must be verified in Brevo
+        # Must be a sender verified in Brevo.
+        sync: false # e.g. TalentFlow <talentflow.team@gmail.com>
       # Resume files (Appwrite Storage). Leave unset to keep them in Neon.
       - key: APPWRITE_ENDPOINT
         sync: false # e.g. https://fra.cloud.appwrite.io/v1
