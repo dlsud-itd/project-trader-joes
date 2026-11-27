@@ -358,10 +358,21 @@
     width: 100%;
   }
 
+  .item {
+    padding: 16px;
+  }
+
   .item__actions {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     padding-top: 12px;
     border-top: 1px solid var(--tf-line);
+  }
+
+  /* The switch and its label take their own line on narrow phones. */
+  .intake {
+    flex: 1 1 100%;
+    white-space: normal;
   }
 }
