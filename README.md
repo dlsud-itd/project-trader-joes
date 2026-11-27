@@ -124,6 +124,16 @@ Resume PDFs go to an **Appwrite Storage** bucket when the four `APPWRITE_*` vari
 - **To move resumes uploaded before that** into the bucket: put the live `DATABASE_URL` and the `APPWRITE_*` values in `backend/.env`, make a backup first, then run `npm run resumes:move-to-storage --prefix backend` to see how many, and again with `-- --yes` to move them. It's safe to run more than once.
 - If your `.env` points at a copy of the live database but has no Appwrite keys, resumes already in Appwrite can't be opened (you'll see "Resume storage is not available"). Everything else works.
 
+## Applicant emails
+
+Applicants get an email when they apply and when their application moves to Interview, Offer, or Rejected. Emails are sent in the background, so a slow or failed email never blocks or fails the request (failures are only logged).
+
+- **Brevo (used in production):** set `BREVO_API_KEY` and `EMAIL_FROM` to a sender verified in Brevo, e.g. `TalentFlow <talentflow.team@gmail.com>`. Brevo's free plan sends to any address, about 300 emails a day.
+- **Resend (fallback):** used only when `BREVO_API_KEY` is empty. Without a verified domain it only delivers to the Resend account owner's email.
+- **Neither key set:** email is turned off. This is the default locally and in tests.
+
+To set up Brevo: create a free account at [brevo.com](https://www.brevo.com), add and verify the team Gmail under **Senders, Domains & Dedicated IPs > Senders**, then create a key under **SMTP & API > API Keys** with only **Transactional email** access. Under **Security > Authorised IPs**, turn off IP blocking, because Render has no fixed outgoing IP. In Render, set `BREVO_API_KEY` and `EMAIL_FROM`, then redeploy. You can keep `RESEND_API_KEY` as a backup: it's used only if `BREVO_API_KEY` is removed. To test it, move an applicant to Interview and check that applicant's inbox.
+
 ## API (Sprint 1)
 
 All routes start with `/api`. Send the token from login as `Authorization: Bearer <token>`.
@@ -146,7 +156,7 @@ Errors always look like `{ "error": "message", "details": ["..."] }`.
    - Build command: `npm ci && npm run build`
    - Start command: `npm run start:prod` (runs migrations, then starts the API)
    - Health check path: `/api/health`
-   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CORS_ORIGINS`
+   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `EMAIL_FROM` (see [Applicant emails](#applicant-emails)), and the `APPWRITE_*` keys
    - Auto-deploy is off; GitHub Actions triggers deploys with the `RENDER_DEPLOY_HOOK` secret.
 3. **Web app (Appwrite Sites):** site connected to the `dev` branch.
    - Root directory: `frontend`
