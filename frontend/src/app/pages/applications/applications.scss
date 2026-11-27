@@ -96,6 +96,11 @@
 .list {
   overflow: hidden;
 
+  &__pager {
+    display: block;
+    padding: 0 18px 16px;
+  }
+
   &__head {
     display: grid;
     grid-template-columns: var(--cols);
