@@ -7,7 +7,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { DB, type Database } from '../database/database.module.js';
+import { canSeePosting } from '../job-assignments/posting-access.js';
 import { applications, resumes } from '../database/schema.js';
 import {
   cleanFileName,
@@ -119,18 +121,25 @@ export class ResumesService {
       );
   }
 
-  /** The file bytes and what to call them, for staff downloads. */
-  async getFile(id: number) {
+  /**
+   * The file bytes and what to call them, for staff downloads. Recruiters get
+   * 404 for resumes outside the postings they are assigned to.
+   */
+  async getFile(id: number, user: AuthUser) {
     const [row] = await this.db
       .select({
         file_name: resumes.file_name,
         mime_type: resumes.mime_type,
         storage_file_id: resumes.storage_file_id,
         data: resumes.data,
+        job_posting_id: applications.job_posting_id,
       })
       .from(resumes)
+      .innerJoin(applications, eq(applications.id, resumes.application_id))
       .where(eq(resumes.id, id));
-    if (!row) throw new NotFoundException('Resume not found.');
+    if (!row || !(await canSeePosting(this.db, user, row.job_posting_id))) {
+      throw new NotFoundException('Resume not found.');
+    }
     const data = await this.storage.read(row);
     return { file_name: row.file_name, mime_type: row.mime_type, data };
   }

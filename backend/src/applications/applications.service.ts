@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DB, type Database } from '../database/database.module.js';
 import {
   type AiScreening,
@@ -15,6 +15,11 @@ import {
   jobPostings,
   type KanbanStage,
 } from '../database/schema.js';
+import type { AuthUser } from '../common/types/auth-user.js';
+import {
+  canSeePosting,
+  visiblePostingIds,
+} from '../job-assignments/posting-access.js';
 import type { CreateApplicationDto } from './dto/create-application.dto.js';
 import { signUploadToken } from '../common/upload-token/upload-token.js';
 import { APPLICANT_STATUS_LABELS } from '../notifications/applicant-status.js';
@@ -118,16 +123,24 @@ export class ApplicationsService {
   ) {}
 
   /**
-   * Every application, newest first, for the staff Applications page.
-   * `my_rating` is the signed-in user's own rating.
+   * Every application the user may see, newest first, for the staff
+   * Applications page: managers get all of them, recruiters only those for
+   * postings they are assigned to. `my_rating` is the user's own rating.
    */
-  async list(userId: number): Promise<ApplicationListItem[]> {
+  async list(user: AuthUser): Promise<ApplicationListItem[]> {
+    const postingIds = await visiblePostingIds(this.db, user);
+    // A recruiter with no assignments sees nobody, not everyone.
+    if (postingIds?.length === 0) return [];
+
     const [rows, reviews] = await Promise.all([
       this.db.query.applications.findMany({
         ...listQuery,
+        where: postingIds
+          ? inArray(applications.job_posting_id, postingIds)
+          : undefined,
         orderBy: [desc(applications.submitted_at), desc(applications.id)],
       }),
-      this.reviewMaps(userId),
+      this.reviewMaps(user.id),
     ]);
     return rows.flatMap((row) => {
       const item = toListItem(row, reviews);
@@ -135,16 +148,19 @@ export class ApplicationsService {
     });
   }
 
-  /** One application, for the applicant profile page. */
-  async findOne(id: number, userId: number): Promise<ApplicationListItem> {
-    const [row, reviews] = await Promise.all([
-      this.db.query.applications.findFirst({
-        ...listQuery,
-        where: eq(applications.id, id),
-      }),
-      this.reviewMaps(userId, [id]),
-    ]);
-    const item = row && toListItem(row, reviews);
+  /**
+   * One application, for the applicant profile page. Recruiters get 404 for
+   * postings they are not assigned to, the same as a missing application.
+   */
+  async findOne(id: number, user: AuthUser): Promise<ApplicationListItem> {
+    const row = await this.db.query.applications.findFirst({
+      ...listQuery,
+      where: eq(applications.id, id),
+    });
+    if (!row || !(await canSeePosting(this.db, user, row.job_posting_id))) {
+      throw new NotFoundException('Application not found.');
+    }
+    const item = toListItem(row, await this.reviewMaps(user.id, [id]));
     if (!item) throw new NotFoundException('Application not found.');
     return item;
   }

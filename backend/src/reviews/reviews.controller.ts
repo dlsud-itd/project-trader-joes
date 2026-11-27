@@ -35,8 +35,9 @@ const noteId = () =>
 
 /**
  * Shared notes and star ratings on one application (WBS 4.5.2.2).
- * Staff can read; managers and assigned recruiters can write. The author is
- * always the signed-in user, never a field in the body.
+ * Managers and recruiters assigned to the posting can read and write; other
+ * recruiters get 404. The author is always the signed-in user, never a field
+ * in the body.
  */
 @ApiTags('Notes and ratings')
 @ApiBearerAuth()
@@ -47,8 +48,11 @@ export class ReviewsController {
 
   /** GET /api/applications/:id/notes — newest first, with the author. */
   @Get('notes')
-  listNotes(@Param('id', applicationId()) id: number) {
-    return this.reviews.listNotes(id);
+  listNotes(
+    @CurrentUser() user: AuthUser,
+    @Param('id', applicationId()) id: number,
+  ) {
+    return this.reviews.listNotes(user, id);
   }
 
   /** POST /api/applications/:id/notes */
