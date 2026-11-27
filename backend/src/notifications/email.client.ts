@@ -2,24 +2,61 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { EmailContent } from './email-templates.js';
 
+const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 const RESEND_URL = 'https://api.resend.com/emails';
 const TIMEOUT_MS = 10_000;
-/** How much of Resend's error reply to keep in the log. */
+/** How much of the provider's error reply to keep in the log. */
 const MAX_ERROR_DETAIL_CHARS = 300;
+/** `Name <address>`: captures the name and the address. */
+const NAMED_SENDER = /^\s*(.*?)\s*<\s*([^<>\s]+)\s*>\s*$/;
+/** A name wrapped in double quotes: captures the name inside them. */
+const QUOTED_NAME = /^"(.*)"$/;
 
 /**
- * Used when EMAIL_FROM is not set. Resend's test sender works without a
- * verified domain, but then only delivers to the Resend account's own email.
+ * Used with Resend when EMAIL_FROM is not set. Resend's test sender works
+ * without a verified domain, but then only delivers to the Resend account's
+ * own email. Brevo has no test sender, so it always needs EMAIL_FROM.
  */
 export const DEFAULT_EMAIL_FROM = 'TalentFlow <onboarding@resend.dev>';
 
-/** Thrown when Resend can't be reached or refuses the email. */
+/** The services that can send applicant emails. */
+export enum EmailProvider {
+  BREVO = 'Brevo',
+  RESEND = 'Resend',
+}
+
+/** Who an email is from, in the shape Brevo expects. */
+export type EmailSender = {
+  name?: string;
+  email: string;
+};
+
+/** What to send to an email provider's API, besides the URL. */
+type ProviderRequest = {
+  headers: Record<string, string>;
+  body: unknown;
+};
+
+/** Thrown when the email provider can't be reached or refuses the email. */
 export class EmailError extends Error {}
 
+/** Reads `TalentFlow <jobs@gmail.com>` or just `jobs@gmail.com`. */
+export function parseSender(from: string): EmailSender {
+  const match = NAMED_SENDER.exec(from);
+  if (!match) return { email: from.trim() };
+  const [, rawName, email] = match;
+  const name = rawName.replace(QUOTED_NAME, '$1').trim();
+  return name ? { name, email } : { email };
+}
+
 /**
- * Sends email through Resend (https://resend.com, free tier).
- * Needs RESEND_API_KEY in backend/.env; without it, email is turned off and
- * nothing is sent.
+ * Sends email through Brevo (https://brevo.com) or Resend
+ * (https://resend.com), both on their free plans.
+ *
+ * - BREVO_API_KEY set: sends through Brevo from EMAIL_FROM, which must be a
+ *   sender verified in Brevo (a Gmail address works). Reaches any applicant.
+ * - Otherwise RESEND_API_KEY set: sends through Resend, as a backup.
+ * - Neither set: email is turned off and nothing is sent.
  */
 @Injectable()
 export class EmailClient {
@@ -27,37 +64,80 @@ export class EmailClient {
 
   constructor(private readonly config: ConfigService) {}
 
-  /** Returns false when email is turned off, true once Resend accepts it. */
-  async send(
+  /**
+   * Returns false when email is turned off, true once the provider
+   * accepts it.
+   */
+  async send(to: string, content: EmailContent): Promise<boolean> {
+    const brevoKey = this.config.get<string>('BREVO_API_KEY');
+    if (brevoKey) {
+      await this.sendWithBrevo(brevoKey, to, content);
+      return true;
+    }
+    const resendKey = this.config.get<string>('RESEND_API_KEY');
+    if (resendKey) {
+      await this.sendWithResend(resendKey, to, content);
+      return true;
+    }
+    this.logger.debug(`Email turned off; not sent: "${content.subject}"`);
+    return false;
+  }
+
+  private async sendWithBrevo(
+    apiKey: string,
     to: string,
     { subject, html, text }: EmailContent,
-  ): Promise<boolean> {
-    const apiKey = this.config.get<string>('RESEND_API_KEY');
-    if (!apiKey) {
-      this.logger.debug(`Email turned off; not sent: "${subject}"`);
-      return false;
+  ): Promise<void> {
+    const from = this.config.get<string>('EMAIL_FROM');
+    if (!from) {
+      throw new EmailError(
+        'EMAIL_FROM must be set to a Brevo-verified sender to send with Brevo.',
+      );
     }
-    const from = this.config.get<string>('EMAIL_FROM') || DEFAULT_EMAIL_FROM;
+    await this.post(EmailProvider.BREVO, BREVO_URL, {
+      headers: { 'api-key': apiKey, Accept: 'application/json' },
+      body: {
+        sender: parseSender(from),
+        to: [{ email: to }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      },
+    });
+  }
 
+  private async sendWithResend(
+    apiKey: string,
+    to: string,
+    { subject, html, text }: EmailContent,
+  ): Promise<void> {
+    const from = this.config.get<string>('EMAIL_FROM') || DEFAULT_EMAIL_FROM;
+    await this.post(EmailProvider.RESEND, RESEND_URL, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: { from, to: [to], subject, html, text },
+    });
+  }
+
+  private async post(
+    provider: EmailProvider,
+    url: string,
+    { headers, body }: ProviderRequest,
+  ): Promise<void> {
     let res: Response;
     try {
-      res = await fetch(RESEND_URL, {
+      res = await fetch(url, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ from, to: [to], subject, html, text }),
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (err) {
-      throw new EmailError(`Email request failed: ${String(err)}`);
+      throw new EmailError(`${provider} request failed: ${String(err)}`);
     }
     if (!res.ok) {
       // The body explains the error but never contains the key.
       const detail = (await res.text()).slice(0, MAX_ERROR_DETAIL_CHARS);
-      throw new EmailError(`Resend returned ${res.status}: ${detail}`);
+      throw new EmailError(`${provider} returned ${res.status}: ${detail}`);
     }
-    return true;
   }
 }
