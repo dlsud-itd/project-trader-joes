@@ -1,29 +1,74 @@
-<header class="head">
-  <div>
-    <h1>Job postings</h1>
-    <p>
-      @if (canManage()) {
-        Create roles, set the requirements applicants are screened against, and
-        open or close intake.
-      } @else {
-        Roles the team is hiring for. Only recruitment managers can change them.
-      }
-    </p>
-  </div>
-  @if (canManage()) {
-    <a class="tf-btn tf-btn--primary" routerLink="/postings/new">
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path
-          d="M8 3v10M3 8h10"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
+<div class="sticky">
+  <header class="head">
+    <div>
+      <h1>Job postings</h1>
+      <p>
+        @if (canManage()) {
+          Create roles, set the requirements applicants are screened against,
+          and open or close intake.
+        } @else {
+          Roles the team is hiring for. Only recruitment managers can change
+          them.
+        }
+      </p>
+    </div>
+    @if (canManage()) {
+      <a class="tf-btn tf-btn--primary" routerLink="/postings/new">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            d="M8 3v10M3 8h10"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+        New posting
+      </a>
+    }
+  </header>
+
+  @if (!isLoading() && !loadError() && postings().length) {
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Filter by status">
+        @for (f of filters; track f.key) {
+          <button
+            type="button"
+            [class.is-active]="filter() === f.key"
+            [attr.aria-pressed]="filter() === f.key"
+            (click)="filter.set(f.key)"
+          >
+            {{ f.label }}
+            <span class="tabs__count">{{ counts()[f.key] }}</span>
+          </button>
+        }
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <circle
+            cx="7"
+            cy="7"
+            r="4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          />
+          <path
+            d="M10.5 10.5L14 14"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="visually-hidden">Search postings</span>
+        <input
+          type="search"
+          placeholder="Search title, department, location"
+          [formControl]="searchControl"
         />
-      </svg>
-      New posting
-    </a>
+      </label>
+    </div>
   }
-</header>
+</div>
 
 @if (flash(); as message) {
   <div class="tf-alert tf-alert--success notice" role="status">
@@ -72,49 +117,10 @@
     }
   </section>
 } @else {
-  <div class="toolbar">
-    <div class="tabs" role="group" aria-label="Filter by status">
-      @for (f of filters; track f.key) {
-        <button
-          type="button"
-          [class.is-active]="filter() === f.key"
-          [attr.aria-pressed]="filter() === f.key"
-          (click)="filter.set(f.key)"
-        >
-          {{ f.label }}
-          <span class="tabs__count">{{ counts()[f.key] }}</span>
-        </button>
-      }
-    </div>
-    <label class="search">
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-        <circle
-          cx="7"
-          cy="7"
-          r="4.5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-        <path
-          d="M10.5 10.5L14 14"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        />
-      </svg>
-      <span class="visually-hidden">Search postings</span>
-      <input
-        type="search"
-        placeholder="Search title, department, location"
-        [formControl]="searchControl"
-      />
-    </label>
-  </div>
-
   <ul class="list">
-    @for (posting of visible(); track posting.id) {
-      @let reqs = requirementsPreview(posting);
+    @for (card of cards(); track card.posting.id) {
+      @let posting = card.posting;
+      @let reqs = card.requirements;
       <li
         class="item"
         [class.is-closed]="posting.status === status.CLOSED"
@@ -152,10 +158,7 @@
             @if (posting.author) {
               by {{ posting.author.first_name }} {{ posting.author.last_name }}
             }
-            @if (
-              (posting.updated_at | date: 'mediumDate') !==
-              (posting.created_at | date: 'mediumDate')
-            ) {
+            @if (card.wasUpdated) {
               <span aria-hidden="true">·</span> Updated
               {{ posting.updated_at | date: 'mediumDate' }}
             }
@@ -218,6 +221,13 @@
       </li>
     }
   </ul>
+  <app-pager
+    [page]="page()"
+    [total]="visible().length"
+    [pageSize]="pageSize"
+    label="job postings"
+    (pageChange)="goToPage($event)"
+  />
 }
 
 <dialog

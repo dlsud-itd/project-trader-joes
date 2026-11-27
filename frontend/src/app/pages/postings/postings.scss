@@ -1,9 +1,33 @@
+/*
+ * The title, filters, and search stay in view while the list scrolls.
+ * It starts 16px higher than the page padding so the title doesn't touch
+ * the top edge once it sticks.
+ */
+.sticky {
+  position: sticky;
+  top: var(--tf-sticky-top, 0);
+  z-index: 10;
+  display: grid;
+  gap: 16px;
+  margin: -16px 0 16px;
+  padding: 16px 0 12px;
+  background: var(--tf-bg);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 12px;
+    background: linear-gradient(var(--tf-bg), transparent);
+    pointer-events: none;
+  }
+}
+
 .head {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 24px;
 
   h1 {
     font-size: 28px;
@@ -38,7 +62,6 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
 }
 
 .tabs {
@@ -315,6 +338,11 @@
 }
 
 @media (max-width: 760px) {
+  /* Keep the sticky part short on phones. */
+  .head p {
+    display: none;
+  }
+
   .head,
   .toolbar,
   .item {
