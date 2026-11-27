@@ -1,0 +1,41 @@
+@if (pageCount() > 1) {
+  <nav class="pager" [attr.aria-label]="'Pages of ' + label()">
+    <p class="pager__range">
+      Showing {{ first() }}–{{ last() }} of {{ total() }}
+    </p>
+    <div class="pager__pages">
+      <button
+        class="pager__step"
+        type="button"
+        [disabled]="page() === 1"
+        (click)="go(page() - 1)"
+      >
+        <span aria-hidden="true">‹</span> Previous
+      </button>
+      @for (item of items(); track $index) {
+        @if (item === null) {
+          <span class="pager__gap" aria-hidden="true">…</span>
+        } @else {
+          <button
+            class="pager__number"
+            type="button"
+            [class.is-current]="item === page()"
+            [attr.aria-current]="item === page() ? 'page' : null"
+            [attr.aria-label]="'Page ' + item"
+            (click)="go(item)"
+          >
+            {{ item }}
+          </button>
+        }
+      }
+      <button
+        class="pager__step"
+        type="button"
+        [disabled]="page() === pageCount()"
+        (click)="go(page() + 1)"
+      >
+        Next <span aria-hidden="true">›</span>
+      </button>
+    </div>
+  </nav>
+}
