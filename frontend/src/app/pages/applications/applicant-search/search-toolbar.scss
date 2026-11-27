@@ -73,8 +73,135 @@
   }
 }
 
+/* "More filters": a pill that opens a small panel underneath. */
+.more {
+  position: relative;
+
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--tf-line);
+    border-radius: 999px;
+    background: var(--tf-surface);
+    color: var(--tf-ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--tf-ink-soft);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--tf-focus);
+      outline: none;
+    }
+  }
+
+  &[open] &__button {
+    border-color: var(--tf-accent);
+    color: var(--tf-accent-strong);
+  }
+
+  &__count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--tf-accent);
+    color: #fff;
+    font-size: 11.5px;
+  }
+
+  &__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    gap: 12px;
+    width: max-content;
+    max-width: min(440px, calc(100vw - 48px));
+    padding: 16px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius);
+    background: var(--tf-surface);
+    box-shadow: var(--tf-shadow);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+
+  span {
+    color: var(--tf-muted);
+    font-weight: 600;
+  }
+
+  select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-surface);
+    font-size: 13.5px;
+    cursor: pointer;
+
+    &:focus {
+      border-color: var(--tf-accent);
+      box-shadow: var(--tf-focus);
+      outline: none;
+    }
+  }
+}
+
+/* A set filter from the panel; clicking it removes the filter. */
+.active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--tf-accent);
+  border-radius: 999px;
+  background: var(--tf-accent-soft);
+  color: var(--tf-accent-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #e2d9fc;
+  }
+}
+
 .clear {
-  height: 40px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--tf-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 /* "My postings": a pill that fills in when on. */
@@ -122,5 +249,12 @@
   .select {
     flex: 1 1 100%;
     justify-content: space-between;
+  }
+
+  .more__panel {
+    right: auto;
+    left: 0;
+    grid-template-columns: 1fr;
+    width: calc(100vw - 48px);
   }
 }
