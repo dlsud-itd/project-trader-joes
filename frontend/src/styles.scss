@@ -338,6 +338,33 @@ textarea {
   }
 }
 
+/*
+ * A page's title and toolbar that stay in view while its list scrolls.
+ * --tf-sticky-top comes from the staff shell (below its phone top bar).
+ * It starts 16px above the page padding so the title never touches the top.
+ */
+.tf-sticky {
+  position: sticky;
+  top: var(--tf-sticky-top, 0);
+  z-index: 10;
+  display: grid;
+  gap: 16px;
+  margin: -16px 0 16px;
+  padding: 16px 0 12px;
+  background: var(--tf-bg);
+  box-shadow: 0 1px 0 var(--tf-line);
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .tf-spinner {
   width: 16px;
   height: 16px;

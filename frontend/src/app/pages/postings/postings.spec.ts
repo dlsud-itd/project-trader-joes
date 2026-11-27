@@ -123,7 +123,7 @@ describe('Postings page', () => {
 
   it('keeps the title, filters, and search in the sticky header', async () => {
     await render([posting({})]);
-    const sticky = fixture.debugElement.query(By.css('.sticky'));
+    const sticky = fixture.debugElement.query(By.css('.tf-sticky'));
     expect(sticky.query(By.css('h1'))).not.toBeNull();
     expect(sticky.query(By.css('.tabs'))).not.toBeNull();
     expect(sticky.query(By.css('input[type=search]'))).not.toBeNull();
