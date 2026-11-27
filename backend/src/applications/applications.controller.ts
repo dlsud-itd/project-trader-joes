@@ -26,7 +26,8 @@ const applicationId = () =>
 /**
  * Applications (API spec IV).
  * Candidates apply from the public careers page, so submitting is public;
- * only staff can see the list, and applicants see only their own.
+ * only staff can see the list (recruiters just their assigned postings), and
+ * applicants see only their own.
  */
 @ApiTags('Applications')
 @Controller('applications')
@@ -34,14 +35,15 @@ export class ApplicationsController {
   constructor(private readonly applications: ApplicationsService) {}
 
   /**
-   * GET /api/applications — every application, newest first, with the
-   * candidate, posting, AI screening, ratings, and note count. Staff only.
+   * GET /api/applications — applications newest first, with the candidate,
+   * posting, AI screening, ratings, and note count. Staff only; recruiters
+   * get only the postings they are assigned to.
    */
   @ApiBearerAuth()
   @Roles('manager', 'recruiter')
   @Get()
   list(@CurrentUser() user: AuthUser) {
-    return this.applications.list(user.id);
+    return this.applications.list(user);
   }
 
   /**
@@ -56,7 +58,10 @@ export class ApplicationsController {
     return this.applications.listMine(user.email);
   }
 
-  /** GET /api/applications/:id — one application, for the profile page. */
+  /**
+   * GET /api/applications/:id — one application, for the profile page.
+   * Recruiters get 404 outside their assigned postings.
+   */
   @ApiBearerAuth()
   @Roles('manager', 'recruiter')
   @Get(':id')
@@ -64,7 +69,7 @@ export class ApplicationsController {
     @CurrentUser() user: AuthUser,
     @Param('id', applicationId()) id: number,
   ) {
-    return this.applications.findOne(id, user.id);
+    return this.applications.findOne(id, user);
   }
 
   /**

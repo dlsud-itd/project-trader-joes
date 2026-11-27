@@ -9,8 +9,10 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { DB, type Database } from '../database/database.module.js';
 import { aiScreenings, applications } from '../database/schema.js';
+import { canSeePosting } from '../job-assignments/posting-access.js';
 import { ResumeTextService } from '../resumes/resume-text.service.js';
 import {
   MAX_SCREENING_QUEUE_SIZE,
@@ -46,9 +48,11 @@ export class AiScreeningsService {
   /**
    * Scores the application's resume against its posting and saves the result.
    * A finished screening is returned as is unless `retry` is set.
-   * Screenings wait their turn in the queue.
+   * Screenings wait their turn in the queue. Recruiters can only screen
+   * applicants of postings they are assigned to.
    */
-  screen(applicationId: number, retry: boolean) {
+  async screen(applicationId: number, retry: boolean, user: AuthUser) {
+    await this.assertCanSee(applicationId, user, 'Application not found.');
     if (this.queue.size >= MAX_SCREENING_QUEUE_SIZE) {
       throw new ServiceUnavailableException(
         'Screening is busy right now. Try again in a moment.',
@@ -62,13 +66,35 @@ export class AiScreeningsService {
     return this.queue.run(() => this.process(applicationId, retry));
   }
 
-  /** The saved screening for an application. */
-  async findOne(applicationId: number) {
+  /**
+   * The saved screening for an application. Recruiters get 404 outside their
+   * assigned postings.
+   */
+  async findOne(applicationId: number, user: AuthUser) {
+    await this.assertCanSee(applicationId, user, 'AI screening not found.');
     const screening = await this.db.query.aiScreenings.findFirst({
       where: eq(aiScreenings.application_id, applicationId),
     });
     if (!screening) throw new NotFoundException('AI screening not found.');
     return screening;
+  }
+
+  /** 404 when the application is missing or outside the user's postings. */
+  private async assertCanSee(
+    applicationId: number,
+    user: AuthUser,
+    notFoundMessage: string,
+  ): Promise<void> {
+    const application = await this.db.query.applications.findFirst({
+      where: eq(applications.id, applicationId),
+      columns: { job_posting_id: true },
+    });
+    if (
+      !application ||
+      !(await canSeePosting(this.db, user, application.job_posting_id))
+    ) {
+      throw new NotFoundException(notFoundMessage);
+    }
   }
 
   private async process(applicationId: number, retry: boolean) {

@@ -15,6 +15,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/types/auth-user.js';
+import { STAFF_ROLES, type UserRole } from '../database/schema.js';
 import { CreateJobPostingDto } from './dto/create-job-posting.dto.js';
 import { ListJobPostingsQuery } from './dto/list-job-postings.query.js';
 import {
@@ -30,9 +31,17 @@ const postingId = () =>
   });
 
 /**
+ * Only managers and recruiters get the staff view (closed postings and who
+ * created them). Signed-in applicants see the careers page like visitors.
+ */
+const isStaff = (user?: AuthUser): boolean =>
+  user !== undefined &&
+  (STAFF_ROLES as readonly UserRole[]).includes(user.role);
+
+/**
  * Job postings (API spec II).
  * Reading is public so the careers page can list open roles; signed-in staff
- * also see closed postings. Only recruitment managers create, edit, close, or
+ * (not applicants) also see closed postings. Only recruitment managers create, edit, close, or
  * delete them.
  */
 @ApiTags('Job postings')
@@ -45,14 +54,14 @@ export class JobPostingsController {
   @Public()
   @Get()
   list(@Query() query: ListJobPostingsQuery, @CurrentUser() user?: AuthUser) {
-    return this.postings.findAll(query, !!user);
+    return this.postings.findAll(query, isStaff(user));
   }
 
   /** GET /api/job-postings/:id */
   @Public()
   @Get(':id')
   get(@Param('id', postingId()) id: number, @CurrentUser() user?: AuthUser) {
-    return this.postings.findOne(id, !!user);
+    return this.postings.findOne(id, isStaff(user));
   }
 
   /** POST /api/job-postings — API spec II.B */

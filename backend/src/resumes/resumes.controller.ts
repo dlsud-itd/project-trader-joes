@@ -14,8 +14,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { verifyUploadToken } from '../common/upload-token/upload-token.js';
 import { UploadResumeDto } from './dto/upload-resume.dto.js';
 import { RESUME_MAX_BYTES, type UploadedResumeFile } from './resume-file.js';
@@ -76,12 +78,18 @@ export class ResumesController {
     return { message: 'Resume uploaded successfully.', resume };
   }
 
-  /** GET /api/resumes/:id/file — downloads the original file. Staff only. */
+  /**
+   * GET /api/resumes/:id/file — downloads the original file. Staff only;
+   * recruiters only for the postings they are assigned to.
+   */
   @ApiBearerAuth()
   @Roles('manager', 'recruiter')
   @Get(':id/file')
-  async download(@Param('id', resumeId()) id: number) {
-    const file = await this.resumes.getFile(id);
+  async download(
+    @CurrentUser() user: AuthUser,
+    @Param('id', resumeId()) id: number,
+  ) {
+    const file = await this.resumes.getFile(id, user);
     const fileName = encodeURIComponent(file.file_name);
     return new StreamableFile(file.data, {
       type: file.mime_type,

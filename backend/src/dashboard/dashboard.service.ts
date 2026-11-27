@@ -14,9 +14,9 @@ import { DB, type Database } from '../database/database.module.js';
 import {
   applicationRatings,
   applications,
-  jobAssignments,
   jobPostings,
 } from '../database/schema.js';
+import { assignedPostingIds } from '../job-assignments/posting-access.js';
 import {
   buildSummary,
   type DashboardSummary,
@@ -36,7 +36,7 @@ export class DashboardService {
     const scope = isManager ? 'all' : 'assigned';
     const postingIds = isManager
       ? null
-      : await this.assignedPostingIds(user.id);
+      : await assignedPostingIds(this.db, user.id);
 
     // A recruiter with no assignments sees zeros, not everyone's numbers.
     if (postingIds?.length === 0) {
@@ -66,14 +66,6 @@ export class DashboardService {
     ]);
 
     return buildSummary({ scope, postings, stageRows, awaitingYourRating });
-  }
-
-  private async assignedPostingIds(userId: number): Promise<number[]> {
-    const rows = await this.db
-      .select({ id: jobAssignments.job_posting_id })
-      .from(jobAssignments)
-      .where(eq(jobAssignments.user_id, userId));
-    return rows.map((r) => r.id);
   }
 
   /** Applicants per posting and stage, and how many applied this week. */

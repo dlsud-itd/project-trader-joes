@@ -10,7 +10,9 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { AiScreeningsService } from './ai-screenings.service.js';
 import { CreateAiScreeningDto } from './dto/create-ai-screening.dto.js';
 
@@ -26,7 +28,8 @@ const applicationId = () =>
  */
 @ApiTags('AI screenings')
 @ApiBearerAuth()
-// Applicants can sign in too; only staff may screen or read fit scores.
+// Applicants can sign in too; only staff may screen or read fit scores, and
+// recruiters only for the postings they are assigned to.
 @Roles('manager', 'recruiter')
 @Controller('ai-screenings')
 export class AiScreeningsController {
@@ -35,17 +38,24 @@ export class AiScreeningsController {
   /** POST /api/ai-screenings — API spec VI.A */
   @Post()
   @HttpCode(HttpStatus.OK)
-  async screen(@Body() { application_id, retry }: CreateAiScreeningDto) {
+  async screen(
+    @CurrentUser() user: AuthUser,
+    @Body() { application_id, retry }: CreateAiScreeningDto,
+  ) {
     const screening = await this.screenings.screen(
       application_id,
       retry ?? false,
+      user,
     );
     return { message: 'AI screening processed successfully.', screening };
   }
 
   /** GET /api/ai-screenings/:applicationId — the saved fit score. */
   @Get(':applicationId')
-  get(@Param('applicationId', applicationId()) id: number) {
-    return this.screenings.findOne(id);
+  get(
+    @CurrentUser() user: AuthUser,
+    @Param('applicationId', applicationId()) id: number,
+  ) {
+    return this.screenings.findOne(id, user);
   }
 }

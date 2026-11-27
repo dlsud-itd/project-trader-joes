@@ -11,9 +11,9 @@ import {
   applicationNotes,
   applicationRatings,
   applications,
-  jobAssignments,
   users,
 } from '../database/schema.js';
+import { canSeePosting } from '../job-assignments/posting-access.js';
 import {
   NO_RATINGS,
   type RatingAverage,
@@ -59,16 +59,16 @@ const noteColumns = {
 
 /**
  * Shared notes and 1–5 star ratings on applications (WBS 4.5.2.2).
- * All staff can read them; managers and recruiters assigned to the
- * application's posting can add them.
+ * Managers and recruiters assigned to the application's posting can read
+ * and add them. For anyone else the application doesn't exist (404).
  */
 @Injectable()
 export class ReviewsService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   /** Every note on the application, newest first. */
-  async listNotes(applicationId: number): Promise<NoteItem[]> {
-    await this.postingOf(applicationId);
+  async listNotes(user: AuthUser, applicationId: number): Promise<NoteItem[]> {
+    await this.postingOf(user, applicationId);
     return this.db
       .select(noteColumns)
       .from(applicationNotes)
@@ -105,7 +105,7 @@ export class ReviewsService {
     applicationId: number,
     noteId: number,
   ): Promise<void> {
-    await this.postingOf(applicationId);
+    await this.postingOf(user, applicationId);
     const note = await this.db.query.applicationNotes.findFirst({
       where: and(
         eq(applicationNotes.id, noteId),
@@ -127,7 +127,7 @@ export class ReviewsService {
     user: AuthUser,
     applicationId: number,
   ): Promise<RatingSummary> {
-    const postingId = await this.postingOf(applicationId);
+    const postingId = await this.postingOf(user, applicationId);
     return this.summary(user, applicationId, postingId);
   }
 
@@ -188,28 +188,27 @@ export class ReviewsService {
     };
   }
 
-  /** The application's posting id; 404 when the application doesn't exist. */
-  private async postingOf(applicationId: number): Promise<number> {
+  /**
+   * The application's posting id; 404 when the application doesn't exist or
+   * the user may not see its posting (recruiters outside their assignments).
+   */
+  private async postingOf(
+    user: AuthUser,
+    applicationId: number,
+  ): Promise<number> {
     const row = await this.db.query.applications.findFirst({
       where: eq(applications.id, applicationId),
       columns: { job_posting_id: true },
     });
-    if (!row) throw new NotFoundException(APPLICATION_NOT_FOUND);
+    if (!row || !(await canSeePosting(this.db, user, row.job_posting_id))) {
+      throw new NotFoundException(APPLICATION_NOT_FOUND);
+    }
     return row.job_posting_id;
   }
 
   /** Managers always; recruiters only on postings they are assigned to. */
-  private async canReview(user: AuthUser, postingId: number): Promise<boolean> {
-    if (user.role === 'manager') return true;
-    if (user.role !== 'recruiter') return false;
-    const assignment = await this.db.query.jobAssignments.findFirst({
-      where: and(
-        eq(jobAssignments.job_posting_id, postingId),
-        eq(jobAssignments.user_id, user.id),
-      ),
-      columns: { id: true },
-    });
-    return assignment !== undefined;
+  private canReview(user: AuthUser, postingId: number): Promise<boolean> {
+    return canSeePosting(this.db, user, postingId);
   }
 
   /** Returns the posting id, or throws 404 / 403. */
@@ -217,7 +216,7 @@ export class ReviewsService {
     user: AuthUser,
     applicationId: number,
   ): Promise<number> {
-    const postingId = await this.postingOf(applicationId);
+    const postingId = await this.postingOf(user, applicationId);
     if (!(await this.canReview(user, postingId))) {
       throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
     }
