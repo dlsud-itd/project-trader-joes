@@ -122,7 +122,16 @@
   @if (isLoading()) {
     <p class="empty">Loading accounts…</p>
   } @else if (loadError(); as message) {
-    <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    <div class="tf-alert tf-alert--error" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
   } @else {
     <div class="table-wrap">
       <table>

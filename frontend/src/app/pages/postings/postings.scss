@@ -3,10 +3,9 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 24px;
 
   h1 {
-    font-size: 28px;
+    font-size: var(--tf-title);
   }
 
   p {
@@ -38,7 +37,6 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
 }
 
 .tabs {
@@ -234,7 +232,7 @@
   justify-items: center;
   gap: 8px;
   padding: 48px 24px;
-  border: 1px dashed #d9d5e8;
+  border: 1px dashed var(--tf-line-strong);
   border-radius: var(--tf-radius);
   text-align: center;
   color: var(--tf-muted);
@@ -294,18 +292,9 @@
     background: var(--tf-danger);
 
     &:hover:not(:disabled) {
-      background: #a32530;
+      background: var(--tf-danger-strong);
     }
   }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @keyframes shimmer {
@@ -315,6 +304,11 @@
 }
 
 @media (max-width: 760px) {
+  /* Keep the sticky part short on phones. */
+  .head p {
+    display: none;
+  }
+
   .head,
   .toolbar,
   .item {
@@ -332,8 +326,14 @@
 
   .item__actions {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     padding-top: 12px;
     border-top: 1px solid var(--tf-line);
+  }
+
+  /* The switch and its label take their own line on narrow phones. */
+  .intake {
+    flex: 1 1 100%;
   }
 }

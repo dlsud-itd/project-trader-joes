@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   OnInit,
   signal,
   untracked,
@@ -37,6 +38,7 @@ import {
 } from '../../core/job-assignments';
 import { FitScoreBadge } from '../../shared/fit-score-badge';
 import { RatingAverageBadge } from '../../shared/rating-average';
+import { Pager, pageOf } from '../../shared/pager';
 import {
   ApplicantCompare,
   COMPARE_PARAM,
@@ -91,6 +93,9 @@ export function fitGroup(row: ApplicationRow): Exclude<FitFilter, 'all'> {
   return fitTier(s.fit_score);
 }
 
+/** Rows per page in the List view. */
+const LIST_PAGE_SIZE = 20;
+
 const LOAD_FAILED_MESSAGE = 'Could not load applicants.';
 export const SCORE_FAILED_MESSAGE = 'Could not score this resume. Try again.';
 export const NO_RESUME_MESSAGE =
@@ -115,6 +120,7 @@ export const NO_RESUME_MESSAGE =
     ApplicantCompare,
     ApplicantDetail,
     ApplicationsBoard,
+    Pager,
     SearchToolbar,
     ViewToggle,
   ],
@@ -236,6 +242,16 @@ export class Applications implements OnInit {
     const { sort, thenBy } = this.search();
     return sortApplications(list, [sort, thenBy]);
   });
+
+  protected readonly pageSize = LIST_PAGE_SIZE;
+  /** The List view's page; back to 1 whenever the matches change. */
+  protected readonly page = linkedSignal({
+    source: () => [this.search(), this.filter()],
+    computation: () => 1,
+  });
+  protected readonly pageRows = computed(() =>
+    pageOf(this.visible(), this.page(), LIST_PAGE_SIZE),
+  );
 
   protected readonly selected = computed(
     () => this.rows().find((r) => r.id === this.selectedId()) ?? null,

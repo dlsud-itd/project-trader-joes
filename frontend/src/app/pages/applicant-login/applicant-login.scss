@@ -9,7 +9,7 @@
   text-align: center;
 
   h1 {
-    font-size: clamp(24px, 3.4vw, 30px);
+    font-size: var(--tf-title);
   }
 
   p {
