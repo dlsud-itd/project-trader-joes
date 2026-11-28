@@ -45,8 +45,12 @@
     <ng-content />
   </div>
 
-  <div class="row" role="group" aria-label="Filter and sort">
-    <label class="select">
+  <!-- Fit chips (from the page) on the left; stage, sort, and filters on
+       the right, all the same height so they line up on one row. -->
+  <div class="row row--compact" role="group" aria-label="Filter and sort">
+    <ng-content select="[toolbarStart]" />
+
+    <label class="select row__end">
       <span>Stage</span>
       <select formControlName="stage">
         <option [ngValue]="null">All stages</option>

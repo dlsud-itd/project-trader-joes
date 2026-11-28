@@ -101,9 +101,11 @@
   }
 }
 
+/* Cards in a grid: as many 340px+ columns as fit (3 wide, 1 on phones). */
 .list {
   display: grid;
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -111,8 +113,8 @@
 
 .item {
   display: flex;
-  justify-content: space-between;
-  gap: 24px;
+  flex-direction: column;
+  gap: 16px;
   padding: 20px 22px;
   border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius);
@@ -184,17 +186,22 @@
     font-size: 12.5px;
   }
 
+  /* Footer: intake switch on the left, Edit and Delete on the right. It
+     sits at the bottom so the footers line up across a row of cards. */
   &__actions {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--tf-line);
   }
 }
 
 .intake {
   display: flex;
+  margin-right: auto;
   align-items: center;
   gap: 10px;
   font-size: 13px;
@@ -224,6 +231,10 @@
   &__more {
     color: var(--tf-muted);
   }
+}
+
+.no-match {
+  grid-column: 1 / -1;
 }
 
 .empty,
@@ -310,8 +321,7 @@
   }
 
   .head,
-  .toolbar,
-  .item {
+  .toolbar {
     flex-direction: column;
     align-items: stretch;
   }
@@ -322,14 +332,6 @@
 
   .search {
     width: 100%;
-  }
-
-  .item__actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    padding-top: 12px;
-    border-top: 1px solid var(--tf-line);
   }
 
   /* The switch and its label take their own line on narrow phones. */
