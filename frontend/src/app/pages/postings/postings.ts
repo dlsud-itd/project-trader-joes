@@ -55,8 +55,8 @@ type PostingCard = {
 
 const PREVIEW_REQUIREMENTS = 4;
 
-/** Cards per page; keeps long lists quick to draw and to scan. */
-const PAGE_SIZE = 10;
+/** Cards per page: three full rows of the 3-column grid. */
+const PAGE_SIZE = 9;
 
 const NO_ASSIGNMENTS: JobAssignmentWithUser[] = [];
 
