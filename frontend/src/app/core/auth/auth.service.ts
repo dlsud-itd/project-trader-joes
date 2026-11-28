@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  tap,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AppPath } from '../app-paths';
 import {
@@ -29,6 +37,8 @@ export class AuthService {
 
   private readonly _user = signal<User | null>(null);
   private readonly _token = signal<string | null>(readToken());
+  /** The /auth/me check in progress, shared by everyone who asks. */
+  private restoring: Observable<boolean> | null = null;
 
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
@@ -75,19 +85,23 @@ export class AuthService {
   /**
    * Restores the session after a page refresh by asking the API who the
    * token belongs to. Emits false if there is no token or it is no longer
-   * valid.
+   * valid. Guards and the careers header all ask on a page load, so they
+   * share one request instead of each sending their own.
    */
   restoreSession(): Observable<boolean> {
     if (this._user()) return of(true);
     if (!this._token()) return of(false);
-    return this.http.get<User>(`${this.api}/me`).pipe(
+    this.restoring ??= this.http.get<User>(`${this.api}/me`).pipe(
       tap((user: User) => this._user.set(user)),
       map(() => true),
       catchError(() => {
         this.clear();
         return of(false);
       }),
+      finalize(() => (this.restoring = null)),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
+    return this.restoring;
   }
 
   /**
