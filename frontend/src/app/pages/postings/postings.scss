@@ -156,7 +156,6 @@
 
   &__title {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
 
@@ -207,30 +206,6 @@
   font-size: 13px;
   color: var(--tf-ink-soft);
   white-space: nowrap;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 2px 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    max-width: 260px;
-    padding: 3px 10px;
-    overflow: hidden;
-    border-radius: 6px;
-    background: var(--tf-bg);
-    font-size: 12.5px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__more {
-    color: var(--tf-muted);
-  }
 }
 
 .no-match {
@@ -338,4 +313,32 @@
   .intake {
     flex: 1 1 100%;
   }
+}
+
+/* Full posting popup (a modal dialog scrolls on its own when long). */
+.details {
+  width: min(560px, calc(100% - 32px));
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h3 {
+    margin: 18px 0 6px;
+    font-size: 14px;
+  }
+
+  &__text {
+    white-space: pre-line;
+  }
+
+  &__reqs {
+    padding-left: 18px;
+  }
+}
+
+.details-btn {
+  justify-self: start;
 }

@@ -43,17 +43,14 @@ enum PostingFilter {
   CLOSED = 'closed',
 }
 
-type RequirementsPreview = { shown: string[]; more: number };
-
 /** One card, with what the template shows worked out once. */
 type PostingCard = {
   posting: JobPosting;
-  requirements: RequirementsPreview;
+  /** Every requirement, for the details popup. */
+  requirements: string[];
   /** Edited on a later day than it was posted. */
   wasUpdated: boolean;
 };
-
-const PREVIEW_REQUIREMENTS = 4;
 
 /** Cards per page: three full rows of the 3-column grid. */
 const PAGE_SIZE = 9;
@@ -142,6 +139,11 @@ export class Postings implements OnInit {
     viewChild<ElementRef<HTMLDialogElement>>('confirmDialog');
   private readonly deleteDialog =
     viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly detailsDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('detailsDialog');
+
+  /** The card whose full details are open in the popup. */
+  protected readonly viewing = signal<PostingCard | null>(null);
 
   protected readonly counts = computed(() => {
     const all = this.postings();
@@ -178,7 +180,7 @@ export class Postings implements OnInit {
     pageOf(this.visible(), this.page(), PAGE_SIZE).map(
       (posting: JobPosting): PostingCard => ({
         posting,
-        requirements: this.requirementsPreview(posting),
+        requirements: splitRequirements(posting.requirements),
         wasUpdated: !isSameDay(posting.created_at, posting.updated_at),
       }),
     ),
@@ -320,12 +322,15 @@ export class Postings implements OnInit {
     return this.highlightId() === posting.id;
   }
 
-  private requirementsPreview(posting: JobPosting): RequirementsPreview {
-    const all = splitRequirements(posting.requirements);
-    return {
-      shown: all.slice(0, PREVIEW_REQUIREMENTS),
-      more: Math.max(0, all.length - PREVIEW_REQUIREMENTS),
-    };
+  /** Cards stay short; the description and requirements open here. */
+  protected openDetails(card: PostingCard): void {
+    this.viewing.set(card);
+    this.detailsDialog()?.nativeElement.showModal();
+  }
+
+  protected closeDetails(): void {
+    this.detailsDialog()?.nativeElement.close();
+    this.viewing.set(null);
   }
 
   /** Closing asks first because it stops intake; reopening is immediate. */

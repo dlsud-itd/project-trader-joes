@@ -79,7 +79,7 @@ describe('Postings page', () => {
 
   afterEach(() => http.verify());
 
-  it('lists postings with status counts and requirements', async () => {
+  it('lists postings with status counts, without requirements', async () => {
     await render([
       posting({}),
       posting({
@@ -89,7 +89,8 @@ describe('Postings page', () => {
       }),
     ]);
     expect(titles()).toEqual(['Software Developer', 'HR Associate']);
-    expect(text()).toContain('+2 more');
+    // Requirements only show in the details popup.
+    expect(text()).not.toContain('Docker');
     const counts = fixture.debugElement
       .queryAll(By.css('.tabs__count'))
       .map((el) => el.nativeElement.textContent.trim());
@@ -119,6 +120,26 @@ describe('Postings page', () => {
     fixture.detectChanges();
     // Role 1, Role 10, Role 11, Role 12, from the first page again.
     expect(titles()).toEqual(['Role 1', 'Role 10', 'Role 11', 'Role 12']);
+  });
+
+  it('opens the full description and requirements in a popup', async () => {
+    await render([posting({})]);
+    fixture.debugElement.query(By.css('.details-btn')).nativeElement.click();
+    fixture.detectChanges();
+
+    const popup = fixture.debugElement.query(By.css('dialog.details'))
+      .nativeElement as HTMLDialogElement;
+    expect(popup.textContent).toContain('Develop and maintain software');
+    const reqs = popup.querySelectorAll('.details__reqs li');
+    expect(reqs).toHaveLength(6);
+    expect(reqs[3].textContent?.trim()).toBe('Docker');
+
+    const close = Array.from(popup.querySelectorAll('button')).find(
+      (b: HTMLButtonElement) => b.textContent?.trim() === 'Close',
+    );
+    close?.click();
+    fixture.detectChanges();
+    expect(popup.querySelector('.details__reqs')).toBeNull();
   });
 
   it('keeps the title, filters, and search in the sticky header', async () => {
