@@ -349,7 +349,8 @@ textarea {
  */
 .tf-sticky {
   position: sticky;
-  top: var(--tf-sticky-top, 0);
+  /* Where it already sits, so it doesn't slide up before sticking. */
+  top: calc(var(--tf-sticky-top, 0px) + var(--tf-page-top, 16px) - 16px);
   z-index: 10;
   display: grid;
   gap: 16px;
@@ -357,6 +358,17 @@ textarea {
   padding: 16px 0 12px;
   background: var(--tf-bg);
   box-shadow: 0 1px 0 var(--tf-line);
+
+  /* Covers the gap above the bar so scrolled content doesn't show there. */
+  &::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: var(--tf-page-top, 16px);
+    background: var(--tf-bg);
+  }
 }
 
 /* Hidden on screen, still read by screen readers. */
