@@ -108,11 +108,23 @@
   }
 
   .staff,
-  .account {
+  .account,
+  .logo__tag {
     display: none;
+  }
+
+  .actions .tf-btn {
+    white-space: nowrap;
   }
 
   .content {
     padding: 24px 16px 48px;
+  }
+}
+
+/* Narrow phones: the logo alone, so both header buttons fit. */
+@media (max-width: 420px) {
+  .logo__name {
+    display: none;
   }
 }

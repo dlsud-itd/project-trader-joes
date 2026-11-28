@@ -96,6 +96,39 @@ describe('Postings page', () => {
     expect(counts).toEqual(['2', '1', '1']);
   });
 
+  it('shows ten postings a page, back to page 1 on search', async () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      posting({ id: i + 1, title: `Role ${i + 1}` }),
+    );
+    await render(many);
+    expect(titles()).toHaveLength(10);
+    expect(text()).toContain('Showing 1–10 of 12');
+
+    const next = fixture.debugElement
+      .queryAll(By.css('.pager__step'))
+      .map((el) => el.nativeElement as HTMLButtonElement)
+      .find((b) => b.textContent?.includes('Next'));
+    next?.click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Role 11', 'Role 12']);
+
+    const search = fixture.debugElement.query(By.css('input[type=search]'))
+      .nativeElement as HTMLInputElement;
+    search.value = 'Role 1';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    // Role 1, Role 10, Role 11, Role 12, from the first page again.
+    expect(titles()).toEqual(['Role 1', 'Role 10', 'Role 11', 'Role 12']);
+  });
+
+  it('keeps the title, filters, and search in the sticky header', async () => {
+    await render([posting({})]);
+    const sticky = fixture.debugElement.query(By.css('.tf-sticky'));
+    expect(sticky.query(By.css('h1'))).not.toBeNull();
+    expect(sticky.query(By.css('.tabs'))).not.toBeNull();
+    expect(sticky.query(By.css('input[type=search]'))).not.toBeNull();
+  });
+
   it('filters by status', async () => {
     await render([
       posting({}),

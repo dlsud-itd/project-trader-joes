@@ -74,7 +74,7 @@
     cursor: pointer;
 
     &:hover {
-      border-color: #cfc6f5;
+      border-color: var(--tf-line-strong);
     }
 
     &.is-active {
@@ -108,7 +108,7 @@
     border-color 0.2s;
 
   &:hover {
-    border-color: #cfc6f5;
+    border-color: var(--tf-line-strong);
     box-shadow: var(--tf-shadow);
 
     .card__cta {
@@ -216,15 +216,6 @@
   color: var(--tf-accent);
   font-weight: 600;
   cursor: pointer;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 @keyframes shimmer {

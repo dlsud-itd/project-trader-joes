@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, ViewportScroller } from '@angular/common';
 import {
   Component,
   computed,
@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   OnInit,
   signal,
   viewChild,
@@ -32,6 +33,7 @@ import {
   splitRequirements,
 } from '../../core/job-postings';
 import { UsersService } from '../../core/users';
+import { Pager, pageOf } from '../../shared/pager';
 import { PostingAssignments } from './posting-assignments';
 
 /** Status tabs above the list. Values match JobPostingStatus. */
@@ -43,7 +45,18 @@ enum PostingFilter {
 
 type RequirementsPreview = { shown: string[]; more: number };
 
+/** One card, with what the template shows worked out once. */
+type PostingCard = {
+  posting: JobPosting;
+  requirements: RequirementsPreview;
+  /** Edited on a later day than it was posted. */
+  wasUpdated: boolean;
+};
+
 const PREVIEW_REQUIREMENTS = 4;
+
+/** Cards per page; keeps long lists quick to draw and to scan. */
+const PAGE_SIZE = 10;
 
 const NO_ASSIGNMENTS: JobAssignmentWithUser[] = [];
 
@@ -62,7 +75,13 @@ enum AssignmentError {
  */
 @Component({
   selector: 'app-postings',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, PostingAssignments],
+  imports: [
+    DatePipe,
+    Pager,
+    ReactiveFormsModule,
+    RouterLink,
+    PostingAssignments,
+  ],
   templateUrl: './postings.html',
   styleUrl: './postings.scss',
 })
@@ -73,6 +92,7 @@ export class Postings implements OnInit {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly scroller = inject(ViewportScroller);
 
   /** Set by the form after saving: highlights that posting. */
   readonly saved = input<string>();
@@ -134,6 +154,13 @@ export class Postings implements OnInit {
     };
   });
 
+  protected readonly pageSize = PAGE_SIZE;
+  /** Back to the first page whenever the filter or search changes. */
+  protected readonly page = linkedSignal({
+    source: () => [this.filter(), this.query()],
+    computation: () => 1,
+  });
+
   protected readonly visible = computed(() => {
     const filter = this.filter();
     const q = this.query().trim().toLowerCase();
@@ -146,6 +173,16 @@ export class Postings implements OnInit {
           )),
     );
   });
+
+  protected readonly cards = computed(() =>
+    pageOf(this.visible(), this.page(), PAGE_SIZE).map(
+      (posting: JobPosting): PostingCard => ({
+        posting,
+        requirements: this.requirementsPreview(posting),
+        wasUpdated: !isSameDay(posting.created_at, posting.updated_at),
+      }),
+    ),
+  );
 
   protected readonly filters: { key: PostingFilter; label: string }[] = [
     { key: PostingFilter.ALL, label: 'All' },
@@ -268,6 +305,12 @@ export class Postings implements OnInit {
       });
   }
 
+  /** Shows the new page from the top, under the sticky header. */
+  protected goToPage(page: number): void {
+    this.page.set(page);
+    this.scroller.scrollToPosition([0, 0]);
+  }
+
   protected clearFilters(): void {
     this.filter.set(PostingFilter.ALL);
     this.searchControl.setValue('');
@@ -277,7 +320,7 @@ export class Postings implements OnInit {
     return this.highlightId() === posting.id;
   }
 
-  protected requirementsPreview(posting: JobPosting): RequirementsPreview {
+  private requirementsPreview(posting: JobPosting): RequirementsPreview {
     const all = splitRequirements(posting.requirements);
     return {
       shown: all.slice(0, PREVIEW_REQUIREMENTS),
@@ -390,4 +433,9 @@ export class Postings implements OnInit {
       ? `“${title}” is open and back on the careers page.`
       : `“${title}” is closed and no longer accepts applications.`;
   }
+}
+
+/** True when both ISO times fall on the same calendar day here. */
+function isSameDay(a: string, b: string): boolean {
+  return new Date(a).toDateString() === new Date(b).toDateString();
 }

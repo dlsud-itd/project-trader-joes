@@ -132,7 +132,7 @@
           <span>Applied</span>
         </div>
 
-        @for (row of visible(); track row.id) {
+        @for (row of pageRows(); track row.id) {
           <div class="row" [class.is-selected]="row.id === selectedId()">
             <input
               class="pick"
@@ -193,6 +193,13 @@
         } @empty {
           <ng-container [ngTemplateOutlet]="empty" />
         }
+        <app-pager
+          class="list__pager"
+          [(page)]="page"
+          [total]="visible().length"
+          [pageSize]="pageSize"
+          label="applicants"
+        />
       </section>
 
       <aside class="detail" #detail aria-label="Selected applicant">

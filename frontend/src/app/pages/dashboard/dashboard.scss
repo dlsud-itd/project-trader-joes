@@ -7,16 +7,12 @@
   margin-bottom: 24px;
 
   h1 {
-    font-size: 28px;
+    font-size: var(--tf-title);
   }
 
   p {
     margin: 6px 0 0;
     color: var(--tf-muted);
-  }
-
-  &__scope {
-    margin-left: 4px;
   }
 
   &__side {

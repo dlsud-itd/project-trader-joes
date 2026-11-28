@@ -32,7 +32,16 @@
     aria-label="Loading posting"
   ></div>
 } @else if (loadError(); as message) {
-  <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+  <div class="tf-alert tf-alert--error" role="alert">
+    <span>{{ message }}</span>
+    <button
+      class="tf-btn tf-btn--ghost tf-btn--sm"
+      type="button"
+      (click)="retryLoad()"
+    >
+      Try again
+    </button>
+  </div>
 } @else {
   <div class="layout">
     <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>

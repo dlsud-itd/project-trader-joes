@@ -35,7 +35,7 @@
 
 .head {
   h1 {
-    font-size: clamp(24px, 3.4vw, 32px);
+    font-size: var(--tf-title);
     overflow-wrap: anywhere;
   }
 }
