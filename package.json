@@ -9,9 +9,12 @@
     "dev:frontend": "npm start --prefix frontend",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "test": "npm test --prefix backend && npm test --prefix frontend",
+    "test:e2e": "playwright test",
     "lint": "npm run lint --prefix backend"
   },
   "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
     "concurrently": "^9.2.1"
   },
   "engines": {
