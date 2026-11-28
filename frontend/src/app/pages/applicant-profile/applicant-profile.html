@@ -26,7 +26,9 @@
       </p>
     </div>
     <div class="hero__side">
-      <app-rating-average [rating]="a.rating" />
+      @if (a.rating.average !== null) {
+        <app-rating-average [rating]="a.rating" />
+      }
       <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
         a.kanban_stage
       }}</span>
