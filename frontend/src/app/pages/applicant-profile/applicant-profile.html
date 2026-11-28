@@ -1,6 +1,32 @@
-<a class="back" routerLink="/applications"
-  ><span aria-hidden="true">←</span> All applications</a
->
+<!-- Stays at the top while the page scrolls (shared tf-sticky style) -->
+<div class="tf-sticky">
+  <a class="back" routerLink="/applications"
+    ><span aria-hidden="true">←</span> All applications</a
+  >
+  @if (!isLoading() && application(); as a) {
+    <header class="hero">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="hero__text">
+        <h1>{{ a.full_name }}</h1>
+        <p>
+          Applied for <strong>{{ a.posting_title }}</strong> on
+          {{ a.submitted_at | date: 'MMM d, y' }}
+        </p>
+      </div>
+      <div class="hero__side">
+        @if (a.rating.average !== null) {
+          <app-rating-average [rating]="a.rating" />
+        }
+        <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
+          a.kanban_stage
+        }}</span>
+        <a class="tf-btn tf-btn--ghost tf-btn--sm" [href]="'mailto:' + a.email"
+          >Email applicant</a
+        >
+      </div>
+    </header>
+  }
+</div>
 
 @if (isLoading()) {
   <p class="loading-page" role="status">Loading applicant…</p>
@@ -16,28 +42,6 @@
     </button>
   </div>
 } @else if (application(); as a) {
-  <header class="hero">
-    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-    <div class="hero__text">
-      <h1>{{ a.full_name }}</h1>
-      <p>
-        Applied for <strong>{{ a.posting_title }}</strong> on
-        {{ a.submitted_at | date: 'MMM d, y' }}
-      </p>
-    </div>
-    <div class="hero__side">
-      @if (a.rating.average !== null) {
-        <app-rating-average [rating]="a.rating" />
-      }
-      <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
-        a.kanban_stage
-      }}</span>
-      <a class="tf-btn tf-btn--ghost tf-btn--sm" [href]="'mailto:' + a.email"
-        >Email applicant</a
-      >
-    </div>
-  </header>
-
   <div class="layout">
     <div class="side">
       <section class="card" aria-labelledby="contact-title">

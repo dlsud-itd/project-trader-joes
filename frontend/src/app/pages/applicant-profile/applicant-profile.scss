@@ -4,8 +4,8 @@
 
 .back {
   display: inline-flex;
+  justify-self: start;
   gap: 6px;
-  margin-bottom: 18px;
   color: var(--tf-ink-soft);
   font-size: 14px;
   font-weight: 500;
@@ -23,7 +23,6 @@
   flex-wrap: wrap;
   gap: 16px 18px;
   align-items: center;
-  margin-bottom: 20px;
 
   &__text {
     flex: 1 1 280px;
@@ -78,11 +77,13 @@
   gap: 16px;
 }
 
-/* Stays in view while the left column scrolls. */
+/* Stays in view while the left column scrolls, just under the sticky bar. */
 .viewer {
+  --below-bar: calc(var(--tf-sticky-top, 0px) + 150px);
+
   position: sticky;
-  top: 20px;
-  height: calc(100vh - 40px);
+  top: var(--below-bar);
+  height: calc(100vh - var(--below-bar) - 20px);
   min-height: 560px;
 }
 
