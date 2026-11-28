@@ -120,7 +120,6 @@
   <ul class="list">
     @for (card of cards(); track card.posting.id) {
       @let posting = card.posting;
-      @let reqs = card.requirements;
       <li
         class="item"
         [class.is-closed]="posting.status === status.CLOSED"
@@ -145,14 +144,6 @@
             {{ posting.department }} <span aria-hidden="true">·</span>
             {{ posting.location }}
           </p>
-          <ul class="chips" aria-label="Requirements">
-            @for (req of reqs.shown; track req) {
-              <li>{{ req }}</li>
-            }
-            @if (reqs.more) {
-              <li class="chips__more">+{{ reqs.more }} more</li>
-            }
-          </ul>
           <p class="item__by">
             Posted {{ posting.created_at | date: 'mediumDate' }}
             @if (posting.author) {
@@ -163,6 +154,14 @@
               {{ posting.updated_at | date: 'mediumDate' }}
             }
           </p>
+          <button
+            class="tf-btn tf-btn--ghost tf-btn--sm details-btn"
+            type="button"
+            [attr.aria-label]="'View details for ' + posting.title"
+            (click)="openDetails(card)"
+          >
+            View details
+          </button>
           <app-posting-assignments
             [postingTitle]="posting.title"
             [assignments]="assignmentsFor(posting)"
@@ -287,6 +286,62 @@
         (click)="confirmDelete()"
       >
         Delete posting
+      </button>
+    </div>
+  }
+</dialog>
+
+<dialog
+  #detailsDialog
+  class="confirm details"
+  (cancel)="closeDetails()"
+  aria-labelledby="details-title"
+>
+  @if (viewing(); as card) {
+    @let posting = card.posting;
+    <div class="details__head">
+      <h2 id="details-title">{{ posting.title }}</h2>
+      <span class="tf-status" [class]="'tf-status--' + posting.status">{{
+        statusLabels[posting.status]
+      }}</span>
+    </div>
+    <p class="item__meta">
+      {{ posting.department }} <span aria-hidden="true">·</span>
+      {{ posting.location }}
+    </p>
+
+    <h3>Description</h3>
+    <p class="details__text">{{ posting.description }}</p>
+
+    <h3>Requirements</h3>
+    <ul class="details__reqs">
+      @for (req of card.requirements; track $index) {
+        <li>{{ req }}</li>
+      }
+    </ul>
+
+    <p class="item__by">
+      Posted {{ posting.created_at | date: 'mediumDate' }}
+      @if (posting.author) {
+        by {{ posting.author.first_name }} {{ posting.author.last_name }}
+      }
+    </p>
+
+    <div class="confirm__actions">
+      @if (canManage()) {
+        <a
+          class="tf-btn tf-btn--ghost"
+          [routerLink]="['/postings', posting.id, 'edit']"
+          (click)="closeDetails()"
+          >Edit</a
+        >
+      }
+      <button
+        class="tf-btn tf-btn--primary"
+        type="button"
+        (click)="closeDetails()"
+      >
+        Close
       </button>
     </div>
   }
