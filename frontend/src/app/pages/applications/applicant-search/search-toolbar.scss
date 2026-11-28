@@ -9,8 +9,13 @@
   align-items: center;
   gap: 10px;
 
-  /* Pushes it and what follows to the right edge. */
+  /* Stage, Sort by, and More filters: kept together on the right. */
   &__end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
     margin-left: auto;
   }
 
