@@ -1,6 +1,8 @@
 :host {
   /* Where sticky page headers stop: below the top bar on small screens. */
   --tf-sticky-top: 0px;
+  /* Space above the page content; sticky bars stop right where they start. */
+  --tf-page-top: 32px;
   --side-w: 248px;
   --side-bg: linear-gradient(180deg, #4a1fd1 0%, #3a14a8 100%);
 
@@ -233,6 +235,7 @@
 @media (max-width: 960px) {
   :host {
     --tf-sticky-top: 56px;
+    --tf-page-top: 24px;
   }
 
   .topbar {

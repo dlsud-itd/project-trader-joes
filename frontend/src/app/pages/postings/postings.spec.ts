@@ -96,13 +96,13 @@ describe('Postings page', () => {
     expect(counts).toEqual(['2', '1', '1']);
   });
 
-  it('shows ten postings a page, back to page 1 on search', async () => {
+  it('shows nine postings a page, back to page 1 on search', async () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       posting({ id: i + 1, title: `Role ${i + 1}` }),
     );
     await render(many);
-    expect(titles()).toHaveLength(10);
-    expect(text()).toContain('Showing 1–10 of 12');
+    expect(titles()).toHaveLength(9);
+    expect(text()).toContain('Showing 1–9 of 12');
 
     const next = fixture.debugElement
       .queryAll(By.css('.pager__step'))
@@ -110,7 +110,7 @@ describe('Postings page', () => {
       .find((b) => b.textContent?.includes('Next'));
     next?.click();
     fixture.detectChanges();
-    expect(titles()).toEqual(['Role 11', 'Role 12']);
+    expect(titles()).toEqual(['Role 10', 'Role 11', 'Role 12']);
 
     const search = fixture.debugElement.query(By.css('input[type=search]'))
       .nativeElement as HTMLInputElement;
