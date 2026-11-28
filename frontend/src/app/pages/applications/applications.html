@@ -60,22 +60,21 @@
     (queryChange)="search.set($event)"
   >
     <app-view-toggle [view]="view()" (viewChange)="setView($event)" />
+    <div class="chips" toolbarStart role="group" aria-label="Filter by fit">
+      @for (f of filters(); track f.id) {
+        <button
+          type="button"
+          class="chip"
+          [class]="'chip--' + f.id"
+          [class.is-active]="filter() === f.id"
+          [attr.aria-pressed]="filter() === f.id"
+          (click)="filter.set(f.id)"
+        >
+          {{ f.label }} <span class="chip__count">{{ f.count }}</span>
+        </button>
+      }
+    </div>
   </app-search-toolbar>
-
-  <div class="chips" role="group" aria-label="Filter by fit">
-    @for (f of filters(); track f.id) {
-      <button
-        type="button"
-        class="chip"
-        [class]="'chip--' + f.id"
-        [class.is-active]="filter() === f.id"
-        [attr.aria-pressed]="filter() === f.id"
-        (click)="filter.set(f.id)"
-      >
-        {{ f.label }} <span class="chip__count">{{ f.count }}</span>
-      </button>
-    }
-  </div>
 
   @if (picked().length) {
     <div class="picks" role="region" aria-label="Applicants to compare">

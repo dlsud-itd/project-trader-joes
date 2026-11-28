@@ -8,6 +8,17 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+
+  /* Pushes it and what follows to the right edge. */
+  &__end {
+    margin-left: auto;
+  }
+
+  /* Same height as the page's fit chips (32px). */
+  &--compact .select,
+  &--compact .more__button {
+    height: 32px;
+  }
 }
 
 .search {
