@@ -2,7 +2,7 @@
   margin-bottom: 24px;
 
   h1 {
-    font-size: clamp(26px, 4vw, 32px);
+    font-size: var(--tf-title);
     letter-spacing: -0.01em;
   }
 
@@ -132,15 +132,6 @@
     margin: 8px 0 20px;
     color: var(--tf-muted);
   }
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 @keyframes shimmer {

@@ -185,7 +185,7 @@
   cursor: pointer;
 
   &:hover {
-    background: #e2d9fc;
+    background: var(--tf-accent-soft-hover);
   }
 }
 
