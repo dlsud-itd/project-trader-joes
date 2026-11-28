@@ -56,6 +56,20 @@ describe('Team page', () => {
     expect(text()).toContain('Maria Santos');
   });
 
+  it('shows 20 accounts a page', async () => {
+    http.expectOne(USERS_API).flush(
+      Array.from({ length: 25 }, (_, i) => ({
+        ...maria,
+        id: i + 1,
+        email: `user${i + 1}@talentflow.dev`,
+      })),
+    );
+    await settle();
+
+    expect(fixture.debugElement.queryAll(By.css('tbody tr'))).toHaveLength(20);
+    expect(text()).toContain('Showing 1–20 of 25');
+  });
+
   it('shows the error and loads again on Try again', async () => {
     http
       .expectOne(USERS_API)

@@ -144,7 +144,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (user of users(); track user.id) {
+          @for (user of pageUsers(); track user.id) {
             <tr>
               <td class="accounts__name">
                 {{ user.first_name }} {{ user.last_name }}
@@ -163,5 +163,11 @@
         </tbody>
       </table>
     </div>
+    <app-pager
+      [(page)]="page"
+      [total]="users().length"
+      [pageSize]="pageSize"
+      label="accounts"
+    />
   }
 </section>

@@ -118,6 +118,38 @@ describe('Careers page', () => {
     expect(titles()).toEqual(['HR Associate']);
   });
 
+  it('turns a department filter off with a second click', async () => {
+    await render([
+      posting({}),
+      posting({ id: 2, title: 'HR Associate', department: 'HR' }),
+    ]);
+    const hr = () =>
+      fixture.debugElement
+        .queryAll(By.css('.departments button'))
+        .find((b) => b.nativeElement.textContent.trim() === 'HR')
+        ?.nativeElement as HTMLButtonElement;
+
+    hr().click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['HR Associate']);
+    expect(hr().getAttribute('aria-pressed')).toBe('true');
+
+    hr().click();
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Software Developer', 'HR Associate']);
+    expect(hr().getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('shows ten roles a page', async () => {
+    await render(
+      Array.from({ length: 12 }, (_, i) =>
+        posting({ id: i + 1, title: `Role ${i + 1}` }),
+      ),
+    );
+    expect(titles()).toHaveLength(10);
+    expect(text()).toContain('Showing 1–10 of 12');
+  });
+
   it('says when nothing matches and can clear the filters', async () => {
     await render([posting({})]);
     const search = fixture.debugElement.query(
