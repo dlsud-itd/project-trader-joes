@@ -65,6 +65,18 @@ describe('Auth (e2e)', () => {
     expect(res.body).toEqual({ error: 'Invalid email or password' });
   });
 
+  it('pauses sign-in after 5 wrong passwords for one email (429)', async () => {
+    const guessed = {
+      email: `e2e.throttle.${Date.now()}@example.com`,
+      password: 'wrong',
+    };
+    for (let i = 0; i < 5; i++) await login(guessed).expect(401);
+    const res = await login(guessed).expect(429);
+    expect(res.body.error).toMatch(/^Too many sign-in attempts/);
+    // Other accounts are not affected.
+    await login(MANAGER).expect(200);
+  });
+
   it('blocks /api/auth/me without a token', () =>
     request(app.getHttpServer()).get('/api/auth/me').expect(401));
 
