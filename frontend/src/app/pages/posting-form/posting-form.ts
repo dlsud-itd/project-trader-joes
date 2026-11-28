@@ -140,6 +140,11 @@ export class PostingForm implements OnInit {
 
   ngOnInit(): void {
     this.loadDepartments();
+    this.retryLoad();
+  }
+
+  /** Loads the posting being edited; also "Try again" after a failure. */
+  retryLoad(): void {
     const id = this.id();
     if (id !== undefined) this.loadPosting(Number(id));
   }
@@ -210,6 +215,7 @@ export class PostingForm implements OnInit {
 
   private loadPosting(id: number): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.postings
       .get(id)
       .pipe(

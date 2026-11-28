@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
@@ -42,6 +43,7 @@ const CREATE_FAILED_MESSAGE = 'Could not create the account.';
 export class Team implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly usersService = inject(UsersService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /**
    * Only managers and recruiters are created here; applicants sign up on the
@@ -98,9 +100,18 @@ export class Team implements OnInit {
   });
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.isLoading.set(true);
+    this.loadError.set(null);
     this.usersService
       .list()
-      .pipe(finalize(() => this.isLoading.set(false)))
+      .pipe(
+        finalize(() => this.isLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (list: User[]) => this.users.set(list),
         error: (err: unknown) =>

@@ -133,6 +133,39 @@ describe('Posting form', () => {
     expect(page.hasUnsavedChanges()).toBe(false);
   });
 
+  it('offers Try again when the posting fails to load', async () => {
+    TestBed.configureTestingModule({
+      imports: [PostingForm],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    fixture = TestBed.createComponent(PostingForm);
+    http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    http.expectOne(API).flush([existing]);
+    http
+      .expectOne(`${API}/7`)
+      .flush({ error: 'Server down' }, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = () => fixture.nativeElement.textContent as string;
+    expect(text()).toContain('Server down');
+
+    fixture.debugElement
+      .query(By.css('.tf-alert button'))
+      .triggerEventHandler('click');
+    http.expectOne(`${API}/7`).flush(existing);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Server down');
+    expect(fixture.debugElement.query(By.css('form'))).not.toBeNull();
+  });
+
   it('shows the API error when saving fails', async () => {
     await render('7');
     set('title', 'Senior Software Developer');
