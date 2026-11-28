@@ -76,7 +76,7 @@
   }
 
   <ul class="list">
-    @for (posting of visible(); track posting.id) {
+    @for (posting of pagePostings(); track posting.id) {
       @let reqs = requirementsPreview(posting);
       <li>
         <a class="card" [routerLink]="['/careers', posting.id]">
@@ -114,4 +114,10 @@
       </li>
     }
   </ul>
+  <app-pager
+    [(page)]="page"
+    [total]="visible().length"
+    [pageSize]="pageSize"
+    label="open roles"
+  />
 }

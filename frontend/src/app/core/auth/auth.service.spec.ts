@@ -10,6 +10,7 @@ import { User, UserRole } from './auth.models';
 import { AuthService } from './auth.service';
 
 const LOGIN_URL = `${environment.apiUrl}/auth/login`;
+const ME_URL = `${environment.apiUrl}/auth/me`;
 const REGISTER_APPLICANT_URL = `${environment.apiUrl}/auth/register-applicant`;
 const TOKEN_KEY = 'talentflow.token';
 const FAKE_TOKEN = 'abc';
@@ -51,6 +52,23 @@ describe('AuthService', () => {
     auth.login({ email: user.email, password: VALID_PASSWORD }).subscribe();
     http.expectOne(LOGIN_URL).flush({ token: FAKE_TOKEN, user });
   }
+
+  it('restores a refreshed session with one request for all callers', () => {
+    localStorage.setItem(TOKEN_KEY, FAKE_TOKEN);
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    const answers: boolean[] = [];
+    // Two guards and the careers header ask at the same time.
+    for (let i = 0; i < 3; i++) {
+      restored
+        .restoreSession()
+        .subscribe((isSignedIn: boolean) => answers.push(isSignedIn));
+    }
+
+    http.expectOne(ME_URL).flush(manager);
+
+    expect(answers).toEqual([true, true, true]);
+    expect(restored.user()).toEqual(manager);
+  });
 
   it('saves the token after login', () => {
     signIn();

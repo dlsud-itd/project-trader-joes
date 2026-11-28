@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   inject,
+  linkedSignal,
   OnInit,
   signal,
 } from '@angular/core';
@@ -14,15 +15,18 @@ import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { CareersService, PublicJobPosting } from '../../core/careers';
 import { splitRequirements } from '../../core/job-postings';
+import { Pager, pageOf } from '../../shared/pager';
 
 type RequirementsPreview = { shown: string[]; more: number };
 
 const PREVIEW_REQUIREMENTS = 3;
+/** Roles per page on the careers list. */
+const PAGE_SIZE = 10;
 
 /** Public careers page: every open posting, with search and departments. */
 @Component({
   selector: 'app-careers',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, Pager, ReactiveFormsModule, RouterLink],
   templateUrl: './careers.html',
   styleUrl: './careers.scss',
 })
@@ -61,6 +65,16 @@ export class Careers implements OnInit {
           )),
     );
   });
+
+  protected readonly pageSize = PAGE_SIZE;
+  /** Back to the first page whenever the search or department changes. */
+  protected readonly page = linkedSignal({
+    source: () => [this.query(), this.department()],
+    computation: () => 1,
+  });
+  protected readonly pagePostings = computed(() =>
+    pageOf(this.visible(), this.page(), PAGE_SIZE),
+  );
 
   ngOnInit(): void {
     this.load();

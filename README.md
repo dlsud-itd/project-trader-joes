@@ -94,6 +94,7 @@ Open http://localhost:4200 and sign in with a sample account. API docs are at ht
 | root | `npm test` | Runs both test suites |
 | backend | `npm run db:generate` | Creates a migration after you change `src/database/schema.ts` |
 | backend | `npm run db:migrate` | Applies migrations and seeds sample accounts if empty |
+| backend | `npm run db:seed` | Adds any sample account that is missing; leaves existing ones alone |
 | backend | `npm run db:studio` | Opens a browser view of the database |
 | backend | `npm run db:backup` | Saves a full copy of the database to `backend/backups/` |
 | backend | `npm run db:restore -- <file> --yes` | Replaces the database with a backup |

@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import type { User } from '../database/schema.js';
 import type { PublicUser, UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
+import { LoginThrottle } from './login-throttle.js';
 
 describe('AuthService', () => {
   const jwt = new JwtService({ secret: 'test-secret' });
@@ -33,7 +34,7 @@ describe('AuthService', () => {
         async (input) => ({ id: 9, ...input }) as unknown as PublicUser,
       ),
     };
-    service = new AuthService(users as UsersService, jwt);
+    service = new AuthService(users as UsersService, jwt, new LoginThrottle());
   });
 
   it('returns a token and the user without the password hash', async () => {

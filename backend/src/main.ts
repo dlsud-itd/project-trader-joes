@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
@@ -8,7 +9,10 @@ const DEFAULT_PORT = 3000;
 const DEFAULT_CORS_ORIGIN = 'http://localhost:4200';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Render puts one proxy in front of the API; trust it so request IPs are
+  // the visitor's own, which sign-in rate limiting relies on.
+  app.set('trust proxy', 1);
 
   app.setGlobalPrefix('api');
   app.enableCors({

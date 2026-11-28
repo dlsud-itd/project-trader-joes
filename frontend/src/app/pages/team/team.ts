@@ -1,5 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -14,6 +21,7 @@ import {
 } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { UsersService } from '../../core/users';
+import { Pager, pageOf } from '../../shared/pager';
 import { notBlank } from '../../shared/validators';
 
 type RoleOption = {
@@ -28,6 +36,8 @@ const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_PATTERN = /(?=.*[A-Za-z])(?=.*\d)/;
 
 const LOAD_FAILED_MESSAGE = 'Could not load accounts.';
+/** Rows per page in the accounts table. */
+const ACCOUNTS_PAGE_SIZE = 20;
 const CREATE_FAILED_MESSAGE = 'Could not create the account.';
 
 /**
@@ -36,7 +46,7 @@ const CREATE_FAILED_MESSAGE = 'Could not create the account.';
  */
 @Component({
   selector: 'app-team',
-  imports: [ReactiveFormsModule, DatePipe],
+  imports: [DatePipe, Pager, ReactiveFormsModule],
   templateUrl: './team.html',
   styleUrl: './team.scss',
 })
@@ -58,6 +68,11 @@ export class Team implements OnInit {
   protected readonly created = signal<User[]>([]);
 
   protected readonly users = signal<User[]>([]);
+  protected readonly pageSize = ACCOUNTS_PAGE_SIZE;
+  protected readonly page = signal(1);
+  protected readonly pageUsers = computed(() =>
+    pageOf(this.users(), this.page(), ACCOUNTS_PAGE_SIZE),
+  );
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
 
