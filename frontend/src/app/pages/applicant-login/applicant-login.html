@@ -1,6 +1,5 @@
 <header class="head">
   <h1>Sign in</h1>
-  <p>For applicants tracking their job application.</p>
 </header>
 
 <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -49,7 +48,11 @@
     }
   </div>
 
-  <button class="tf-btn tf-btn--primary" type="submit" [disabled]="submitting()">
+  <button
+    class="tf-btn tf-btn--primary"
+    type="submit"
+    [disabled]="submitting()"
+  >
     @if (submitting()) {
       <span class="tf-spinner" aria-hidden="true"></span>
       Signing in…
@@ -58,5 +61,7 @@
     }
   </button>
 
-  <p class="card__note">New here? <a routerLink="/careers/register">Create an account</a></p>
+  <p class="card__note">
+    New here? <a routerLink="/careers/register">Create an account</a>
+  </p>
 </form>

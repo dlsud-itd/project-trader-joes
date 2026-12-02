@@ -1,6 +1,5 @@
 <header class="head">
   <h1>Create your account</h1>
-  <p>Track your applications and apply faster next time.</p>
 </header>
 
 <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -75,11 +74,17 @@
       </button>
     </div>
     @if (showError('password')) {
-      <span class="tf-error">At least 8 characters, with a letter and a number.</span>
+      <span class="tf-error"
+        >At least 8 characters, with a letter and a number.</span
+      >
     }
   </div>
 
-  <button class="tf-btn tf-btn--primary" type="submit" [disabled]="submitting()">
+  <button
+    class="tf-btn tf-btn--primary"
+    type="submit"
+    [disabled]="submitting()"
+  >
     @if (submitting()) {
       <span class="tf-spinner" aria-hidden="true"></span>
       Creating account…
@@ -88,5 +93,7 @@
     }
   </button>
 
-  <p class="card__note">Already have an account? <a routerLink="/careers/login">Sign in</a></p>
+  <p class="card__note">
+    Already have an account? <a routerLink="/careers/login">Sign in</a>
+  </p>
 </form>

@@ -289,10 +289,6 @@
 
 @media (max-width: 760px) {
   /* Keep the sticky part short on phones. */
-  .head p {
-    display: none;
-  }
-
   .head,
   .toolbar {
     flex-direction: column;

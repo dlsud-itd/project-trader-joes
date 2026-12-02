@@ -1,11 +1,5 @@
 <header class="head">
   <h1>My applications</h1>
-  @if (auth.user(); as user) {
-    <p>
-      Showing applications sent with <strong>{{ user.email }}</strong
-      >. Applications sent with a different email won’t appear here.
-    </p>
-  }
 </header>
 
 @if (isLoading()) {

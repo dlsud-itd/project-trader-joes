@@ -1,17 +1,5 @@
 <header class="head">
-  <div>
-    <h1>Applications</h1>
-    @if (view() === ApplicationsView.BOARD) {
-      <p>
-        Applicants by pipeline stage.
-        @if (canMove()) {
-          Drag a card to another column to move it.
-        }
-      </p>
-    } @else {
-      <p>Applicants across your postings, ranked by AI fit score.</p>
-    }
-  </div>
+  <h1>Applications</h1>
 </header>
 
 @if (loadError(); as message) {

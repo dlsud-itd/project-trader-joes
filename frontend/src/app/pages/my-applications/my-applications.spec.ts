@@ -103,14 +103,6 @@ describe('My Applications page', () => {
     expect(badges[1].classList).toContain('status--offer');
   });
 
-  it('says which email the list is for', async () => {
-    await reply([application({})]);
-
-    expect(text()).toContain('Showing applications sent with');
-    expect(text()).toContain('paula@example.com');
-    expect(text()).toContain('different email');
-  });
-
   it('shows the empty state with a link to open roles', async () => {
     await reply([]);
 

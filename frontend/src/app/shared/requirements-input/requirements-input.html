@@ -67,10 +67,7 @@
   @if (notice(); as message) {
     <span class="req__notice" role="status">{{ message }}</span>
   } @else {
-    <span
-      >Long requirements wrap onto more lines. Press Enter to add; paste a list
-      to add several at once.</span
-    >
+    <span></span>
   }
   <span class="req__count" [class.is-full]="isFull()"
     >{{ items().length }}/{{ maxItems() }}</span

@@ -10,7 +10,6 @@ import {
   ApplicationsService,
   MyApplication,
 } from '../../core/applications';
-import { AuthService } from '../../core/auth/auth.service';
 import { timeAgo } from '../../core/reviews';
 
 /** Badge modifier classes, one look per kind of status. */
@@ -39,7 +38,6 @@ const STATUS_BADGES: Record<ApplicantStatus, StatusBadge> = {
 export class MyApplications implements OnInit {
   private readonly applicationsService = inject(ApplicationsService);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly auth = inject(AuthService);
 
   protected readonly careersPath = AppPath.CAREERS;
   protected readonly statusBadges = STATUS_BADGES;

@@ -16,15 +16,6 @@
 
   <header class="head">
     <h1>{{ isEditing() ? 'Edit posting' : 'New job posting' }}</h1>
-    <p>
-      @if (isEditing()) {
-        Changes apply right away, including on the careers page if the posting
-        is open.
-      } @else {
-        Applicants see this on the careers page. The requirements are what
-        resumes get scored against.
-      }
-    </p>
   </header>
 </div>
 
@@ -121,8 +112,6 @@
             <span class="tf-error"
               >Write at least {{ limit.DESCRIPTION_MIN }} characters.</span
             >
-          } @else {
-            <span class="tf-hint">Plain text. Line breaks are kept.</span>
           }
           <span class="tf-hint count"
             >{{ descriptionLength() }}/{{ limit.DESCRIPTION_MAX }}</span
@@ -132,14 +121,9 @@
 
       <div class="tf-field">
         <label for="requirements">Requirements</label>
-        <span class="tf-hint" id="requirements-hint">
-          One skill or qualification per item. The AI scores each resume against
-          every item, so keep them specific.
-        </span>
         <app-requirements-input
           formControlName="requirements"
           inputId="requirements"
-          describedBy="requirements-hint"
           [maxItems]="limit.REQUIREMENTS_MAX"
           [maxLength]="limit.REQUIREMENT_LENGTH_MAX"
           [isInvalid]="hasFieldError('requirements')"

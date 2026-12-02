@@ -1,17 +1,6 @@
 <div class="tf-sticky">
   <header class="head">
-    <div>
-      <h1>Job postings</h1>
-      <p>
-        @if (canManage()) {
-          Create roles, set the requirements applicants are screened against,
-          and open or close intake.
-        } @else {
-          Roles the team is hiring for. Only recruitment managers can change
-          them.
-        }
-      </p>
-    </div>
+    <h1>Job postings</h1>
     @if (canManage()) {
       <a class="tf-btn tf-btn--primary" routerLink="/postings/new">
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
