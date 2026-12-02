@@ -215,11 +215,10 @@ describe('Applications board view', () => {
     );
   });
 
-  it('keeps the board read-only for recruiters', async () => {
+  it('lets recruiters move applicants too', async () => {
     await open('/applications?view=board', false);
     expect(el().querySelectorAll('.column').length).toBe(6);
-    expect(el().querySelector('.card__move')).toBeNull();
-    expect(el().querySelector('.head')?.textContent).not.toContain('Drag');
+    expect(el().querySelector('.card__move')).not.toBeNull();
   });
 
   it('sends /pipeline to the board view', async () => {

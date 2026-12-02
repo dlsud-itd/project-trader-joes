@@ -74,16 +74,23 @@ export class ApplicationsController {
 
   /**
    * PATCH /api/applications/:id/stage — API spec IV.B
-   * Managers move applicants through the pipeline; recruiters can only view.
+   * Managers move any applicant; recruiters move applicants on the postings
+   * they are assigned to (403 elsewhere), so status updates don't all wait
+   * on one manager.
    */
   @ApiBearerAuth()
-  @Roles('manager')
+  @Roles('manager', 'recruiter')
   @Patch(':id/stage')
   async updateStage(
+    @CurrentUser() user: AuthUser,
     @Param('id', applicationId()) id: number,
     @Body() { kanban_stage }: UpdateStageDto,
   ) {
-    const application = await this.applications.updateStage(id, kanban_stage);
+    const application = await this.applications.updateStage(
+      id,
+      kanban_stage,
+      user,
+    );
     return { message: 'Application stage updated successfully.', application };
   }
 

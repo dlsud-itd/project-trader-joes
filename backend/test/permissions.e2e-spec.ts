@@ -337,11 +337,20 @@ describe('Role permissions (e2e)', () => {
         .set(recruiter)
         .send({})
         .expect(403);
+    });
+
+    it('move applicants on their assigned postings only', async () => {
       await api()
         .patch(`/api/applications/${assignedAppId}/stage`)
         .set(recruiter)
-        .send({ kanban_stage: 'Offer' })
+        .send({ kanban_stage: 'Screening' })
+        .expect(200);
+      const res = await api()
+        .patch(`/api/applications/${otherAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Screening' })
         .expect(403);
+      expect(res.body.error).toMatch(/assigned to/);
     });
   });
 

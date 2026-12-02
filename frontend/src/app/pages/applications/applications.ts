@@ -155,9 +155,14 @@ export class Applications implements OnInit {
     ),
     { initialValue: ApplicationsView.LIST },
   );
-  /** Only managers move applicants; recruiters see the board read-only. */
-  protected readonly canMove = computed(() =>
-    this.auth.hasRole(UserRole.MANAGER),
+  /**
+   * Managers and recruiters both move applicants. Recruiters only see the
+   * postings they are assigned to, and the API checks that too.
+   */
+  protected readonly canMove = computed(
+    () =>
+      this.auth.hasRole(UserRole.MANAGER) ||
+      this.auth.hasRole(UserRole.RECRUITER),
   );
   /** Recruiters can narrow the list to their assigned postings. */
   protected readonly isRecruiter = computed(() =>

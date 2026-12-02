@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -210,12 +211,17 @@ export class ApplicationsService {
    * Moves an application to another pipeline stage (API spec IV.B), and
    * emails the applicant when it moves to Interview, Offer, or Rejected.
    */
-  async updateStage(id: number, kanban_stage: KanbanStage) {
+  async updateStage(id: number, kanban_stage: KanbanStage, user: AuthUser) {
     const current = await this.db.query.applications.findFirst({
       where: eq(applications.id, id),
-      columns: { kanban_stage: true },
+      columns: { kanban_stage: true, job_posting_id: true },
     });
     if (!current) throw new NotFoundException('Application not found.');
+    if (!(await canSeePosting(this.db, user, current.job_posting_id))) {
+      throw new ForbiddenException(
+        'You can only move applicants on job postings you are assigned to.',
+      );
+    }
 
     const [updated] = await this.db
       .update(applications)

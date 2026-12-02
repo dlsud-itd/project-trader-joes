@@ -50,7 +50,8 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'GET /applications': ['manager', 'recruiter'],
   'GET /applications/mine': ['applicant'],
   'GET /applications/:id': ['manager', 'recruiter'],
-  'PATCH /applications/:id/stage': ['manager'],
+  // Recruiters only on assigned postings (checked in the service).
+  'PATCH /applications/:id/stage': ['manager', 'recruiter'],
 
   'GET /applications/:id/notes': ['manager', 'recruiter'],
   'POST /applications/:id/notes': ['manager', 'recruiter'],
