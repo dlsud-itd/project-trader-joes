@@ -177,6 +177,27 @@ describe('Dashboard', () => {
     expect(text()).toContain('Closed');
   });
 
+  it('shows the stage color key first and counts under each bar', () => {
+    render();
+    answer();
+    const card = el().querySelector('app-posting-breakdown') as HTMLElement;
+    expect(card.firstElementChild?.classList).toContain('legend');
+    expect(card.querySelector('.legend')?.textContent).toContain(
+      'Stage colors',
+    );
+
+    const counts = Array.from(
+      el().querySelectorAll('.posting')[0].querySelectorAll('.key--counts li'),
+    ).map((li: Element) => li.textContent?.replace(/s+/g, ' ').trim());
+    // Only stages with someone in them: no one is in Offer.
+    expect(counts).toEqual([
+      '3 Applied',
+      '2 Screening',
+      '1 Interview',
+      '1 Rejected',
+    ]);
+  });
+
   it('shows the first few postings, then all on request', () => {
     render();
     const many = Array.from({ length: POSTINGS_SHOWN + 2 }, (_, i) =>

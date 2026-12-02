@@ -108,10 +108,26 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-bg);
+
+  &__label {
+    color: var(--tf-ink-soft);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/* Colored dot + label; used for the legend and each posting's counts. */
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--tf-line);
+  padding: 0;
   color: var(--tf-muted);
   font-size: 12px;
   list-style: none;
@@ -119,7 +135,7 @@
   li {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 
     &::before {
       content: '';
@@ -128,6 +144,10 @@
       border-radius: 3px;
       background: var(--c, var(--tf-accent));
     }
+  }
+
+  strong {
+    color: var(--tf-ink);
   }
 }
 
