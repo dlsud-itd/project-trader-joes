@@ -189,7 +189,7 @@ describe('Dashboard', () => {
     );
     // Only stages with someone in them: no one is in Offer.
     expect(
-      counts.map((a) => a.textContent?.replace(/s+/g, ' ').trim()),
+      counts.map((a) => a.textContent?.replace(/\s+/g, ' ').trim()),
     ).toEqual(['3 Applied', '2 Screening', '1 Interview', '1 Rejected']);
     expect(href(counts[1])).toBe('/applications?posting=1&stage=Screening');
   });
