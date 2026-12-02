@@ -225,6 +225,31 @@ describe('Postings page', () => {
     expect(text()).toContain('“Software Developer” was deleted.');
   });
 
+  it('shows results in a corner toast that hides itself', async () => {
+    await render([posting({}), posting({ id: 2, title: 'HR Associate' })]);
+    vi.useFakeTimers();
+    try {
+      fixture.debugElement.query(By.css('.item__delete')).nativeElement.click();
+      fixture.detectChanges();
+      fixture.debugElement
+        .query(By.css('.confirm__delete'))
+        .nativeElement.click();
+      http.expectOne(`${API}/1`).flush({ message: 'Job posting deleted.' });
+      fixture.detectChanges();
+
+      const toasts = () =>
+        fixture.debugElement.query(By.css('.tf-toasts')).nativeElement
+          .textContent as string;
+      expect(toasts()).toContain('“Software Developer” was deleted.');
+
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(toasts()).not.toContain('was deleted');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the posting and explains when it has applicants', async () => {
     await render([posting({})]);
     fixture.debugElement.query(By.css('.item__delete')).nativeElement.click();

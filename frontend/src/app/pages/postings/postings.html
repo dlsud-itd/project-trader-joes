@@ -70,22 +70,35 @@
   }
 </div>
 
-@if (flash(); as message) {
-  <div class="tf-alert tf-alert--success notice" role="status">
-    <span>{{ message }}</span>
-    <button
-      class="dismiss"
-      type="button"
-      aria-label="Dismiss"
-      (click)="flash.set(null)"
-    >
-      ×
-    </button>
-  </div>
-}
-@if (actionError(); as message) {
-  <div class="tf-alert tf-alert--error notice" role="alert">{{ message }}</div>
-}
+<!-- Pinned to the corner so results show wherever the page is scrolled -->
+<div class="tf-toasts">
+  @if (flash(); as message) {
+    <div class="tf-alert tf-alert--success tf-toast" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="flash.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (actionError(); as message) {
+    <div class="tf-alert tf-alert--error tf-toast" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="actionError.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>
 
 @if (isLoading()) {
   <div class="list" aria-busy="true" aria-label="Loading job postings">

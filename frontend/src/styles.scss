@@ -443,3 +443,44 @@ textarea {
   background: var(--tf-danger-soft);
   color: var(--tf-danger);
 }
+
+/* Success and error messages that stay in view while the page scrolls. */
+.tf-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100% - 32px));
+}
+
+.tf-toast {
+  justify-content: space-between;
+  box-shadow: 0 12px 32px rgb(26 21 48 / 18%);
+  animation: tf-toast-in 0.2s ease-out;
+
+  &__close {
+    flex: none;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+@keyframes tf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 760px) {
+  .tf-toasts {
+    right: 16px;
+    bottom: 16px;
+  }
+}

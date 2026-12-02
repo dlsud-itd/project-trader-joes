@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -51,6 +52,9 @@ type PostingCard = {
   /** Edited on a later day than it was posted. */
   wasUpdated: boolean;
 };
+
+/** How long a success toast stays before it hides itself. */
+const TOAST_MS = 5000;
 
 /** Cards per page: three full rows of the 3-column grid. */
 const PAGE_SIZE = 9;
@@ -191,6 +195,15 @@ export class Postings implements OnInit {
     { key: PostingFilter.OPEN, label: 'Open' },
     { key: PostingFilter.CLOSED, label: 'Closed' },
   ];
+
+  constructor() {
+    // Success toasts hide on their own; errors stay until dismissed.
+    effect((onCleanup) => {
+      if (!this.flash()) return;
+      const timer = setTimeout(() => this.flash.set(null), TOAST_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 
   ngOnInit(): void {
     const savedId = Number(this.saved());
