@@ -78,6 +78,13 @@
       "when": 1796216687655,
       "tag": "0010_offer_declined",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796232315149,
+      "tag": "0011_user_active",
+      "breakpoints": true
     }
   ]
 }

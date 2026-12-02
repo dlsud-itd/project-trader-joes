@@ -73,9 +73,22 @@
     border-bottom: 0;
   }
 
-  /* The account just created. */
+  /* The account just created or edited. */
   tr.is-new td {
     background: var(--tf-accent-soft);
+  }
+
+  tr.is-off td:not(:last-child) {
+    color: var(--tf-muted);
+  }
+
+  &__actions {
+    width: 1%;
+    text-align: right;
+
+    .tf-icon-btn {
+      display: inline-grid;
+    }
   }
 
   &__name {
@@ -84,6 +97,38 @@
 
   &__email {
     color: var(--tf-muted);
+  }
+}
+
+.you {
+  margin-left: 6px;
+  color: var(--tf-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status {
+  color: var(--tf-success);
+  font-size: 13px;
+  font-weight: 600;
+
+  &--off {
+    color: var(--tf-muted);
+  }
+}
+
+.confirm {
+  width: min(440px, calc(100% - 32px));
+
+  p {
+    margin: 10px 0 0;
+    color: var(--tf-ink-soft);
+  }
+
+  &__go {
+    background: var(--tf-danger);
+    border-color: var(--tf-danger);
   }
 }
 

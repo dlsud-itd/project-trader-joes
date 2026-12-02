@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
+import { ACCOUNT_OFF_MESSAGE } from '../common/guards/jwt-auth.guard.js';
 import type { JwtPayload } from '../common/types/auth-user.js';
 import { UsersService, type PublicUser } from '../users/users.service.js';
 import type { LoginDto } from './dto/login.dto.js';
@@ -38,6 +39,8 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
     this.throttle.recordSuccess(key);
+    // Only said after the right password, so it can't be used to probe.
+    if (!user.is_active) throw new UnauthorizedException(ACCOUNT_OFF_MESSAGE);
 
     const payload: JwtPayload = {
       sub: user.id,

@@ -152,4 +152,83 @@ describe('Team page', () => {
       fixture.debugElement.query(By.css('tr.is-new')).nativeElement.textContent,
     ).toContain('rico@talentflow.dev');
   });
+
+  describe('managing accounts', () => {
+    const rey: User = {
+      ...maria,
+      id: 5,
+      first_name: 'Rey',
+      last_name: 'Cruz',
+      email: 'rey@talentflow.dev',
+      role: UserRole.RECRUITER,
+      is_active: true,
+    };
+    const el = () => fixture.nativeElement as HTMLElement;
+    const button = (label: string) =>
+      el().querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!;
+    const click = (b: HTMLElement) => {
+      b.click();
+      fixture.detectChanges();
+    };
+
+    it('edits an account, sending only what changed', async () => {
+      http.expectOne(USERS_API).flush([rey]);
+      await settle();
+      click(button('Edit Rey Cruz'));
+      expect(el().querySelector('#form-title')?.textContent).toContain(
+        'Edit account',
+      );
+
+      type('first_name', 'Reynaldo');
+      fixture.debugElement
+        .query(By.css('form'))
+        .triggerEventHandler('ngSubmit');
+      const req = http.expectOne(`${USERS_API}/5`);
+      expect(req.request.method).toBe('PATCH');
+      // The blank password keeps the old one.
+      expect(req.request.body).toEqual({ first_name: 'Reynaldo' });
+      req.flush({ message: 'ok', user: { ...rey, first_name: 'Reynaldo' } });
+      await settle();
+
+      expect(text()).toContain('Changes saved for Reynaldo Cruz.');
+    });
+
+    it('asks before turning an account off', async () => {
+      http.expectOne(USERS_API).flush([rey]);
+      await settle();
+      click(button('Turn off Rey Cruz'));
+      expect(text()).toContain('Turn off Rey Cruz?');
+
+      click(el().querySelector<HTMLButtonElement>('.confirm__go')!);
+      const req = http.expectOne(`${USERS_API}/5`);
+      expect(req.request.body).toEqual({ is_active: false });
+      req.flush({ message: 'ok', user: { ...rey, is_active: false } });
+      await settle();
+
+      expect(el().querySelector('.status--off')?.textContent).toContain(
+        'Turned off',
+      );
+      expect(text()).toContain('Rey Cruz is turned off.');
+    });
+
+    it('explains when an account has activity and cannot be deleted', async () => {
+      http.expectOne(USERS_API).flush([rey]);
+      await settle();
+      click(button('Delete Rey Cruz'));
+      click(el().querySelector<HTMLButtonElement>('.confirm__go')!);
+
+      http
+        .expectOne(`${USERS_API}/5`)
+        .flush(
+          { error: 'This account has postings, notes, or ratings.' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await settle();
+
+      expect(text()).toContain('Rey Cruz');
+      expect(el().querySelector('.tf-toasts')?.textContent).toContain(
+        'postings, notes, or ratings',
+      );
+    });
+  });
 });

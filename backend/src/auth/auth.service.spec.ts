@@ -20,6 +20,7 @@ describe('AuthService', () => {
       first_name: 'Maria',
       last_name: 'Santos',
       role: 'manager',
+      is_active: true,
       created_at: new Date(),
       updated_at: new Date(),
     };
@@ -60,6 +61,23 @@ describe('AuthService', () => {
     await expect(
       service.login({ email: 'manager@talentflow.dev', password: 'nope' }),
     ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('refuses a turned-off account, but only after the right password', async () => {
+    storedUser.is_active = false;
+    try {
+      await expect(
+        service.login({
+          email: 'manager@talentflow.dev',
+          password: 'Manager123!',
+        }),
+      ).rejects.toThrow('This account is turned off.');
+      await expect(
+        service.login({ email: 'manager@talentflow.dev', password: 'wrong1' }),
+      ).rejects.toThrow('Invalid email or password');
+    } finally {
+      storedUser.is_active = true;
+    }
   });
 
   it('rejects an unknown email with the same message', async () => {

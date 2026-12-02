@@ -7,19 +7,26 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
+import { AccountStatusService } from '../../users/account-status.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import type { AuthUser, JwtPayload } from '../types/auth-user.js';
 
 const BEARER_SCHEME = 'Bearer';
 
+export const ACCOUNT_OFF_MESSAGE =
+  'This account is turned off. Ask a recruitment manager.';
+
 /**
  * Global guard: every route needs a valid Bearer token unless marked @Public().
+ * The account must still exist and be on; its current role (not the one in
+ * the token) is used, so Team page changes apply without signing out.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    private readonly accounts: AccountStatusService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,20 +44,27 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Sign in to continue.');
     }
 
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-      request.user = {
-        id: payload.sub,
-        email: payload.email,
-        role: payload.role,
-      };
-      return true;
+      payload = await this.jwt.verifyAsync<JwtPayload>(token);
     } catch {
       if (isPublic) return true;
       throw new UnauthorizedException(
         'Your session has expired. Sign in again.',
       );
     }
+
+    const account = await this.accounts.get(payload.sub);
+    if (!account?.is_active) {
+      if (isPublic) return true;
+      throw new UnauthorizedException(ACCOUNT_OFF_MESSAGE);
+    }
+    request.user = {
+      id: payload.sub,
+      email: payload.email,
+      role: account.role,
+    };
+    return true;
   }
 
   private extractToken(request: Request): string | undefined {

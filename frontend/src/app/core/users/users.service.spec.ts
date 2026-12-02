@@ -43,4 +43,31 @@ describe('UsersService', () => {
 
     expect(result).toEqual([recruiter]);
   });
+
+  it('sends only the changed fields and returns the saved account', () => {
+    let result: User | undefined;
+    service
+      .update(2, { is_active: false })
+      .subscribe((user: User) => (result = user));
+
+    const req = http.expectOne(`${USERS_URL}/2`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ is_active: false });
+    req.flush({
+      message: 'Account updated.',
+      user: { ...recruiter, is_active: false },
+    });
+
+    expect(result?.is_active).toBe(false);
+  });
+
+  it('deletes an account', () => {
+    let done = false;
+    service.remove(2).subscribe(() => (done = true));
+
+    const req = http.expectOne(`${USERS_URL}/2`);
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ message: 'Account deleted.' });
+    expect(done).toBe(true);
+  });
 });

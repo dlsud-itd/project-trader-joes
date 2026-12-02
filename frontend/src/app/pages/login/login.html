@@ -14,6 +14,11 @@
         <h2>Sign in</h2>
       </div>
 
+      @if (reason() === LogoutReason.TURNED_OFF) {
+        <div class="tf-alert tf-alert--error" role="alert">
+          This account is turned off. Ask a recruitment manager.
+        </div>
+      }
       @if (reason() === LogoutReason.EXPIRED) {
         <div class="tf-alert tf-alert--info" role="status">
           Your session expired. Sign in again to continue.

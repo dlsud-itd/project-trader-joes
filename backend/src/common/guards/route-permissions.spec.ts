@@ -34,6 +34,8 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'GET /health': 'public',
 
   'GET /users': ['manager'],
+  'PATCH /users/:id': ['manager'],
+  'DELETE /users/:id': ['manager'],
 
   'GET /job-postings': 'public',
   'GET /job-postings/:id': 'public',

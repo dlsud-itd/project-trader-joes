@@ -328,7 +328,10 @@ export class Postings implements OnInit {
       .subscribe({
         next: (list: User[]) =>
           this.recruiters.set(
-            list.filter((u: User) => u.role === UserRole.RECRUITER),
+            list.filter(
+              (u: User) =>
+                u.role === UserRole.RECRUITER && u.is_active !== false,
+            ),
           ),
         error: (err: unknown) =>
           this.actionError.set(

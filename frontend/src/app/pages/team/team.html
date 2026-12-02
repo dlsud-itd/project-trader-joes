@@ -1,6 +1,10 @@
 <header class="head tf-page-head">
   <h1>Team accounts</h1>
-  <button class="tf-btn tf-btn--primary" type="button" (click)="openNew()">
+  <button
+    class="tf-btn tf-btn--primary new-btn"
+    type="button"
+    (click)="openNew()"
+  >
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <path
         d="M8 3v10M3 8h10"
@@ -37,24 +41,85 @@
             <th scope="col">Name</th>
             <th scope="col">Email</th>
             <th scope="col">Role</th>
+            <th scope="col">Status</th>
             <th scope="col">Date created</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
           @for (user of pageUsers(); track user.id) {
-            <tr [class.is-new]="user.id === newId()">
+            <tr
+              [class.is-new]="user.id === newId()"
+              [class.is-off]="!isActive(user)"
+            >
               <td class="accounts__name">
                 {{ user.first_name }} {{ user.last_name }}
+                @if (isSelf(user)) {
+                  <span class="you">You</span>
+                }
               </td>
               <td class="accounts__email">{{ user.email }}</td>
               <td>
                 <span class="role-pill">{{ roleLabels[user.role] }}</span>
               </td>
+              <td>
+                <span class="status" [class.status--off]="!isActive(user)">{{
+                  isActive(user) ? 'Active' : 'Turned off'
+                }}</span>
+              </td>
               <td>{{ user.created_at | date: 'mediumDate' }}</td>
+              <td class="accounts__actions">
+                <button
+                  class="tf-icon-btn"
+                  type="button"
+                  title="Edit"
+                  [attr.aria-label]="
+                    'Edit ' + user.first_name + ' ' + user.last_name
+                  "
+                  (click)="openEdit(user)"
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M10.5 3.5l2 2L6 12H4v-2zM9.5 4.5l2 2" />
+                  </svg>
+                </button>
+                @if (!isSelf(user)) {
+                  <button
+                    class="tf-icon-btn"
+                    type="button"
+                    [title]="isActive(user) ? 'Turn off' : 'Turn on'"
+                    [attr.aria-label]="
+                      (isActive(user) ? 'Turn off ' : 'Turn on ') +
+                      user.first_name +
+                      ' ' +
+                      user.last_name
+                    "
+                    (click)="toggleActive(user)"
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M8 2.5v5M5 4.3a5 5 0 1 0 6 0" />
+                    </svg>
+                  </button>
+                  <button
+                    class="tf-icon-btn tf-icon-btn--danger"
+                    type="button"
+                    title="Delete"
+                    [attr.aria-label]="
+                      'Delete ' + user.first_name + ' ' + user.last_name
+                    "
+                    (click)="askDelete(user)"
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path
+                        d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4"
+                      />
+                    </svg>
+                  </button>
+                }
+              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="4" class="empty">No accounts yet.</td>
+              <td colspan="6" class="empty">No accounts yet.</td>
             </tr>
           }
         </tbody>
@@ -70,13 +135,15 @@
 </section>
 
 <dialog
-  #newDialog
+  #formDialog
   class="tf-dialog"
-  aria-labelledby="new-title"
-  (cancel)="closeNew()"
+  aria-labelledby="form-title"
+  (cancel)="closeForm()"
 >
   <form class="new" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h2 id="new-title">New account</h2>
+    <h2 id="form-title">
+      {{ editing() ? 'Edit account' : 'New account' }}
+    </h2>
 
     @if (errorMessage(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
@@ -124,7 +191,9 @@
     </div>
 
     <div class="tf-field">
-      <label for="password">Temporary password</label>
+      <label for="password">{{
+        editing() ? 'New temporary password (optional)' : 'Temporary password'
+      }}</label>
       <input
         id="password"
         type="text"
@@ -146,10 +215,13 @@
           <option [value]="role.value">{{ role.label }}</option>
         }
       </select>
+      @if (isEditingSelf()) {
+        <span class="tf-hint">You can’t change your own role.</span>
+      }
     </div>
 
     <div class="new__actions">
-      <button class="tf-btn tf-btn--ghost" type="button" (click)="closeNew()">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="closeForm()">
         Cancel
       </button>
       <button
@@ -159,16 +231,72 @@
       >
         @if (isSaving()) {
           <span class="tf-spinner" aria-hidden="true"></span>
-          Creating…
+          Saving…
         } @else {
-          Create account
+          {{ editing() ? 'Save changes' : 'Create account' }}
         }
       </button>
     </div>
   </form>
 </dialog>
 
+<dialog
+  #confirmDialog
+  class="tf-dialog confirm"
+  aria-labelledby="confirm-title"
+  (cancel)="cancelConfirm()"
+>
+  @if (pending(); as action) {
+    @if (action.kind === 'turn-off') {
+      <h2 id="confirm-title">
+        Turn off {{ action.user.first_name }} {{ action.user.last_name }}?
+      </h2>
+      <p>
+        They can’t sign in and are removed from their job postings. Their notes
+        and ratings stay. You can turn the account back on any time.
+      </p>
+    } @else {
+      <h2 id="confirm-title">
+        Delete {{ action.user.first_name }} {{ action.user.last_name }}?
+      </h2>
+      <p>
+        This removes the account for good. Accounts with postings, notes, or
+        ratings can’t be deleted; turn them off instead.
+      </p>
+    }
+    <div class="new__actions">
+      <button
+        class="tf-btn tf-btn--ghost"
+        type="button"
+        (click)="cancelConfirm()"
+      >
+        Cancel
+      </button>
+      <button
+        class="tf-btn tf-btn--primary confirm__go"
+        type="button"
+        (click)="confirmAction()"
+      >
+        {{ action.kind === 'turn-off' ? 'Turn off' : 'Delete account' }}
+      </button>
+    </div>
+  }
+</dialog>
+
 <div class="tf-toasts">
+  @if (actionError(); as message) {
+    <div class="tf-alert tf-alert--error tf-toast" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="actionError.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
   @if (flash(); as message) {
     <div class="tf-alert tf-alert--success tf-toast" role="status">
       <span>{{ message }}</span>

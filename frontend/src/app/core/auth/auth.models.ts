@@ -22,6 +22,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 /** Why the user was signed out; sent to the login page as `?reason=`. */
 export enum LogoutReason {
   EXPIRED = 'expired',
+  /** A manager turned the account off on the Team page. */
+  TURNED_OFF = 'turned-off',
 }
 
 export type User = {
@@ -31,6 +33,8 @@ export type User = {
   last_name: string;
   role: UserRole;
   created_at: string;
+  /** False once a manager turns the account off (Team page only). */
+  is_active?: boolean;
 };
 
 export type LoginRequest = {

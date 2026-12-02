@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   customType,
   index,
@@ -44,6 +45,11 @@ export const users = pgTable('users', {
   first_name: varchar('first_name', { length: 100 }).notNull(),
   last_name: varchar('last_name', { length: 100 }).notNull(),
   role: userRoleEnum('role').notNull().default('recruiter'),
+  /**
+   * False when a manager turned the account off (migration 0011). It can't
+   * sign in, but its notes and ratings stay.
+   */
+  is_active: boolean('is_active').notNull().default(true),
   created_at: timestamp('created_at', { withTimezone: true })
     .notNull()
     .defaultNow(),

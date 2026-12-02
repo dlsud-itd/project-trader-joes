@@ -38,7 +38,12 @@ export const authInterceptor: HttpInterceptorFn = (
         err instanceof HttpErrorResponse &&
         err.status === HttpStatusCode.Unauthorized;
       if (isExpired && token && !isLogin) {
-        auth.logout(LogoutReason.EXPIRED);
+        const isTurnedOff = /turned off/i.test(
+          (err.error as { error?: string } | null)?.error ?? '',
+        );
+        auth.logout(
+          isTurnedOff ? LogoutReason.TURNED_OFF : LogoutReason.EXPIRED,
+        );
       }
       return throwError(() => err);
     }),
