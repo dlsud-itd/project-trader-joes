@@ -105,37 +105,24 @@
   }
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 8px 12px;
-  border-radius: var(--tf-radius-sm);
-  background: var(--tf-bg);
-
-  &__label {
-    color: var(--tf-ink-soft);
-    font-size: 12px;
-    font-weight: 600;
-  }
-}
-
-/* Colored dot + label; used for the legend and each posting's counts. */
+/* Each stage's count under the bar, a colored dot + label that links. */
 .key {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 2px 4px;
   margin: 0;
   padding: 0;
-  color: var(--tf-muted);
   font-size: 12px;
   list-style: none;
 
-  li {
+  a {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--tf-muted);
+    text-decoration: none;
 
     &::before {
       content: '';
@@ -143,6 +130,11 @@
       height: 8px;
       border-radius: 3px;
       background: var(--c, var(--tf-accent));
+    }
+
+    &:hover {
+      background: var(--tf-bg);
+      color: var(--tf-ink);
     }
   }
 

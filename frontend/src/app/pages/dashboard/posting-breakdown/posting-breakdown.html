@@ -1,14 +1,4 @@
 @if (postings().length) {
-  <!-- The color key, set apart at the top so the bars below read clearly. -->
-  <div class="legend">
-    <span class="legend__label">Stage colors</span>
-    <ul class="key" aria-label="Stage colors">
-      @for (stage of stages; track stage) {
-        <li [class]="'tf-stage--' + stage">{{ stage }}</li>
-      }
-    </ul>
-  </div>
-
   <ul class="postings">
     @for (p of shown(); track p.id) {
       <li class="posting">
@@ -55,12 +45,17 @@
               }
             }
           </div>
-          <!-- Counts per stage, so each bar reads without the color key. -->
-          <ul class="key key--counts" [attr.aria-label]="p.title + ' counts'">
+          <!-- Labels the bar's colors; each opens that stage's applicants. -->
+          <ul class="key" [attr.aria-label]="p.title + ' by stage'">
             @for (stage of stages; track stage) {
               @if (p.stages[stage]) {
-                <li [class]="'tf-stage--' + stage">
-                  <strong>{{ p.stages[stage] }}</strong> {{ stage }}
+                <li>
+                  <a
+                    [class]="'tf-stage--' + stage"
+                    [routerLink]="link(p, stage).path"
+                    [queryParams]="link(p, stage).queryParams"
+                    ><strong>{{ p.stages[stage] }}</strong> {{ stage }}</a
+                  >
                 </li>
               }
             }

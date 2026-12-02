@@ -177,25 +177,21 @@ describe('Dashboard', () => {
     expect(text()).toContain('Closed');
   });
 
-  it('shows the stage color key first and counts under each bar', () => {
+  it('labels each bar with linked counts per stage', () => {
     render();
     answer();
-    const card = el().querySelector('app-posting-breakdown') as HTMLElement;
-    expect(card.firstElementChild?.classList).toContain('legend');
-    expect(card.querySelector('.legend')?.textContent).toContain(
-      'Stage colors',
-    );
+    expect(el().querySelector('app-posting-breakdown .legend')).toBeNull();
 
     const counts = Array.from(
-      el().querySelectorAll('.posting')[0].querySelectorAll('.key--counts li'),
-    ).map((li: Element) => li.textContent?.replace(/s+/g, ' ').trim());
+      el()
+        .querySelectorAll('.posting')[0]
+        .querySelectorAll<HTMLAnchorElement>('.key a'),
+    );
     // Only stages with someone in them: no one is in Offer.
-    expect(counts).toEqual([
-      '3 Applied',
-      '2 Screening',
-      '1 Interview',
-      '1 Rejected',
-    ]);
+    expect(
+      counts.map((a) => a.textContent?.replace(/s+/g, ' ').trim()),
+    ).toEqual(['3 Applied', '2 Screening', '1 Interview', '1 Rejected']);
+    expect(href(counts[1])).toBe('/applications?posting=1&stage=Screening');
   });
 
   it('shows the first few postings, then all on request', () => {
