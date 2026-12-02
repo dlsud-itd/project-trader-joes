@@ -1,0 +1,48 @@
+import { Component, computed, input, output } from '@angular/core';
+import {
+  CLOSED_STAGES,
+  KANBAN_STAGES,
+  KanbanStage,
+} from '../../../core/applications';
+
+/** The note under the tiles once an application is out of the pipeline. */
+const CLOSED_NOTES: Partial<Record<KanbanStage, string>> = {
+  [KanbanStage.DECLINED]:
+    'The applicant declined the offer. It stays on record but is out of the pipeline.',
+  [KanbanStage.REJECTED]:
+    'This application was rejected. It stays on record but is out of the pipeline.',
+};
+
+/**
+ * The pipeline as a row of tiles on the applicant profile. Stages already
+ * passed are filled in; staff click a tile to move the applicant there.
+ */
+@Component({
+  selector: 'app-stage-track',
+  templateUrl: './stage-track.html',
+  styleUrl: './stage-track.scss',
+})
+export class StageTrack {
+  readonly stage = input.required<KanbanStage>();
+  /** Managers and assigned recruiters; everyone else just sees the track. */
+  readonly canMove = input(false);
+  /** True while a move is saving. */
+  readonly busy = input(false);
+
+  readonly pick = output<KanbanStage>();
+
+  protected readonly stages = KANBAN_STAGES;
+  protected readonly isClosed = computed(() =>
+    CLOSED_STAGES.includes(this.stage()),
+  );
+  protected readonly note = computed(() => CLOSED_NOTES[this.stage()] ?? null);
+
+  /** Open stages up to the current one, while still in the pipeline. */
+  protected isDone(stage: KanbanStage): boolean {
+    return (
+      !this.isClosed() &&
+      !CLOSED_STAGES.includes(stage) &&
+      KANBAN_STAGES.indexOf(stage) <= KANBAN_STAGES.indexOf(this.stage())
+    );
+  }
+}

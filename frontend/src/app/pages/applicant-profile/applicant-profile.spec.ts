@@ -97,7 +97,7 @@ describe('Applicant profile page', () => {
     renderLoaded(WITH_RESUME);
     http.expectOne(`${API}/resumes/101/file`).flush(new Blob(['%PDF']));
 
-    const badge = el().querySelector('.hero app-rating-average');
+    const badge = el().querySelector('.head app-rating-average');
     expect(badge?.textContent).toContain('4.5');
     expect(el().querySelector('app-notes-and-rating')).not.toBeNull();
     expect(text()).toContain('Notes and rating');
@@ -215,7 +215,7 @@ describe('Applicant profile page', () => {
     afterEach(() => history.replaceState(null, ''));
 
     const steps = () =>
-      (fixture.nativeElement as HTMLElement).querySelector('.steps__go');
+      (fixture.nativeElement as HTMLElement).querySelector('.stepper');
 
     it('steps through the list in the order it was opened from', () => {
       history.replaceState({ order: [105, 101, 102] }, '');
@@ -244,53 +244,94 @@ describe('Applicant profile page', () => {
   });
 
   describe('stage', () => {
-    const select = () =>
-      (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
-        'select.stage-select',
-      );
-    const choose = (stage: KanbanStage) => {
-      select()!.value = stage;
-      select()!.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
-    };
+    beforeEach(() => {
+      HTMLDialogElement.prototype.showModal ??= function (
+        this: HTMLDialogElement,
+      ) {
+        this.open = true;
+      };
+      HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+        this.open = false;
+      };
+    });
 
-    it('is a dropdown for staff that saves and says who gets emailed', () => {
+    const el = () => fixture.nativeElement as HTMLElement;
+    const tile = (stage: KanbanStage) =>
+      Array.from(el().querySelectorAll<HTMLButtonElement>('.tile')).find(
+        (b) => b.textContent?.trim() === stage,
+      )!;
+    const pill = () =>
+      el().querySelector('.head .tf-stage')?.textContent?.trim();
+    const open = () => {
       render(WITH_RESUME, { canMove: true });
       http
         .expectOne(`${API}/applications/${WITH_RESUME}`)
         .flush(structuredClone(byId(WITH_RESUME)));
       fixture.detectChanges();
+    };
+    const click = (button: HTMLElement) => {
+      button.click();
+      fixture.detectChanges();
+    };
+    const savedAs = (stage: string) => ({
+      message: 'ok',
+      application: {
+        id: Number(WITH_RESUME),
+        kanban_stage: stage,
+        updated_at: '2026-12-03T00:00:00Z',
+      },
+    });
 
-      choose(KanbanStage.INTERVIEW);
+    it('asks before a move that emails the applicant, then saves it', () => {
+      open();
+      click(tile(KanbanStage.INTERVIEW));
+      expect(el().querySelector('#move-title')?.textContent).toContain(
+        'Move to Interview?',
+      );
+      http.expectNone(`${API}/applications/${WITH_RESUME}/stage`);
+
+      click(
+        el().querySelector<HTMLButtonElement>(
+          '.confirm__actions .tf-btn--primary',
+        )!,
+      );
       const req = http.expectOne(`${API}/applications/${WITH_RESUME}/stage`);
       expect(req.request.method).toBe('PATCH');
       expect(req.request.body).toEqual({ kanban_stage: 'Interview' });
-      req.flush({
-        message: 'ok',
-        application: {
-          id: Number(WITH_RESUME),
-          kanban_stage: 'Interview',
-          updated_at: '2026-12-03T00:00:00Z',
-        },
-      });
+      req.flush(savedAs('Interview'));
       fixture.detectChanges();
 
-      expect(select()!.value).toBe('Interview');
+      expect(pill()).toBe('Interview');
+      expect(tile(KanbanStage.INTERVIEW).getAttribute('aria-current')).toBe(
+        'step',
+      );
+      expect(el().querySelector('.tf-toasts')?.textContent).toContain(
+        'will be emailed about the move to Interview.',
+      );
+    });
+
+    it('moves straight away when no email is sent', () => {
+      open();
+      click(tile(KanbanStage.DECLINED));
+      http
+        .expectOne(`${API}/applications/${WITH_RESUME}/stage`)
+        .flush(savedAs('Declined'));
+      fixture.detectChanges();
+
+      expect(pill()).toBe('Declined');
+      expect(el().querySelector('.closed')?.textContent).toContain(
+        'declined the offer',
+      );
+      // From Declined, the main button reopens the application.
       expect(
-        (fixture.nativeElement as HTMLElement).querySelector('.tf-toasts')
-          ?.textContent,
-      ).toContain('will be emailed about the move to Interview.');
+        el().querySelector('.head__actions .tf-btn--primary')?.textContent,
+      ).toContain('Reopen application');
     });
 
     it('goes back to the old stage when the move fails', () => {
-      render(WITH_RESUME, { canMove: true });
+      open();
       const before = byId(WITH_RESUME).kanban_stage;
-      http
-        .expectOne(`${API}/applications/${WITH_RESUME}`)
-        .flush(structuredClone(byId(WITH_RESUME)));
-      fixture.detectChanges();
-
-      choose(KanbanStage.OFFER);
+      click(tile(KanbanStage.DECLINED));
       http.expectOne(`${API}/applications/${WITH_RESUME}/stage`).flush(
         {
           error:
@@ -300,16 +341,20 @@ describe('Applicant profile page', () => {
       );
       fixture.detectChanges();
 
-      expect(select()!.value).toBe(before);
-      expect(
-        (fixture.nativeElement as HTMLElement).querySelector('.tf-toasts')
-          ?.textContent,
-      ).toContain('assigned to');
+      expect(pill()).toBe(before);
+      expect(el().querySelector('.tf-toasts')?.textContent).toContain(
+        'assigned to',
+      );
     });
 
-    it('is a plain label for applicants and other roles', () => {
+    it('is read-only for anyone who cannot move applicants', () => {
       renderLoaded(WITH_RESUME);
-      expect(select()).toBeNull();
+      const tiles = Array.from(
+        el().querySelectorAll<HTMLButtonElement>('.tile'),
+      );
+      expect(tiles).toHaveLength(6);
+      expect(tiles.every((b) => b.disabled)).toBe(true);
+      expect(el().querySelector('.head__actions .tf-btn--primary')).toBeNull();
     });
   });
 });

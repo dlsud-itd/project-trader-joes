@@ -5,9 +5,11 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
@@ -18,7 +20,6 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import {
   ApplicationRow,
   ApplicationsService,
-  KANBAN_STAGES,
   KanbanStage,
   StageUpdate,
 } from '../../core/applications';
@@ -39,8 +40,33 @@ import {
 } from '../applications/applicant-search';
 import { initials } from '../applications/initials';
 import { NotesAndRating } from './notes-and-rating';
+import { StageTrack } from './stage-track';
 
 const LOAD_FAILED_MESSAGE = 'Could not load this applicant.';
+
+/** The main button in the header: the usual next step from each stage. */
+const NEXT_STEP: Partial<
+  Record<KanbanStage, { stage: KanbanStage; label: string }>
+> = {
+  [KanbanStage.APPLIED]: {
+    stage: KanbanStage.SCREENING,
+    label: 'Move to Screening',
+  },
+  [KanbanStage.SCREENING]: {
+    stage: KanbanStage.INTERVIEW,
+    label: 'Move to Interview',
+  },
+  [KanbanStage.INTERVIEW]: { stage: KanbanStage.OFFER, label: 'Move to Offer' },
+  // Back into the pipeline where it makes sense to pick up again.
+  [KanbanStage.DECLINED]: {
+    stage: KanbanStage.OFFER,
+    label: 'Reopen application',
+  },
+  [KanbanStage.REJECTED]: {
+    stage: KanbanStage.SCREENING,
+    label: 'Reopen application',
+  },
+};
 
 /** How long the stage toast stays. */
 const TOAST_MS = 5000;
@@ -68,6 +94,7 @@ export function displayUrl(url: string): string {
  */
 @Component({
   selector: 'app-applicant-profile',
+  host: { '[style.--stuck-bottom.px]': 'stuckBottom()' },
   imports: [
     DatePipe,
     RouterLink,
@@ -75,6 +102,7 @@ export function displayUrl(url: string): string {
     NotesAndRating,
     RatingAverageBadge,
     ResumeViewer,
+    StageTrack,
   ],
   templateUrl: './applicant-profile.html',
   styleUrl: './applicant-profile.scss',
@@ -103,7 +131,18 @@ export class ApplicantProfile {
   /** True while a screening is in flight. */
   protected readonly isScoring = signal(false);
 
-  protected readonly stages = KANBAN_STAGES;
+  protected readonly nextAction = computed(() => {
+    const stage = this.application()?.kanban_stage;
+    return stage ? (NEXT_STEP[stage] ?? null) : null;
+  });
+  /** Where the sticky header ends; the resume viewer sits just below it. */
+  protected readonly stuckBottom = signal(0);
+  private readonly stuck = viewChild<ElementRef<HTMLElement>>('stuck');
+
+  /** A move that emails the applicant, waiting for the confirm dialog. */
+  protected readonly pendingMove = signal<KanbanStage | null>(null);
+  private readonly moveDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('moveDialog');
   /** Recruiters only open profiles on their own postings, so both can move. */
   protected readonly canMove = computed(
     () =>
@@ -133,6 +172,18 @@ export class ApplicantProfile {
   constructor() {
     // Load again whenever the route id changes (also after Next/Previous).
     effect(() => this.load(this.id()));
+    // The header wraps onto more lines on narrow screens, so measure it.
+    effect((onCleanup) => {
+      const el = this.stuck()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() =>
+        this.stuckBottom.set(
+          (parseFloat(getComputedStyle(el).top) || 0) + el.offsetHeight,
+        ),
+      );
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
+    });
     // Opened from a link, not the list: step through everyone, best fit first.
     if (!this.order().length) this.loadDefaultOrder();
     effect((onCleanup) => {
@@ -171,6 +222,34 @@ export class ApplicantProfile {
         },
       });
   }
+  /** Moves that email the applicant ask first; the rest save right away. */
+  protected askMove(stage: KanbanStage): void {
+    if (NOTIFIED_STAGES.includes(stage)) {
+      this.pendingMove.set(stage);
+      this.moveDialog()?.nativeElement.showModal();
+    } else {
+      this.changeStage(stage);
+    }
+  }
+
+  protected confirmMove(): void {
+    const stage = this.pendingMove();
+    this.cancelMove();
+    if (stage) this.changeStage(stage);
+  }
+
+  protected cancelMove(): void {
+    this.moveDialog()?.nativeElement.close();
+    this.pendingMove.set(null);
+  }
+
+  protected copyEmail(email: string): void {
+    navigator.clipboard
+      ?.writeText(email)
+      .then(() => this.flash.set('Email copied.'))
+      .catch(() => undefined);
+  }
+
   /** Saves right away; goes back to the old stage if the API says no. */
   protected changeStage(stage: KanbanStage): void {
     const row = this.application();

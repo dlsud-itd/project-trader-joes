@@ -1,10 +1,25 @@
 :host {
-  display: block;
+  display: grid;
+  gap: 16px;
+}
+
+/* The host grid already spaces it from the content below. */
+.stuck {
+  margin-bottom: 0;
+}
+
+/* ---------------------------------------------------------- top row */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
 }
 
 .back {
   display: inline-flex;
-  justify-self: start;
   gap: 6px;
   color: var(--tf-ink-soft);
   font-size: 14px;
@@ -16,37 +31,111 @@
   }
 }
 
-/* --------------------------------------------------------------- hero */
-
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 18px;
+/* ‹ 1 of 6 Next › in one small box. */
+.stepper {
+  display: inline-flex;
   align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-surface);
+  font-size: 13px;
 
-  &__text {
-    flex: 1 1 280px;
-    min-width: 0;
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--tf-ink);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
 
-    h1 {
-      font-size: var(--tf-title);
+    &:hover:not(:disabled) {
+      background: var(--tf-bg);
     }
+
+    &:disabled {
+      color: var(--tf-line-strong);
+      cursor: default;
+    }
+  }
+
+  &__count {
+    padding: 0 6px;
+    color: var(--tf-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ----------------------------------------------------------- cards */
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  h2 {
+    font-size: 15px;
+  }
+}
+
+.head {
+  gap: 16px;
+
+  &__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 16px;
+  }
+
+  &__who {
+    flex: 1 1 260px;
+    min-width: 0;
 
     p {
       margin: 4px 0 0;
       color: var(--tf-muted);
+      font-size: 14px;
     }
 
-    strong {
-      color: var(--tf-ink-soft);
+    a {
+      color: var(--tf-ink);
       font-weight: 600;
     }
   }
 
-  &__side {
+  &__name {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 6px 12px;
+
+    h1 {
+      font-size: 24px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+    }
   }
 }
 
@@ -54,21 +143,21 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--tf-radius-sm);
   background: var(--tf-accent-soft);
   color: var(--tf-accent-strong);
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 
-/* ------------------------------------------------------------- layout */
+/* ---------------------------------------------------------- layout */
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  gap: 16px;
   align-items: start;
 }
 
@@ -77,76 +166,63 @@
   gap: 16px;
 }
 
-/* Stays in view while the left column scrolls, just under the sticky bar. */
+/* The resume stays in view under the sticky header, filling what's left. */
 .viewer {
-  --below-bar: calc(var(--tf-sticky-top, 0px) + 150px);
-
   position: sticky;
-  top: var(--below-bar);
-  height: calc(100vh - var(--below-bar) - 20px);
-  min-height: 560px;
-}
-
-.card {
-  padding: 18px 20px;
-  border: 1px solid var(--tf-line);
-  border-radius: var(--tf-radius);
-  background: var(--tf-surface);
-  box-shadow: var(--tf-shadow);
-
-  h2 {
-    margin-bottom: 12px;
-    font-size: 15px;
-  }
+  top: calc(var(--stuck-bottom) + 16px);
+  height: calc(100vh - var(--stuck-bottom) - 32px);
+  min-height: 420px;
 }
 
 .contact {
   display: grid;
   gap: 12px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
 
-  div {
-    display: grid;
-    gap: 2px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     min-width: 0;
   }
 
-  dt {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--tf-muted);
-  }
-
-  dd {
-    margin: 0;
-    overflow: hidden;
-    font-size: 14px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  li > svg {
+    flex: none;
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--tf-muted);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
   }
 
   a {
+    overflow: hidden;
     color: var(--tf-accent);
-    font-weight: 500;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+}
+
+.copy {
+  margin-left: auto;
 }
 
 .note {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
+  padding: 10px 12px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius-sm);
   color: var(--tf-ink-soft);
+  font-size: 13.5px;
+  line-height: 1.6;
   white-space: pre-line;
 }
 
 .none {
-  margin: 0;
-  font-size: 14px;
   color: var(--tf-muted);
 }
 
@@ -155,11 +231,17 @@
   gap: 10px;
   justify-items: start;
   padding: 40px 0;
+}
 
-  p {
-    margin: 0 0 8px;
-    color: var(--tf-muted);
-  }
+.confirm p {
+  margin: 10px 0 18px;
+  color: var(--tf-ink-soft);
+}
+
+.confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 @media (max-width: 1080px) {
@@ -174,39 +256,9 @@
   }
 }
 
-/* All applications on the left; Previous · 3 of 6 · Next on the right. */
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-
-  &__go {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  &__count {
-    color: var(--tf-muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-/* The stage pill as a dropdown, keeping the stage colour. */
-.stage-select {
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid currentColor;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: progress;
+/* Too tall to pin on a phone. */
+@media (max-width: 640px) {
+  .stuck {
+    position: static;
   }
 }

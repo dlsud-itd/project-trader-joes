@@ -254,6 +254,12 @@ textarea {
     background: currentColor;
   }
 
+  /* Same as the default, so .tf-stage--Applied works without .tf-stage. */
+  &--Applied {
+    --c: var(--tf-accent-strong);
+    --c-soft: var(--tf-accent-soft);
+  }
+
   &--Screening {
     --c: #0e7490;
     --c-soft: #e0f4f8;
