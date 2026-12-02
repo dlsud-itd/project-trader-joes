@@ -19,7 +19,6 @@ import {
   ApplicantLinkFilters,
   KanbanStage,
 } from '../../core/applications';
-import { ROLE_LABELS, StaffRole, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { DashboardService, DashboardSummary } from '../../core/dashboard';
 import { PipelineOverview } from './pipeline-overview';
@@ -76,27 +75,10 @@ export class Dashboard implements OnInit {
     return `${part}, ${this.auth.user()?.first_name ?? ''}`;
   });
 
-  /** The shell already keeps applicants out, so this is always staff. */
-  protected readonly role = computed<StaffRole>(() =>
-    this.auth.user()?.role === UserRole.MANAGER
-      ? UserRole.MANAGER
-      : UserRole.RECRUITER,
-  );
-  protected readonly roleLabel = computed(() => ROLE_LABELS[this.role()]);
   /** Recruiters' links narrow Applications to their own postings. */
   protected readonly isScoped = computed(
     () => this.summary()?.scope === 'assigned',
   );
-
-  protected readonly scopeText = computed(() => {
-    const s = this.summary();
-    if (!s) return '';
-    if (s.scope === 'all') return 'Across every job posting.';
-    const n = s.postings.total;
-    return n === 1
-      ? 'For the 1 posting you’re assigned to.'
-      : `For the ${n} postings you’re assigned to.`;
-  });
 
   /** A recruiter with no assignments has nothing to show yet. */
   protected readonly hasNoPostings = computed(

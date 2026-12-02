@@ -136,7 +136,6 @@ describe('Dashboard', () => {
     expect(value('awaiting')).toBe('3');
     expect(text()).toContain('1 closed');
     expect(text()).toContain('8 still in the running');
-    expect(text()).toContain('Across every job posting.');
   });
 
   it('links each total to the matching list', () => {
@@ -248,12 +247,6 @@ describe('Dashboard', () => {
       postings: { open: 2, closed: 0, total: 2 },
       by_posting: SUMMARY.by_posting.slice(0, 2),
     };
-
-    it('say whose postings the numbers cover', () => {
-      render(RECRUITER);
-      answer(SCOPED);
-      expect(text()).toContain('For the 2 postings you’re assigned to.');
-    });
 
     it('link to their own postings only', () => {
       render(RECRUITER);
