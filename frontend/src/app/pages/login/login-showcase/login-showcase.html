@@ -1,0 +1,63 @@
+@let stage = current();
+@let a = stage.applicant;
+
+<div class="logo">
+  <img src="logo.svg" alt="" width="30" height="30" />
+  <span>TalentFlow</span>
+</div>
+
+<div class="copy">
+  <h1>Screen applicants faster. <span>Decide as a team.</span></h1>
+  <p>
+    AI fit scores, a shared pipeline, and notes your whole hiring team can see.
+  </p>
+</div>
+
+<div class="demo">
+  <span class="demo__label">
+    Example pipeline
+    <span class="demo__hint">· pick a stage</span>
+  </span>
+
+  <div class="stages" role="tablist" aria-label="Example pipeline stages">
+    @for (s of stages; track s.name; let i = $index) {
+      <button
+        type="button"
+        class="stage"
+        role="tab"
+        [class.is-active]="i === active()"
+        [attr.aria-selected]="i === active()"
+        (click)="select(i)"
+      >
+        <span class="stage__count">{{ shown(s.count) }}</span>
+        <span class="stage__name">{{ s.name }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="card" role="tabpanel" aria-live="polite">
+    <span class="card__avatar" aria-hidden="true">{{ a.initials }}</span>
+    <div class="card__who">
+      <strong>{{ a.name }}</strong>
+      <span>{{ a.role }} · {{ stage.name }}</span>
+      <span class="card__met">
+        Meets {{ a.met }} of {{ a.total }} requirements
+      </span>
+    </div>
+    <div class="ring" [class]="'ring is-' + tier()">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring__track" cx="32" cy="32" r="26" />
+        <circle
+          class="ring__value"
+          cx="32"
+          cy="32"
+          r="26"
+          [attr.stroke-dasharray]="ringLength"
+          [attr.stroke-dashoffset]="ringGap()"
+        />
+      </svg>
+      <span class="ring__score">{{ a.score }}</span>
+      <span class="ring__tier">{{ tierLabel() }}</span>
+    </div>
+  </div>
+</div>

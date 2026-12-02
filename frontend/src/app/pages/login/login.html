@@ -1,33 +1,15 @@
 <main class="login">
-  <section class="brand" aria-hidden="true">
-    <div class="brand__logo">
-      <img class="logo__mark" src="logo.svg" alt="" width="30" height="30" />
-      <span>TalentFlow</span>
-    </div>
-
-    <div class="brand__copy">
-      <h1>Screen applicants faster. Decide as a team.</h1>
-      <p>
-        AI fit scores, a shared pipeline, and notes your whole hiring team can
-        see.
-      </p>
-    </div>
-
-    <div class="pipeline">
-      <span class="pipeline__label">Example pipeline</span>
-      <ol class="pipeline__stages">
-        @for (stage of stages; track stage.name) {
-          <li>
-            <span class="pipeline__count">{{ stage.count }}</span>
-            <span class="pipeline__name">{{ stage.name }}</span>
-          </li>
-        }
-      </ol>
-    </div>
-  </section>
+  <app-login-showcase />
 
   <section class="panel">
-    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form
+      class="form"
+      [class.is-shaking]="isShaking()"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      (animationend)="isShaking.set(false)"
+      novalidate
+    >
       <div class="form__head">
         <h2>Sign in</h2>
         <p>For recruitment managers and recruiters.</p>
@@ -69,6 +51,9 @@
             formControlName="password"
             [class.is-invalid]="shouldShowError('password')"
             [attr.aria-invalid]="shouldShowError('password')"
+            (keydown)="checkCapsLock($event)"
+            (keyup)="checkCapsLock($event)"
+            (blur)="isCapsLockOn.set(false)"
           />
           <button
             type="button"
@@ -83,6 +68,8 @@
         </div>
         @if (shouldShowError('password')) {
           <span class="tf-error">Enter your password.</span>
+        } @else if (isCapsLockOn()) {
+          <span class="caps" role="status">Caps Lock is on</span>
         }
       </div>
 

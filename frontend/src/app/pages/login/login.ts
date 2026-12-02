@@ -6,19 +6,15 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import { LogoutReason } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { LoginShowcase } from './login-showcase';
 
 type LoginField = 'email' | 'password';
-
-type PipelineStage = {
-  name: string;
-  count: number;
-};
 
 const SIGN_IN_FAILED_MESSAGE = 'Sign-in failed. Try again.';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, LoginShowcase],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -35,14 +31,10 @@ export class Login {
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly isPasswordVisible = signal(false);
-
-  /** Example pipeline shown on the brand panel (illustrative, not live). */
-  readonly stages: PipelineStage[] = [
-    { name: 'Applied', count: 42 },
-    { name: 'Screening', count: 18 },
-    { name: 'Interview', count: 7 },
-    { name: 'Offer', count: 2 },
-  ];
+  /** Warns before a wrong password, since the field hides what's typed. */
+  readonly isCapsLockOn = signal(false);
+  /** Briefly true after a failed sign-in, to shake the form. */
+  readonly isShaking = signal(false);
 
   readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', { validators: [Validators.required, Validators.email] }],
@@ -52,6 +44,10 @@ export class Login {
   shouldShowError(field: LoginField): boolean {
     const control = this.form.controls[field];
     return control.invalid && (control.touched || control.dirty);
+  }
+
+  protected checkCapsLock(event: KeyboardEvent): void {
+    this.isCapsLockOn.set(event.getModifierState?.('CapsLock') ?? false);
   }
 
   submit(): void {
@@ -72,8 +68,10 @@ export class Login {
         finalize(() => this.isSubmitting.set(false)),
       )
       .subscribe({
-        error: (err: unknown) =>
-          this.errorMessage.set(apiErrorMessage(err, SIGN_IN_FAILED_MESSAGE)),
+        error: (err: unknown) => {
+          this.errorMessage.set(apiErrorMessage(err, SIGN_IN_FAILED_MESSAGE));
+          this.isShaking.set(true);
+        },
       });
   }
 }
