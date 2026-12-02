@@ -166,12 +166,12 @@
   gap: 16px;
 }
 
-/* The resume stays in view under the sticky header, filling what's left. */
+/* The resume stays in view under the pinned top row, filling what's left. */
 .viewer {
   position: sticky;
   top: calc(var(--stuck-bottom) + 16px);
   height: calc(100vh - var(--stuck-bottom) - 32px);
-  min-height: 420px;
+  min-height: 520px;
 }
 
 .contact {
@@ -253,12 +253,5 @@
     position: static;
     height: 78vh;
     min-height: 480px;
-  }
-}
-
-/* Too tall to pin on a phone. */
-@media (max-width: 640px) {
-  .stuck {
-    position: static;
   }
 }
