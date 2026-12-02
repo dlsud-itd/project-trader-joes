@@ -13,7 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { DashboardSummary, PostingMetrics } from '../../core/dashboard';
 import { JobPostingStatus } from '../../core/job-postings';
 import { Dashboard } from './dashboard';
-import { POSTINGS_SHOWN } from './posting-breakdown';
+import { POSTINGS_SHOWN } from './pipeline-overview';
 
 const URL = `${environment.apiUrl}/dashboard`;
 
@@ -89,10 +89,19 @@ describe('Dashboard', () => {
     ) as HTMLAnchorElement;
   const value = (id: string) =>
     card(id).querySelector('.metric__value')?.textContent?.trim();
-  const bar = (stage: string) =>
-    el().querySelector<HTMLAnchorElement>(
-      `.bar.tf-stage--${stage}`,
-    ) as HTMLAnchorElement;
+  const stageCard = (stage: string) =>
+    el().querySelector<HTMLButtonElement>(
+      stage === 'Rejected' ? '.rejected' : `.card.s-${stage}`,
+    ) as HTMLButtonElement;
+  const postingTitles = () =>
+    Array.from(el().querySelectorAll('.posting__title')).map((t) =>
+      t.textContent?.trim(),
+    );
+  const footLink = () => el().querySelector<HTMLAnchorElement>('.foot a');
+  const click = (b: HTMLElement) => {
+    b.click();
+    fixture.detectChanges();
+  };
   /** The link as the router writes it into href. */
   const href = (a: Element | null) =>
     decodeURIComponent(a?.getAttribute('href') ?? '');
@@ -139,105 +148,81 @@ describe('Dashboard', () => {
     expect(href(card('awaiting'))).toBe('/applications?review=unrated');
   });
 
-  it('draws one bar per stage, linked to that stage', () => {
+  it('shows a card per open stage and a separate Rejected row', () => {
     render();
     answer();
-    expect(el().querySelectorAll('.bar')).toHaveLength(5);
-    expect(bar('Applied').textContent).toContain('4');
-    expect(bar('Applied').textContent).toContain('40%');
-    // The busiest stage fills its track.
+    expect(el().querySelectorAll('.card')).toHaveLength(4);
+    // Shares are of the 8 still in the running.
+    expect(stageCard('Applied').textContent).toContain('01 Applied');
+    expect(stageCard('Applied').textContent).toContain('4');
+    expect(stageCard('Applied').textContent).toContain('50% of active');
+    expect(stageCard('Screening').textContent).toContain('38% of active');
+    expect(stageCard('Offer').textContent).toContain('No one yet');
     const fill = (stage: string) =>
-      (bar(stage).querySelector('.bar__fill') as HTMLElement).style.width;
-    expect(fill('Applied')).toBe('100%');
-    expect(fill('Screening')).toBe('75%');
+      (stageCard(stage).querySelector('.track__fill') as HTMLElement).style
+        .width;
+    expect(fill('Applied')).toBe('50%');
     expect(fill('Offer')).toBe('0%');
-    expect(href(bar('Interview'))).toBe('/applications?stage=Interview');
-    // Empty stages are left out of the stacked bar.
-    expect(el().querySelectorAll('.stack__part')).toHaveLength(4);
+    // Rejected is out of the pipeline, so its share is of everyone.
+    expect(stageCard('Rejected').textContent).toContain('Rejected 2');
+    expect(stageCard('Rejected').textContent).toContain(
+      '20% of all candidates · out of pipeline',
+    );
+    expect(footLink()).toBeNull();
   });
 
-  it('lists postings with links to their applicants and stages', () => {
+  it('lists postings with their stage counts', () => {
     render();
     answer();
-    const titles = Array.from(el().querySelectorAll('.posting__title'));
-    expect(titles.map((t) => t.textContent?.trim())).toEqual([
+    expect(postingTitles()).toEqual([
       'Frontend Developer Intern',
       'QA Analyst',
       'Old Role',
     ]);
-    expect(href(titles[0])).toBe('/applications?posting=1');
-    const firstParts = el()
-      .querySelectorAll('.posting')[0]
-      .querySelectorAll('.mini__part');
-    expect(firstParts).toHaveLength(4); // no one in Offer
-    expect(href(firstParts[0])).toBe('/applications?posting=1&stage=Applied');
-    expect(firstParts[0].getAttribute('aria-label')).toBe(
-      'Applied: 3 applicants',
+    const first = el().querySelectorAll('.posting')[0];
+    expect(first.querySelector('.posting__count')?.textContent).toBe('7');
+    expect(first.textContent).toContain('IT · 6 active');
+    expect(first.querySelectorAll('.seg')).toHaveLength(4); // no one in Offer
+    const counts = Array.from(first.querySelectorAll('.counts > span')).map(
+      (c) => c.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(text()).toContain('Closed');
-  });
-
-  it('labels each bar with linked counts per stage', () => {
-    render();
-    answer();
-    expect(el().querySelector('app-posting-breakdown .legend')).toBeNull();
-
-    const counts = Array.from(
-      el()
-        .querySelectorAll('.posting')[0]
-        .querySelectorAll<HTMLAnchorElement>('.key a'),
-    );
-    // Only stages with someone in them: no one is in Offer.
-    expect(
-      counts.map((a) => a.textContent?.replace(/\s+/g, ' ').trim()),
-    ).toEqual(['3 Applied', '2 Screening', '1 Interview', '1 Rejected']);
-    expect(href(counts[1])).toBe('/applications?posting=1&stage=Screening');
-  });
-
-  it('shows one stage legend with totals for both cards', () => {
-    render();
-    answer();
-    const items = Array.from(
-      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .chip'),
-    );
-    expect(
-      items.map(
-        (i: HTMLButtonElement) =>
-          `${i.querySelector('.chip__name')?.textContent} ${i.querySelector('.chip__count')?.textContent?.trim()}`,
-      ),
-    ).toEqual([
-      'Applied 4',
-      'Screening 3',
-      'Interview 1',
-      'Offer 0',
-      'Rejected 2',
+    expect(counts).toEqual([
+      '3 Applied',
+      '2 Screening',
+      '1 Interview',
+      '1 Rejected',
     ]);
   });
 
-  it('dims the other stages in both cards when a legend stage is pointed at', () => {
+  it('narrows the postings to a picked stage, then clears', () => {
     render();
     answer();
-    const screening = Array.from(
-      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .chip'),
-    )[1];
-    screening.dispatchEvent(new Event('mouseenter'));
-    fixture.detectChanges();
+    click(stageCard('Rejected'));
+    expect(stageCard('Rejected').getAttribute('aria-pressed')).toBe('true');
+    expect(postingTitles()).toEqual(['Frontend Developer Intern', 'Old Role']);
+    expect(text()).toContain('Showing postings with Rejected candidates.');
+    expect(href(footLink())).toBe('/applications?stage=Rejected');
+    // Other stages fade in the posting bars.
+    expect(el().querySelector('.seg.s-Applied')?.classList).toContain('is-dim');
 
-    const dimmedBars = Array.from(
-      el().querySelectorAll('app-stage-chart .bar.is-dim'),
-    );
-    expect(dimmedBars).toHaveLength(4);
-    expect(
-      el().querySelector('app-stage-chart .bar.tf-stage--Screening')?.classList,
-    ).not.toContain('is-dim');
-    expect(
-      el().querySelector('app-posting-breakdown .mini__part.tf-stage--Applied')
-        ?.classList,
-    ).toContain('is-dim');
+    click(stageCard('Rejected'));
+    expect(postingTitles()).toHaveLength(3);
+    expect(footLink()).toBeNull();
+  });
 
-    screening.dispatchEvent(new Event('mouseleave'));
-    fixture.detectChanges();
-    expect(el().querySelectorAll('.is-dim')).toHaveLength(0);
+  it('shows one posting’s stages when it is picked', () => {
+    render();
+    answer();
+    click(el().querySelectorAll<HTMLButtonElement>('.posting')[1]);
+    expect(text()).toContain('Stages · QA Analyst');
+    expect(stageCard('Applied').textContent).toContain('50% of active');
+    expect(stageCard('Interview').textContent).toContain('No one yet');
+    expect(stageCard('Rejected').textContent).toContain('Rejected 0');
+    expect(href(footLink())).toBe('/applications?posting=2');
+
+    click(el().querySelector<HTMLButtonElement>('.foot__clear')!);
+    expect(text()).not.toContain('Stages · QA Analyst');
+    expect(stageCard('Applied').textContent).toContain('4');
   });
 
   it('shows the first few postings, then all on request', () => {
@@ -253,7 +238,7 @@ describe('Dashboard', () => {
     more?.click();
     fixture.detectChanges();
     expect(el().querySelectorAll('.posting')).toHaveLength(POSTINGS_SHOWN + 2);
-    expect(el().querySelector('.more')?.textContent).toContain('Show fewer');
+    expect(el().querySelector('.more')).toBeNull();
   });
 
   describe('recruiters', () => {
@@ -277,7 +262,8 @@ describe('Dashboard', () => {
       expect(href(card('awaiting'))).toBe(
         '/applications?review=unrated&mine=1',
       );
-      expect(href(bar('Offer'))).toBe('/applications?stage=Offer&mine=1');
+      click(stageCard('Offer'));
+      expect(href(footLink())).toBe('/applications?stage=Offer&mine=1');
     });
 
     it('get a friendly note when nothing is assigned yet', () => {

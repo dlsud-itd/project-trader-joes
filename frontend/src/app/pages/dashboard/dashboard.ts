@@ -21,14 +21,8 @@ import {
 } from '../../core/applications';
 import { ROLE_LABELS, StaffRole, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
-import {
-  DashboardService,
-  DashboardSummary,
-  percent,
-} from '../../core/dashboard';
-import { PostingBreakdown } from './posting-breakdown';
-import { StageBar, StageChart } from './stage-chart';
-import { StageLegend } from './stage-legend';
+import { DashboardService, DashboardSummary } from '../../core/dashboard';
+import { PipelineOverview } from './pipeline-overview';
 
 /** Hours (24h clock) where the greeting changes. */
 const AFTERNOON_STARTS_AT = 12;
@@ -56,14 +50,7 @@ export type MetricCard = {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [
-    DatePipe,
-    DecimalPipe,
-    RouterLink,
-    StageChart,
-    StageLegend,
-    PostingBreakdown,
-  ],
+  imports: [DatePipe, DecimalPipe, RouterLink, PipelineOverview],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -76,8 +63,6 @@ export class Dashboard implements OnInit {
   readonly denied = input<string>();
 
   protected readonly summary = signal<DashboardSummary | null>(null);
-  /** The stage pointed at in the shared legend; both cards highlight it. */
-  protected readonly highlight = signal<KanbanStage | null>(null);
   protected readonly isLoading = signal(true);
   protected readonly isSlow = signal(false);
   protected readonly loadError = signal<string | null>(null);
@@ -98,7 +83,7 @@ export class Dashboard implements OnInit {
   );
   protected readonly roleLabel = computed(() => ROLE_LABELS[this.role()]);
   /** Recruiters' links narrow Applications to their own postings. */
-  private readonly isScoped = computed(
+  protected readonly isScoped = computed(
     () => this.summary()?.scope === 'assigned',
   );
 
@@ -152,19 +137,6 @@ export class Dashboard implements OnInit {
         link: this.link({ review: 'unrated' }),
       },
     ];
-  });
-
-  protected readonly bars = computed<StageBar[]>(() => {
-    const s = this.summary();
-    if (!s) return [];
-    const max = Math.max(0, ...s.stages.map((x) => x.count));
-    return s.stages.map(({ stage, count }) => ({
-      stage,
-      count,
-      share: percent(count, s.candidates.total),
-      width: percent(count, max),
-      link: this.link({ stage }),
-    }));
   });
 
   ngOnInit(): void {

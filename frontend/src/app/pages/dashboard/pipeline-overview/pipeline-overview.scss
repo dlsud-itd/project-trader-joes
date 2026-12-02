@@ -1,0 +1,289 @@
+/* Stages on the left (wider), postings on the right. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* One shade of the brand purple per stage; grey once out of the pipeline. */
+.s-Applied {
+  --c: #8d84ea;
+}
+
+.s-Screening {
+  --c: #5b4fd8;
+}
+
+.s-Interview {
+  --c: #3f2fc0;
+}
+
+.s-Offer {
+  --c: #2a1b8f;
+}
+
+.s-Rejected {
+  --c: #9d9caa;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  h2 {
+    font-size: 16px;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+
+  &__for {
+    color: var(--tf-accent);
+  }
+
+  &__hint {
+    color: var(--tf-muted);
+    font-size: 12px;
+  }
+}
+
+.sub {
+  margin: 2px 0 0;
+  color: var(--tf-muted);
+  font-size: 12.5px;
+}
+
+/* Shared look for anything you can pick. */
+.card,
+.rejected,
+.posting {
+  border: 1px solid var(--tf-line);
+  border-radius: 12px;
+  background: var(--tf-surface);
+  color: var(--tf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--tf-line-strong);
+    box-shadow: var(--tf-shadow);
+  }
+
+  &.is-selected {
+    border-color: var(--tf-accent);
+    box-shadow: var(--tf-focus);
+  }
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+
+  &__name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  &__step {
+    margin-right: 4px;
+    color: var(--tf-muted);
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  &__count {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hint {
+    color: var(--tf-muted);
+    font-size: 11.5px;
+  }
+}
+
+.track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tf-bg);
+
+  &__fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--c);
+    transition: width 0.4s ease;
+  }
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.rejected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border-color: transparent;
+  background: var(--tf-bg);
+  font-size: 13px;
+
+  &__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+
+  &__hint {
+    color: var(--tf-muted);
+    font-size: 12px;
+  }
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--tf-line);
+  color: var(--tf-muted);
+  font-size: 12.5px;
+
+  a {
+    color: var(--tf-accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  &__clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--tf-muted);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.posting {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+
+  &__top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  &__title {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__count {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  &__sub {
+    color: var(--tf-muted);
+    font-size: 12px;
+  }
+}
+
+.segments {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: 2px;
+}
+
+.seg {
+  min-width: 6px;
+  border-radius: 999px;
+  background: var(--c);
+  transition: opacity 0.15s;
+
+  &.is-dim {
+    opacity: 0.2;
+  }
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--tf-ink-soft);
+  font-size: 12px;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+.more {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tf-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 1100px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .head__hint {
+    display: none;
+  }
+}
