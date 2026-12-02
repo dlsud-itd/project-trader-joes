@@ -1,16 +1,6 @@
-/* Same height and gap as the Job postings and Applications headers. */
+/* Layout from .tf-page-head; 16px below, like the other sidebar pages. */
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  min-height: 44px;
   margin-bottom: 16px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
 
   &__side {
     display: flex;

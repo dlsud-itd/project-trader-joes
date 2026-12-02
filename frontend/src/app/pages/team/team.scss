@@ -1,14 +1,6 @@
+/* Layout from .tf-page-head; 16px below, like the other sidebar pages. */
 .head {
-  margin-bottom: 24px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
+  margin-bottom: 16px;
 }
 
 .layout {

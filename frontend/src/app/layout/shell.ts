@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -47,12 +48,21 @@ export class Shell {
   });
 
   constructor() {
-    // Close the drawer after picking a page.
+    const scroller = inject(ViewportScroller);
+    let lastPath = '';
     inject(Router)
       .events.pipe(
         filter((event: Event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.isMenuOpen.set(false));
+      .subscribe((event: NavigationEnd) => {
+        // Close the drawer after picking a page.
+        this.isMenuOpen.set(false);
+        // A new page starts at the top, so its title sits where the last
+        // page's did. Filter changes (same path, new ?query) keep the scroll.
+        const path = event.urlAfterRedirects.split(/[?#]/)[0];
+        if (lastPath && path !== lastPath) scroller.scrollToPosition([0, 0]);
+        lastPath = path;
+      });
   }
 }

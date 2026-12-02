@@ -484,3 +484,21 @@ textarea {
     bottom: 16px;
   }
 }
+
+/*
+ * Title row of every sidebar page (Dashboard, Job postings, Applications,
+ * Team accounts). Same height everywhere, so the title doesn't jump when
+ * switching pages, whether or not the page has a button beside it.
+ */
+.tf-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 44px;
+
+  h1 {
+    font-size: var(--tf-title);
+  }
+}

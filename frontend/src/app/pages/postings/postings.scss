@@ -1,22 +1,5 @@
-/* Same height as the Dashboard and Applications headers, so switching
-   tabs doesn't make the title jump. */
+/* Layout from .tf-page-head; the sticky wrapper sets the gap below. */
 .head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  min-height: 44px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    max-width: 60ch;
-    color: var(--tf-muted);
-  }
-
   .tf-btn {
     flex: none;
   }
