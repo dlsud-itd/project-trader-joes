@@ -112,6 +112,7 @@ export const NO_RESUME_MESSAGE =
  */
 @Component({
   selector: 'app-applications',
+  host: { '[style.--stuck-bottom.px]': 'stuckBottom()' },
   imports: [
     DatePipe,
     NgTemplateOutlet,
@@ -136,6 +137,12 @@ export class Applications implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
+  private readonly stuck = viewChild<ElementRef<HTMLElement>>('stuck');
+  /**
+   * Where the sticky title and filters end, from the top of the window.
+   * The column row and the side panel stick just below it.
+   */
+  protected readonly stuckBottom = signal(0);
 
   protected readonly ApplicationsView = ApplicationsView;
   protected readonly view = toSignal(
@@ -268,6 +275,18 @@ export class Applications implements OnInit {
     effect(() => {
       const ids = this.compareIds();
       if (ids.length) untracked(() => this.picked.set(ids));
+    });
+    // The filters wrap onto more rows on narrow screens, so measure them.
+    effect((onCleanup) => {
+      const el = this.stuck()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() =>
+        this.stuckBottom.set(
+          (parseFloat(getComputedStyle(el).top) || 0) + el.offsetHeight,
+        ),
+      );
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
     });
   }
 

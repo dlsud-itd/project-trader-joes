@@ -3,6 +3,11 @@
   gap: 16px;
 }
 
+/* The sticky wrapper's own bottom margin would double the grid gap. */
+.stuck {
+  margin-bottom: 0;
+}
+
 .tf-alert {
   margin: 0;
 }
@@ -80,10 +85,9 @@
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
   box-shadow: var(--tf-shadow);
-}
-
-.list {
-  overflow: hidden;
+  /* clip (not hidden) keeps the rounded corners without stopping the
+     column row from sticking. */
+  overflow: clip;
 
   &__pager {
     display: block;
@@ -91,6 +95,10 @@
   }
 
   &__head {
+    position: sticky;
+    top: var(--stuck-bottom);
+    z-index: 2;
+    background: var(--tf-surface);
     display: grid;
     grid-template-columns: var(--cols);
     gap: 12px;
@@ -262,10 +270,14 @@
 
 /* ------------------------------------------------------------ detail */
 
+/* Follows the list; scrolls on its own when taller than the space left. */
 .detail {
   position: sticky;
-  top: 24px;
-  scroll-margin-top: 72px;
+  top: calc(var(--stuck-bottom) + 16px);
+  /* Ends above the page's 64px bottom padding, so it never adds scroll. */
+  max-height: calc(100vh - var(--stuck-bottom) - 80px);
+  overflow-y: auto;
+  scroll-margin-top: calc(var(--stuck-bottom) + 16px);
 }
 
 .empty {
@@ -285,10 +297,16 @@
 
   .detail {
     position: static;
+    max-height: none;
   }
 }
 
 @media (max-width: 640px) {
+  /* Too tall to pin on a phone. */
+  .stuck {
+    position: static;
+  }
+
   .list__head {
     display: none;
   }
