@@ -26,6 +26,13 @@ export const POSTINGS_SHOWN = 5;
 })
 export class PostingBreakdown {
   readonly postings = input.required<PostingMetrics[]>();
+  /** A stage picked in the legend; the others are dimmed. */
+  readonly highlight = input<KanbanStage | null>(null);
+
+  protected isDimmed(stage: KanbanStage): boolean {
+    const picked = this.highlight();
+    return picked !== null && picked !== stage;
+  }
 
   protected readonly stages = KANBAN_STAGES;
   protected readonly statusLabels = STATUS_LABELS;

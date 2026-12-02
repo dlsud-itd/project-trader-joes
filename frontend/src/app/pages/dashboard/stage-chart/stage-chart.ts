@@ -27,6 +27,13 @@ export type StageBar = {
 export class StageChart {
   readonly bars = input.required<StageBar[]>();
   readonly total = input.required<number>();
+  /** A stage picked in the legend; the others are dimmed. */
+  readonly highlight = input<KanbanStage | null>(null);
+
+  protected isDimmed(stage: KanbanStage): boolean {
+    const picked = this.highlight();
+    return picked !== null && picked !== stage;
+  }
 
   protected label(bar: StageBar): string {
     const people = bar.count === 1 ? 'applicant' : 'applicants';

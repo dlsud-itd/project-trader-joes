@@ -37,6 +37,7 @@
                   class="mini__part"
                   [class]="'mini__part tf-stage--' + stage"
                   [style.flex-grow]="p.stages[stage]"
+                  [class.is-dim]="isDimmed(stage)"
                   [title]="stageTitle(p, stage)"
                   [attr.aria-label]="stageTitle(p, stage)"
                   [routerLink]="link(p, stage).path"
@@ -52,6 +53,7 @@
                 <li>
                   <a
                     [class]="'tf-stage--' + stage"
+                    [class.is-dim]="isDimmed(stage)"
                     [routerLink]="link(p, stage).path"
                     [queryParams]="link(p, stage).queryParams"
                     ><strong>{{ p.stages[stage] }}</strong> {{ stage }}</a

@@ -7,6 +7,7 @@
           class="stack__part"
           [class]="'stack__part tf-stage--' + bar.stage"
           [style.flex-grow]="bar.count"
+          [class.is-dim]="isDimmed(bar.stage)"
           [title]="bar.stage + ': ' + bar.count"
         ></span>
       }
@@ -20,6 +21,7 @@
       <a
         class="bar"
         [class]="'bar tf-stage--' + bar.stage"
+        [class.is-dim]="isDimmed(bar.stage)"
         [routerLink]="bar.link.path"
         [queryParams]="bar.link.queryParams"
         [attr.aria-label]="label(bar)"

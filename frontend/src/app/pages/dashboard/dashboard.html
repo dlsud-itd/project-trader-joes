@@ -130,6 +130,9 @@
       }
     </section>
 
+    <!-- One color key for both cards below -->
+    <app-stage-legend [bars]="bars()" [(highlight)]="highlight" />
+
     <div class="grid">
       <section class="panel" aria-labelledby="stages-title">
         <header class="panel__head">
@@ -140,7 +143,11 @@
             stage to see who’s in it.
           </p>
         </header>
-        <app-stage-chart [bars]="bars()" [total]="s.candidates.total" />
+        <app-stage-chart
+          [bars]="bars()"
+          [total]="s.candidates.total"
+          [highlight]="highlight()"
+        />
       </section>
 
       <section class="panel" aria-labelledby="postings-title">
@@ -148,7 +155,10 @@
           <h2 id="postings-title">By posting</h2>
           <p>Open postings first, busiest at the top.</p>
         </header>
-        <app-posting-breakdown [postings]="s.by_posting" />
+        <app-posting-breakdown
+          [postings]="s.by_posting"
+          [highlight]="highlight()"
+        />
       </section>
     </div>
   }

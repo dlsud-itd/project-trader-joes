@@ -1,0 +1,26 @@
+<span class="legend__label" id="stage-colors">Stage colors</span>
+<ul class="legend__items" aria-labelledby="stage-colors">
+  @for (bar of bars(); track bar.stage) {
+    <li>
+      <button
+        type="button"
+        class="item"
+        [class]="'item tf-stage--' + bar.stage"
+        [class.is-active]="highlight() === bar.stage"
+        [attr.aria-pressed]="highlight() === bar.stage"
+        [attr.aria-label]="
+          bar.stage + ': ' + bar.count + '. Highlight it in the charts.'
+        "
+        (mouseenter)="highlight.set(bar.stage)"
+        (mouseleave)="highlight.set(null)"
+        (focus)="highlight.set(bar.stage)"
+        (blur)="highlight.set(null)"
+      >
+        <span class="item__dot" aria-hidden="true"></span>
+        {{ bar.stage }}
+        <strong>{{ bar.count | number }}</strong>
+      </button>
+    </li>
+  }
+</ul>
+<span class="legend__hint">Point at a stage to highlight it</span>

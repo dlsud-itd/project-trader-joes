@@ -194,6 +194,51 @@ describe('Dashboard', () => {
     expect(href(counts[1])).toBe('/applications?posting=1&stage=Screening');
   });
 
+  it('shows one stage legend with totals for both cards', () => {
+    render();
+    answer();
+    const items = Array.from(
+      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .item'),
+    );
+    expect(
+      items.map((i: HTMLButtonElement) =>
+        i.textContent?.replace(/s+/g, ' ').trim(),
+      ),
+    ).toEqual([
+      'Applied 4',
+      'Screening 3',
+      'Interview 1',
+      'Offer 0',
+      'Rejected 2',
+    ]);
+  });
+
+  it('dims the other stages in both cards when a legend stage is pointed at', () => {
+    render();
+    answer();
+    const screening = Array.from(
+      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .item'),
+    )[1];
+    screening.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+
+    const dimmedBars = Array.from(
+      el().querySelectorAll('app-stage-chart .bar.is-dim'),
+    );
+    expect(dimmedBars).toHaveLength(4);
+    expect(
+      el().querySelector('app-stage-chart .bar.tf-stage--Screening')?.classList,
+    ).not.toContain('is-dim');
+    expect(
+      el().querySelector('app-posting-breakdown .mini__part.tf-stage--Applied')
+        ?.classList,
+    ).toContain('is-dim');
+
+    screening.dispatchEvent(new Event('mouseleave'));
+    fixture.detectChanges();
+    expect(el().querySelectorAll('.is-dim')).toHaveLength(0);
+  });
+
   it('shows the first few postings, then all on request', () => {
     render();
     const many = Array.from({ length: POSTINGS_SHOWN + 2 }, (_, i) =>

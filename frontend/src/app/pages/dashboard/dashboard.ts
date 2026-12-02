@@ -28,6 +28,7 @@ import {
 } from '../../core/dashboard';
 import { PostingBreakdown } from './posting-breakdown';
 import { StageBar, StageChart } from './stage-chart';
+import { StageLegend } from './stage-legend';
 
 /** Hours (24h clock) where the greeting changes. */
 const AFTERNOON_STARTS_AT = 12;
@@ -55,7 +56,14 @@ export type MetricCard = {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, RouterLink, StageChart, PostingBreakdown],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    StageChart,
+    StageLegend,
+    PostingBreakdown,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -68,6 +76,8 @@ export class Dashboard implements OnInit {
   readonly denied = input<string>();
 
   protected readonly summary = signal<DashboardSummary | null>(null);
+  /** The stage pointed at in the shared legend; both cards highlight it. */
+  protected readonly highlight = signal<KanbanStage | null>(null);
   protected readonly isLoading = signal(true);
   protected readonly isSlow = signal(false);
   protected readonly loadError = signal<string | null>(null);
