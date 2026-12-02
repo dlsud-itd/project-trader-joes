@@ -38,7 +38,8 @@ export type MetricCard = {
   id: 'postings' | 'candidates' | 'new' | 'awaiting';
   label: string;
   value: number;
-  hint: string;
+  /** A supporting number, e.g. "2 closed"; left out when there is none. */
+  hint?: string;
   link: ApplicantLink;
 };
 
@@ -126,14 +127,12 @@ export class Dashboard implements OnInit {
         id: 'new',
         label: 'New this week',
         value: s.candidates.new_this_week,
-        hint: 'Applied in the last 7 days',
         link: this.link({ appliedWithinDays: 7 }),
       },
       {
         id: 'awaiting',
         label: 'Awaiting your rating',
         value: s.candidates.awaiting_your_rating,
-        hint: 'Not rated by you yet',
         link: this.link({ review: 'unrated' }),
       },
     ];

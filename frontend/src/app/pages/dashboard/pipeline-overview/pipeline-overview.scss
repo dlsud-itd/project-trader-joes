@@ -50,11 +50,6 @@
   &__for {
     color: var(--tf-accent);
   }
-
-  &__hint {
-    color: var(--tf-muted);
-    font-size: 12px;
-  }
 }
 
 .sub {
@@ -281,9 +276,5 @@
 @media (max-width: 640px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .head__hint {
-    display: none;
   }
 }

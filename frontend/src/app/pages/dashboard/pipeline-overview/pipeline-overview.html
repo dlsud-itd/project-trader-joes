@@ -6,7 +6,6 @@
         <span class="head__for">· {{ p.title }}</span>
       }
     </h2>
-    <span class="head__hint">Select a stage to filter</span>
   </header>
 
   <div class="cards" role="group" aria-label="Pipeline stages">
@@ -53,30 +52,24 @@
     >
   </button>
 
-  <footer class="foot">
-    @if (selectedStage(); as stage) {
-      <span>Showing postings with {{ stage }} candidates.</span>
-    } @else if (focused(); as p) {
-      <span>Showing {{ p.title }} only.</span>
-    } @else {
-      <span
-        >Pick a stage above to see which postings its candidates came
-        from.</span
-      >
-    }
-    @if (footerLink(); as l) {
+  @if (footerLink(); as l) {
+    <footer class="foot">
+      @if (selectedStage(); as stage) {
+        <span>Showing postings with {{ stage }} candidates.</span>
+      } @else if (focused(); as p) {
+        <span>Showing {{ p.title }} only.</span>
+      }
       <a [routerLink]="l.path" [queryParams]="l.queryParams"
         >Open in Applications →</a
       >
       <button type="button" class="foot__clear" (click)="clear()">Clear</button>
-    }
-  </footer>
+    </footer>
+  }
 </section>
 
 <section class="panel postings" aria-labelledby="postings-title">
   <header>
     <h2 id="postings-title">By posting</h2>
-    <p class="sub">Busiest first. Select one to focus the pipeline.</p>
   </header>
 
   @for (p of shown(); track p.id) {
