@@ -29,7 +29,11 @@
                 initials(row.full_name)
               }}</span>
               <span class="card__text">
-                <a class="card__name" [routerLink]="[profilePath, row.id]">
+                <a
+                  class="card__name"
+                  [routerLink]="[profilePath, row.id]"
+                  [state]="{ order: order() }"
+                >
                   {{ row.full_name }}
                 </a>
                 <span class="card__sub">{{ row.posting_title }}</span>

@@ -246,6 +246,10 @@ export class Applications implements OnInit {
     ] satisfies { id: FitFilter; label: string; count: number }[];
   });
 
+  /** The shown applicants' ids, so the profile can step to the next one. */
+  protected readonly visibleIds = computed(() =>
+    this.visible().map((row: ApplicationRow) => row.id),
+  );
   protected readonly visible = computed(() => {
     const f = this.filter();
     const list = this.searched().filter(

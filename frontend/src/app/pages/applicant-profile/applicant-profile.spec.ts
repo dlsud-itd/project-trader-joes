@@ -4,10 +4,17 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { ApplicationRow } from '../../core/applications';
+import { ApplicationRow, KanbanStage } from '../../core/applications';
+import { UserRole } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { formatFileSize } from '../../shared/resume-viewer';
+import {
+  DEFAULT_QUERY,
+  sortApplications,
+} from '../applications/applicant-search';
 import { TEST_APPLICATIONS } from '../applications/test-applications';
 import { ApplicantProfile, displayUrl } from './applicant-profile';
 
@@ -37,19 +44,33 @@ describe('Applicant profile page', () => {
     fixture.detectChanges();
   };
 
-  /** Opens the page; the application request stays open for the test. */
-  function render(id: string) {
+  /**
+   * Opens the page; the application request stays open for the test. With
+   * no list order in history, the page also loads the list for Previous /
+   * Next, answered here.
+   */
+  function render(id: string, { canMove = false } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal(null),
+            hasRole: (role: UserRole) => canMove && role === UserRole.MANAGER,
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ApplicantProfile);
     fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
+    http
+      .match(`${API}/applications`)
+      .forEach((req) => req.flush(structuredClone(TEST_APPLICATIONS)));
   }
 
   /**
@@ -67,6 +88,8 @@ describe('Applicant profile page', () => {
   afterEach(() => {
     // The Notes and rating card loads on its own; its spec tests it.
     http.match((req) => /\/(notes|rating)$/.test(req.url));
+    // Tests about the header leave the resume file request open.
+    http.match((req) => /\/resumes\/\d+\/file$/.test(req.url));
     http.verify();
   });
 
@@ -187,6 +210,107 @@ describe('Applicant profile page', () => {
     fixture.detectChanges();
     http.expectOne(`${API}/resumes/101/file`).flush(new Blob(['%PDF']));
     expect(el().querySelector('h1')?.textContent).toContain('Mei-Lin Chen');
+  });
+  describe('Previous / Next applicant', () => {
+    afterEach(() => history.replaceState(null, ''));
+
+    const steps = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('.steps__go');
+
+    it('steps through the list in the order it was opened from', () => {
+      history.replaceState({ order: [105, 101, 102] }, '');
+      renderLoaded(WITH_RESUME);
+      // The order came from the list, so the page doesn't load it again.
+      http.expectNone(`${API}/applications`);
+
+      expect(steps()?.textContent).toContain('2 of 3');
+      const links = Array.from(steps()!.querySelectorAll('a'));
+      expect(links.map((a) => a.getAttribute('href'))).toEqual([
+        '/applications/105',
+        '/applications/102',
+      ]);
+    });
+
+    it('falls back to every applicant, best fit first, from a direct link', () => {
+      renderLoaded(WITH_RESUME);
+      const order = sortApplications(TEST_APPLICATIONS, [
+        DEFAULT_QUERY.sort,
+        DEFAULT_QUERY.thenBy,
+      ]).map((row) => row.id);
+      expect(steps()?.textContent).toContain(
+        `${order.indexOf(Number(WITH_RESUME)) + 1} of ${order.length}`,
+      );
+    });
+  });
+
+  describe('stage', () => {
+    const select = () =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(
+        'select.stage-select',
+      );
+    const choose = (stage: KanbanStage) => {
+      select()!.value = stage;
+      select()!.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    it('is a dropdown for staff that saves and says who gets emailed', () => {
+      render(WITH_RESUME, { canMove: true });
+      http
+        .expectOne(`${API}/applications/${WITH_RESUME}`)
+        .flush(structuredClone(byId(WITH_RESUME)));
+      fixture.detectChanges();
+
+      choose(KanbanStage.INTERVIEW);
+      const req = http.expectOne(`${API}/applications/${WITH_RESUME}/stage`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({ kanban_stage: 'Interview' });
+      req.flush({
+        message: 'ok',
+        application: {
+          id: Number(WITH_RESUME),
+          kanban_stage: 'Interview',
+          updated_at: '2026-12-03T00:00:00Z',
+        },
+      });
+      fixture.detectChanges();
+
+      expect(select()!.value).toBe('Interview');
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.tf-toasts')
+          ?.textContent,
+      ).toContain('will be emailed about the move to Interview.');
+    });
+
+    it('goes back to the old stage when the move fails', () => {
+      render(WITH_RESUME, { canMove: true });
+      const before = byId(WITH_RESUME).kanban_stage;
+      http
+        .expectOne(`${API}/applications/${WITH_RESUME}`)
+        .flush(structuredClone(byId(WITH_RESUME)));
+      fixture.detectChanges();
+
+      choose(KanbanStage.OFFER);
+      http.expectOne(`${API}/applications/${WITH_RESUME}/stage`).flush(
+        {
+          error:
+            'You can only move applicants on job postings you are assigned to.',
+        },
+        { status: 403, statusText: 'Forbidden' },
+      );
+      fixture.detectChanges();
+
+      expect(select()!.value).toBe(before);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.tf-toasts')
+          ?.textContent,
+      ).toContain('assigned to');
+    });
+
+    it('is a plain label for applicants and other roles', () => {
+      renderLoaded(WITH_RESUME);
+      expect(select()).toBeNull();
+    });
   });
 });
 

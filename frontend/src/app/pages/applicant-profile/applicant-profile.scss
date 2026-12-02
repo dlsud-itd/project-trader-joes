@@ -173,3 +173,40 @@
     min-height: 480px;
   }
 }
+
+/* All applications on the left; Previous · 3 of 6 · Next on the right. */
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+
+  &__go {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  &__count {
+    color: var(--tf-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The stage pill as a dropdown, keeping the stage colour. */
+.stage-select {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid currentColor;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}

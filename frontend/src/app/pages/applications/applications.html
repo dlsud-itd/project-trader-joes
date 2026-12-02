@@ -198,6 +198,7 @@
           <app-applicant-detail
             [application]="a"
             [busy]="isScoring(a.id)"
+            [order]="visibleIds()"
             (score)="score(a)"
           />
         }

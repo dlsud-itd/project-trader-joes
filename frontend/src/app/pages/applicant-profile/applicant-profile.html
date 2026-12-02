@@ -1,8 +1,49 @@
 <!-- Stays at the top while the page scrolls (shared tf-sticky style) -->
 <div class="tf-sticky">
-  <a class="back" routerLink="/applications"
-    ><span aria-hidden="true">←</span> All applications</a
-  >
+  <nav class="steps" aria-label="Applicants">
+    <a class="back" routerLink="/applications"
+      ><span aria-hidden="true">←</span> All applications</a
+    >
+    @if (position() !== -1 && order().length > 1) {
+      <span class="steps__go">
+        @if (previousId(); as prev) {
+          <a
+            class="tf-btn tf-btn--ghost tf-btn--sm"
+            [routerLink]="['/applications', prev]"
+            [state]="{ order: order() }"
+            >‹ Previous</a
+          >
+        } @else {
+          <button
+            class="tf-btn tf-btn--ghost tf-btn--sm"
+            type="button"
+            disabled
+          >
+            ‹ Previous
+          </button>
+        }
+        <span class="steps__count"
+          >{{ position() + 1 }} of {{ order().length }}</span
+        >
+        @if (nextId(); as next) {
+          <a
+            class="tf-btn tf-btn--primary tf-btn--sm"
+            [routerLink]="['/applications', next]"
+            [state]="{ order: order() }"
+            >Next applicant ›</a
+          >
+        } @else {
+          <button
+            class="tf-btn tf-btn--primary tf-btn--sm"
+            type="button"
+            disabled
+          >
+            Next applicant ›
+          </button>
+        }
+      </span>
+    }
+  </nav>
   @if (!isLoading() && application(); as a) {
     <header class="hero">
       <span class="avatar" aria-hidden="true">{{ initials() }}</span>
@@ -17,9 +58,24 @@
         @if (a.rating.average !== null) {
           <app-rating-average [rating]="a.rating" />
         }
-        <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
-          a.kanban_stage
-        }}</span>
+        @if (canMove()) {
+          <select
+            [class]="'stage-select tf-stage tf-stage--' + a.kanban_stage"
+            aria-label="Stage"
+            [disabled]="isMoving()"
+            (change)="changeStage($any($event.target).value)"
+          >
+            @for (s of stages; track s) {
+              <option [value]="s" [selected]="s === a.kanban_stage">
+                {{ s }}
+              </option>
+            }
+          </select>
+        } @else {
+          <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
+            a.kanban_stage
+          }}</span>
+        }
         <a class="tf-btn tf-btn--ghost tf-btn--sm" [href]="'mailto:' + a.email"
           >Email applicant</a
         >
@@ -118,3 +174,32 @@
     >
   </section>
 }
+
+<div class="tf-toasts">
+  @if (stageError(); as message) {
+    <div class="tf-alert tf-alert--error tf-toast" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="stageError.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (flash(); as message) {
+    <div class="tf-alert tf-alert--success tf-toast" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="flash.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>

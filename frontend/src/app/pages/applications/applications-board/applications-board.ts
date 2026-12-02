@@ -107,6 +107,13 @@ export class ApplicationsBoard {
     })),
   );
 
+  /** Column by column, top to bottom: Previous / Next on the profile. */
+  protected readonly order = computed(() =>
+    this.columns().flatMap((column: BoardColumn) =>
+      column.rows.map((row: ApplicationRow) => row.id),
+    ),
+  );
+
   protected isMoving(id: number): boolean {
     return this.moving().has(id);
   }
