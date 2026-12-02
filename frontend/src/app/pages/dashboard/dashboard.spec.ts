@@ -198,11 +198,12 @@ describe('Dashboard', () => {
     render();
     answer();
     const items = Array.from(
-      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .item'),
+      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .chip'),
     );
     expect(
-      items.map((i: HTMLButtonElement) =>
-        i.textContent?.replace(/s+/g, ' ').trim(),
+      items.map(
+        (i: HTMLButtonElement) =>
+          `${i.querySelector('.chip__name')?.textContent} ${i.querySelector('.chip__count')?.textContent?.trim()}`,
       ),
     ).toEqual([
       'Applied 4',
@@ -217,7 +218,7 @@ describe('Dashboard', () => {
     render();
     answer();
     const screening = Array.from(
-      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .item'),
+      el().querySelectorAll<HTMLButtonElement>('app-stage-legend .chip'),
     )[1];
     screening.dispatchEvent(new Event('mouseenter'));
     fixture.detectChanges();

@@ -1,73 +1,64 @@
 // Stage colors come from the global .tf-stage--<Stage> classes (--c).
-:host {
+.chips {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--tf-line);
-  border-radius: var(--tf-radius);
-  background: var(--tf-surface);
-  box-shadow: var(--tf-shadow);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.legend {
-  &__label {
-    color: var(--tf-ink);
-    font-size: 13px;
-    font-weight: 700;
-  }
+.chip {
+  --tint: color-mix(in srgb, var(--c, var(--tf-accent)) 10%, transparent);
 
-  &__items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  &__hint {
-    margin-left: auto;
-    color: var(--tf-muted);
-    font-size: 12px;
-  }
-}
-
-.item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
+  gap: 7px;
+  height: 32px;
+  padding: 0 6px 0 11px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: none;
-  color: var(--tf-ink-soft);
+  background: var(--tint);
+  color: var(--tf-ink);
   font-size: 13px;
+  font-weight: 500;
   cursor: default;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 
   &__dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
     background: var(--c, var(--tf-accent));
   }
 
-  strong {
-    color: var(--tf-ink);
+  &__count {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--tf-surface);
+    font-size: 12px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+
+  &.is-empty {
+    color: var(--tf-muted);
   }
 
   &:hover,
   &.is-active {
     border-color: var(--c, var(--tf-accent));
-    background: var(--tf-bg);
+    box-shadow: 0 0 0 3px var(--tint);
   }
-}
 
-@media (max-width: 640px) {
-  .legend__hint {
-    display: none;
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--tf-focus);
   }
 }

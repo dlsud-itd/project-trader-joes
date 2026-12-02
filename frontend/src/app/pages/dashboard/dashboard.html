@@ -130,36 +130,39 @@
       }
     </section>
 
-    <!-- One color key for both cards below -->
-    <app-stage-legend [bars]="bars()" [(highlight)]="highlight" />
-
-    <div class="grid">
-      <section class="panel" aria-labelledby="stages-title">
-        <header class="panel__head">
-          <h2 id="stages-title">Pipeline by stage</h2>
+    <!-- One panel: the stage colors in its header apply to both columns -->
+    <section class="panel pipeline" aria-labelledby="pipeline-title">
+      <header class="pipeline__head">
+        <div class="panel__head">
+          <h2 id="pipeline-title">Pipeline</h2>
           <p>
             {{ s.candidates.total | number }}
-            {{ s.candidates.total === 1 ? 'candidate' : 'candidates' }}. Pick a
-            stage to see who’s in it.
+            {{ s.candidates.total === 1 ? 'candidate' : 'candidates' }} across
+            {{ s.by_posting.length }}
+            {{ s.by_posting.length === 1 ? 'posting' : 'postings' }}. Point at a
+            stage to highlight it.
           </p>
-        </header>
-        <app-stage-chart
-          [bars]="bars()"
-          [total]="s.candidates.total"
-          [highlight]="highlight()"
-        />
-      </section>
+        </div>
+        <app-stage-legend [bars]="bars()" [(highlight)]="highlight" />
+      </header>
 
-      <section class="panel" aria-labelledby="postings-title">
-        <header class="panel__head">
-          <h2 id="postings-title">By posting</h2>
-          <p>Open postings first, busiest at the top.</p>
-        </header>
-        <app-posting-breakdown
-          [postings]="s.by_posting"
-          [highlight]="highlight()"
-        />
-      </section>
-    </div>
+      <div class="pipeline__body">
+        <div class="pipeline__col">
+          <h3>By stage</h3>
+          <app-stage-chart
+            [bars]="bars()"
+            [total]="s.candidates.total"
+            [highlight]="highlight()"
+          />
+        </div>
+        <div class="pipeline__col">
+          <h3>By posting <span>Open first, busiest at the top</span></h3>
+          <app-posting-breakdown
+            [postings]="s.by_posting"
+            [highlight]="highlight()"
+          />
+        </div>
+      </div>
+    </section>
   }
 }

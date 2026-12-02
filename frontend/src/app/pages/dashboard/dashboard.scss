@@ -200,11 +200,45 @@
 
 /* ----------------------------------------------------------- panels */
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: 20px;
-  align-items: start;
+/* Stage colors in the header; By stage and By posting side by side. */
+.pipeline {
+  gap: 22px;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--tf-line);
+  }
+
+  &__body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px 40px;
+  }
+
+  &__col {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+  }
+
+  h3 {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tf-muted);
+
+    span {
+      margin-left: 6px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
 }
 
 .panel {
