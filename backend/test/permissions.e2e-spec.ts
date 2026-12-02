@@ -15,6 +15,7 @@ import {
   users,
 } from '../src/database/schema.js';
 import { ResumeStorage } from '../src/resumes/resume-storage.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 type AuthHeader = { Authorization: string };
 
@@ -87,6 +88,7 @@ describe('Role permissions (e2e)', () => {
   const applyWithScreening = async (postingId: number, email: string) => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, email))
       .send({ job_posting_id: postingId, full_name: 'E2E Permissions', email })
       .expect(201);
     const id = body.application.id as number;
@@ -207,6 +209,7 @@ describe('Role permissions (e2e)', () => {
     await db
       .delete(users)
       .where(inArray(users.email, [recruiterEmail, applicantEmail]));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 

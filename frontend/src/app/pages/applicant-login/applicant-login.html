@@ -62,6 +62,11 @@
   </button>
 
   <p class="card__note">
-    New here? <a routerLink="/careers/register">Create an account</a>
+    New here?
+    <a
+      routerLink="/careers/register"
+      [queryParams]="{ returnUrl: returnUrl() || null }"
+      >Create an account</a
+    >
   </p>
 </form>

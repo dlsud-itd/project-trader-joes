@@ -143,9 +143,11 @@ export const routes: Routes = [
     ],
   },
   {
-    // Public apply form. Kept apart from the careers routes above,
-    // so the two can be added in either order.
+    // Apply form: applicants sign in first (visitors go to sign in and come
+    // back here). Kept apart from the careers routes above, so the two can
+    // be added in either order.
     path: 'careers/:id/apply',
+    canActivate: [applicantGuard],
     loadComponent: () =>
       import('./layout/public-shell').then((m) => m.PublicShell),
     children: [

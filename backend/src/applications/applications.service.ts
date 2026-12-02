@@ -244,7 +244,13 @@ export class ApplicationsService {
    * Saves the application and the candidate's profile together, so there is
    * never an application without contact details.
    */
-  async submit({ job_posting_id, ...profile }: CreateApplicationDto) {
+  async submit(
+    { job_posting_id, ...details }: CreateApplicationDto,
+    applicant: AuthUser,
+  ) {
+    // Always the account's email, so My applications finds it and one
+    // person can't apply twice to the same posting.
+    const profile = { ...details, email: applicant.email.toLowerCase() };
     const posting = await this.db.query.jobPostings.findFirst({
       where: eq(jobPostings.id, job_posting_id),
       columns: { id: true, status: true },

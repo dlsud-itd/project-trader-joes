@@ -94,6 +94,11 @@
   </button>
 
   <p class="card__note">
-    Already have an account? <a routerLink="/careers/login">Sign in</a>
+    Already have an account?
+    <a
+      routerLink="/careers/login"
+      [queryParams]="{ returnUrl: returnUrl() || null }"
+      >Sign in</a
+    >
   </p>
 </form>

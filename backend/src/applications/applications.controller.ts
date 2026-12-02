@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
-import { Public } from '../common/decorators/public.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/types/auth-user.js';
 import { ApplicationsService } from './applications.service.js';
@@ -96,12 +95,21 @@ export class ApplicationsController {
 
   /**
    * POST /api/applications — API spec IV.A
-   * Returns `upload_token`; send it with the resume to POST /api/resumes.
+   * Applicants must be signed in; the application uses their account's
+   * email, so they can follow it on My applications. Returns
+   * `upload_token`; send it with the resume to POST /api/resumes.
    */
-  @Public()
+  @ApiBearerAuth()
+  @Roles('applicant')
   @Post()
-  async submit(@Body() dto: CreateApplicationDto) {
-    const { application, upload_token } = await this.applications.submit(dto);
+  async submit(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: CreateApplicationDto,
+  ) {
+    const { application, upload_token } = await this.applications.submit(
+      dto,
+      user,
+    );
     return {
       message: 'Application submitted successfully.',
       application,

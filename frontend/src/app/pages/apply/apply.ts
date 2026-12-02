@@ -80,10 +80,6 @@ export class Apply implements OnInit {
       this.step() === ApplyStep.SENDING || this.step() === ApplyStep.UPLOADING,
   );
   protected readonly sentTo = signal('');
-  /** Applicants can follow the application on My Applications. */
-  protected readonly isApplicant = computed(
-    () => this.auth.user()?.role === UserRole.APPLICANT,
-  );
 
   /** Kept after the application is saved, so a failed upload can be retried. */
   private saved: SavedApplication | null = null;
@@ -213,13 +209,17 @@ export class Apply implements OnInit {
         error: (err: unknown) => this.showSendError(err),
       });
   }
-  /** Starts the form with the account's name and email; both stay editable. */
+  /**
+   * Starts the form with the account's name. The email is the account's and
+   * can't be changed: the API uses it, so My applications can find it.
+   */
   private fillFromAccount(user: User): void {
     const { full_name, email } = this.form.controls;
     if (!full_name.value) {
       full_name.setValue(`${user.first_name} ${user.last_name}`);
     }
-    if (!email.value) email.setValue(user.email);
+    email.setValue(user.email);
+    email.disable();
   }
   /** Leaves out optional fields the applicant skipped. */
   private applicationBody(postingId: number): ApplicationInput {

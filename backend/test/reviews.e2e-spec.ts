@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
 import { DB, type Database } from '../src/database/database.module.js';
 import { applications, jobPostings, users } from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 type AuthHeader = { Authorization: string };
 
@@ -53,6 +54,7 @@ describe('Notes and ratings (e2e)', () => {
   const apply = async (email: string) => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, email))
       .send({
         job_posting_id: postingId,
         full_name: 'E2E Rated Applicant',
@@ -121,6 +123,7 @@ describe('Notes and ratings (e2e)', () => {
       await db.delete(jobPostings).where(inArray(jobPostings.id, [postingId]));
     }
     await db.delete(users).where(eq(users.email, applicantEmail));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 

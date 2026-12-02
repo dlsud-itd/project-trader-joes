@@ -48,7 +48,8 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'POST /job-assignments': ['manager'],
   'DELETE /job-assignments/:id': ['manager'],
 
-  'POST /applications': 'public',
+  // Applicants sign in to apply (their account email is used).
+  'POST /applications': ['applicant'],
   'GET /applications': ['manager', 'recruiter'],
   'GET /applications/mine': ['applicant'],
   'GET /applications/:id': ['manager', 'recruiter'],
@@ -162,12 +163,16 @@ describe('Route permissions (security audit)', () => {
     }
   });
 
-  it('gives applicants only their own applications', () => {
+  it('gives applicants only applying and their own applications', () => {
     const applicantRoutes = Object.entries(routes)
       .filter(
         ([, access]) => Array.isArray(access) && access.includes('applicant'),
       )
-      .map(([route]) => route);
-    expect(applicantRoutes).toEqual(['GET /applications/mine']);
+      .map(([route]) => route)
+      .sort();
+    expect(applicantRoutes).toEqual([
+      'GET /applications/mine',
+      'POST /applications',
+    ]);
   });
 });

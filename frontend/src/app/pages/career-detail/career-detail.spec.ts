@@ -65,6 +65,8 @@ describe('Career detail page', () => {
     const apply = fixture.debugElement.query(By.css('.apply a'))
       .nativeElement as HTMLAnchorElement;
     expect(apply.getAttribute('href')).toBe('/careers/7/apply');
+    // Signed out: the link leads to sign in first.
+    expect(apply.textContent?.trim()).toBe('Sign in to apply');
   });
 
   it('says the role is unavailable when the API returns 404', async () => {

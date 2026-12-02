@@ -38,17 +38,9 @@
         <strong>{{ sentTo() }}</strong
         >.
       </p>
-      @if (isApplicant()) {
-        <a class="tf-btn tf-btn--primary" [routerLink]="appPath.MY_APPLICATIONS"
-          >Track this application</a
-        >
-      } @else {
-        <a
-          class="tf-btn tf-btn--primary"
-          [routerLink]="appPath.APPLICANT_REGISTER"
-          >Create an account with this email to track it</a
-        >
-      }
+      <a class="tf-btn tf-btn--primary" [routerLink]="appPath.MY_APPLICATIONS"
+        >Track this application</a
+      >
       <a class="tf-btn tf-btn--ghost" routerLink="/careers"
         >See other open roles</a
       >
@@ -102,6 +94,7 @@
               type="email"
               formControlName="email"
               autocomplete="email"
+              title="Your account email; replies go here"
               placeholder="you@example.com"
               [class.is-invalid]="hasFieldError('email')"
               [attr.aria-invalid]="hasFieldError('email')"

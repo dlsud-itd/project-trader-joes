@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize, from, switchMap } from 'rxjs';
@@ -16,6 +16,9 @@ const NAME_MAX_LENGTH = 100;
   styleUrl: './applicant-register.scss',
 })
 export class ApplicantRegister {
+  /** Where to go after signing up, e.g. back to /careers/3/apply. */
+  readonly returnUrl = input<string>();
+
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
@@ -78,7 +81,9 @@ export class ApplicantRegister {
       })
       .pipe(
         switchMap(() => this.auth.login({ email, password })),
-        switchMap(() => from(this.router.navigateByUrl(AppPath.CAREERS))),
+        switchMap(() =>
+          from(this.router.navigateByUrl(this.returnUrl() || AppPath.CAREERS)),
+        ),
         finalize(() => this.submitting.set(false)),
       )
       .subscribe({

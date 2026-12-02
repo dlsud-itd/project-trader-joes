@@ -14,6 +14,7 @@ import {
   resumes,
   users,
 } from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 /**
  * Runs against the database in backend/.env (seeded sample accounts required).
@@ -95,13 +96,27 @@ describe('Applications (e2e)', () => {
     await db
       .delete(users)
       .where(inArray(users.email, [applicantEmail, mineEmail]));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 
-  it('lets anyone apply to an open posting without signing in', async () => {
+  it('needs a signed-in applicant to apply (401 visitor, 403 staff)', async () => {
+    const body = { job_posting_id: openPostingId, ...applicant };
+    await api().post('/api/applications').send(body).expect(401);
+    await api().post('/api/applications').set(manager).send(body).expect(403);
+  });
+
+  it("applies with the signed-in applicant's own email", async () => {
+    const juan = await applicantAuth(app, applicant.email);
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: openPostingId, ...applicant })
+      .set(juan)
+      // A different email in the form is ignored.
+      .send({
+        job_posting_id: openPostingId,
+        ...applicant,
+        email: 'someone.else@example.com',
+      })
       .expect(201);
 
     expect(body.message).toBe('Application submitted successfully.');
@@ -117,9 +132,10 @@ describe('Applications (e2e)', () => {
     expect(profile).toMatchObject(applicant);
   });
 
-  it('rejects a second application with the same email (409)', async () => {
+  it('rejects a second application from the same account (409)', async () => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, applicant.email))
       .send({
         job_posting_id: openPostingId,
         ...applicant,
@@ -132,6 +148,7 @@ describe('Applications (e2e)', () => {
   it('rejects applications to a closed posting (400)', async () => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, applicant.email))
       .send({ job_posting_id: closedPostingId, ...applicant })
       .expect(400);
     expect(body.error).toMatch(/no longer accepting/);
@@ -140,6 +157,7 @@ describe('Applications (e2e)', () => {
   it('returns 404 for a posting that does not exist', async () => {
     await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, applicant.email))
       .send({ job_posting_id: 999_999_999, ...applicant })
       .expect(404);
   });
@@ -147,6 +165,7 @@ describe('Applications (e2e)', () => {
   it('lists every invalid field', async () => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, applicant.email))
       .send({ job_posting_id: openPostingId, full_name: '', email: 'nope' })
       .expect(400);
     expect(body.error).toBe('Some fields are invalid.');
@@ -161,6 +180,7 @@ describe('Applications (e2e)', () => {
   it('does not let applicants choose their own pipeline stage', async () => {
     await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, 'e2e.stage@example.com'))
       .send({
         job_posting_id: openPostingId,
         ...applicant,

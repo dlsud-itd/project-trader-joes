@@ -130,10 +130,13 @@ describe('Apply page', () => {
     await settle();
   };
 
-  it('fills in the name and email of a signed-in applicant', async () => {
+  it('fills in the name, and locks the email to the account', async () => {
     await signInAs(UserRole.APPLICANT);
     expect(valueOf('full_name')).toBe('Paula Ng');
     expect(valueOf('email')).toBe('paula@example.com');
+    expect(
+      fixture.debugElement.query(By.css('#email')).nativeElement.disabled,
+    ).toBe(true);
   });
 
   it('keeps what the applicant already typed', async () => {
@@ -206,10 +209,11 @@ describe('Apply page', () => {
 
     expect(text()).toContain('Application sent');
     expect(text()).toContain('juan@example.com');
-    // Signed out: no account to track it with yet.
-    const register = doneLink('Create an account with this email to track it');
-    expect(register?.getAttribute('href')).toBe('/careers/register');
-    expect(doneLink('Track this application')).toBeUndefined();
+    // Applying needs an account, so it can always be tracked.
+    expect(doneLink('Track this application')).toBeDefined();
+    expect(
+      doneLink('Create an account with this email to track it'),
+    ).toBeUndefined();
   });
 
   it('lets a signed-in applicant track the application', async () => {

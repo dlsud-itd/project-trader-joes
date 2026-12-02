@@ -14,6 +14,8 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { UserRole } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { CareersService, PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus, splitRequirements } from '../../core/job-postings';
 
@@ -28,6 +30,12 @@ export class CareerDetail implements OnInit {
   private readonly careers = inject(CareersService);
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+
+  /** Applying needs an applicant account; visitors sign in first. */
+  protected readonly isApplicant = computed(() =>
+    this.auth.hasRole(UserRole.APPLICANT),
+  );
 
   /** From the route: /careers/:id */
   readonly id = input.required<string>();
