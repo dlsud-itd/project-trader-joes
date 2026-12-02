@@ -1,8 +1,11 @@
+/* Same height as the Dashboard and Applications headers, so switching
+   tabs doesn't make the title jump. */
 .head {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 16px;
+  min-height: 44px;
 
   h1 {
     font-size: var(--tf-title);

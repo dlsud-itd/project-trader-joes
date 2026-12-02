@@ -3,7 +3,12 @@
   gap: 16px;
 }
 
+/* Same height as the Dashboard and Job postings headers. */
 .head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+
   h1 {
     font-size: var(--tf-title);
   }
