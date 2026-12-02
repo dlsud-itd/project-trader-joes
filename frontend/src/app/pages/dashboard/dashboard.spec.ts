@@ -38,7 +38,8 @@ const stages = (
   Interview: number,
   Offer: number,
   Rejected: number,
-) => ({ Applied, Screening, Interview, Offer, Rejected });
+  Declined = 0,
+) => ({ Applied, Screening, Interview, Offer, Declined, Rejected });
 
 const posting = (
   id: number,
@@ -67,6 +68,7 @@ const SUMMARY: DashboardSummary = {
     { stage: KanbanStage.SCREENING, count: 3 },
     { stage: KanbanStage.INTERVIEW, count: 1 },
     { stage: KanbanStage.OFFER, count: 0 },
+    { stage: KanbanStage.DECLINED, count: 0 },
     { stage: KanbanStage.REJECTED, count: 2 },
   ],
   by_posting: [
@@ -91,7 +93,9 @@ describe('Dashboard', () => {
     card(id).querySelector('.metric__value')?.textContent?.trim();
   const stageCard = (stage: string) =>
     el().querySelector<HTMLButtonElement>(
-      stage === 'Rejected' ? '.rejected' : `.card.s-${stage}`,
+      stage === 'Rejected' || stage === 'Declined'
+        ? `.rejected.s-${stage}`
+        : `.card.s-${stage}`,
     ) as HTMLButtonElement;
   const postingTitles = () =>
     Array.from(el().querySelectorAll('.posting__title')).map((t) =>

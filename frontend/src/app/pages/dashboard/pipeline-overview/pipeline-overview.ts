@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import {
   ApplicantLink,
   applicantLink,
+  CLOSED_STAGES,
   KanbanStage,
 } from '../../../core/applications';
 import { percent, PostingMetrics } from '../../../core/dashboard';
@@ -25,7 +26,7 @@ export type StageCard = {
   /** "01" to "04", the stage's place in the pipeline. */
   step: string;
   count: number;
-  /** Share of active candidates (everyone but Rejected), 0–100. */
+  /** Share of active candidates (everyone but Declined and Rejected), 0–100. */
   share: number;
 };
 
@@ -52,7 +53,6 @@ export class PipelineOverview {
   protected readonly selectedStage = signal<KanbanStage | null>(null);
   protected readonly focusedId = signal<number | null>(null);
   protected readonly showAll = signal(false);
-  protected readonly Rejected = KanbanStage.REJECTED;
 
   protected readonly focused = computed(
     () => this.postings().find((p) => p.id === this.focusedId()) ?? null,
@@ -67,15 +67,21 @@ export class PipelineOverview {
     return all;
   });
 
-  protected readonly rejected = computed(() =>
-    this.count(KanbanStage.REJECTED),
-  );
   private readonly active = computed(() =>
     OPEN_STAGES.reduce((sum, stage) => sum + this.count(stage), 0),
   );
-  protected readonly total = computed(() => this.active() + this.rejected());
-  protected readonly rejectedShare = computed(() =>
-    percent(this.rejected(), this.total()),
+  protected readonly total = computed(
+    () =>
+      this.active() +
+      CLOSED_STAGES.reduce((sum, stage) => sum + this.count(stage), 0),
+  );
+  /** Declined and Rejected rows; their share is of everyone. */
+  protected readonly closedRows = computed(() =>
+    CLOSED_STAGES.map((stage) => ({
+      stage,
+      count: this.count(stage),
+      share: percent(this.count(stage), this.total()),
+    })),
   );
 
   protected readonly cards = computed<StageCard[]>(() =>
@@ -128,7 +134,7 @@ export class PipelineOverview {
 
   /** The stages with someone in them, for a posting's bar and counts. */
   protected postingStages(posting: PostingMetrics): KanbanStage[] {
-    return [...OPEN_STAGES, KanbanStage.REJECTED].filter(
+    return [...OPEN_STAGES, ...CLOSED_STAGES].filter(
       (s) => posting.stages[s] > 0,
     );
   }

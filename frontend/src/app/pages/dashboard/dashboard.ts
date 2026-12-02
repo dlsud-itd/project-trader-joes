@@ -17,6 +17,7 @@ import {
   ApplicantLink,
   applicantLink,
   ApplicantLinkFilters,
+  CLOSED_STAGES,
   KanbanStage,
 } from '../../core/applications';
 import { AuthService } from '../../core/auth/auth.service';
@@ -88,8 +89,11 @@ export class Dashboard implements OnInit {
   protected readonly cards = computed<MetricCard[]>(() => {
     const s = this.summary();
     if (!s) return [];
-    const active =
-      s.candidates.total - this.stageCount(s, KanbanStage.REJECTED);
+    const closed = CLOSED_STAGES.reduce(
+      (sum: number, stage: KanbanStage) => sum + this.stageCount(s, stage),
+      0,
+    );
+    const active = s.candidates.total - closed;
     return [
       {
         id: 'postings',

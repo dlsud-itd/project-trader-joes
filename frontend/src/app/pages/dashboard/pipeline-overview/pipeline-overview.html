@@ -36,21 +36,24 @@
     }
   </div>
 
-  <button
-    type="button"
-    class="rejected s-Rejected"
-    [class.is-selected]="selectedStage() === Rejected"
-    [attr.aria-pressed]="selectedStage() === Rejected"
-    (click)="pickStage(Rejected)"
-  >
-    <span class="rejected__name">
-      <span class="dot" aria-hidden="true"></span> Rejected
-      <strong>{{ rejected() | number }}</strong>
-    </span>
-    <span class="rejected__hint"
-      >{{ rejectedShare() }}% of all candidates · out of pipeline</span
+  <!-- Out of the pipeline: the applicant declined, or the team said no -->
+  @for (row of closedRows(); track row.stage) {
+    <button
+      type="button"
+      [class]="'rejected s-' + row.stage"
+      [class.is-selected]="selectedStage() === row.stage"
+      [attr.aria-pressed]="selectedStage() === row.stage"
+      (click)="pickStage(row.stage)"
     >
-  </button>
+      <span class="rejected__name">
+        <span class="dot" aria-hidden="true"></span> {{ row.stage }}
+        <strong>{{ row.count | number }}</strong>
+      </span>
+      <span class="rejected__hint"
+        >{{ row.share }}% of all candidates · out of pipeline</span
+      >
+    </button>
+  }
 
   @if (footerLink(); as l) {
     <footer class="foot">

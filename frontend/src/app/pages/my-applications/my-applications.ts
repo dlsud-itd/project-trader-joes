@@ -25,6 +25,7 @@ const STATUS_BADGES: Record<ApplicantStatus, StatusBadge> = {
   [ApplicantStatus.UNDER_REVIEW]: StatusBadge.IN_PROGRESS,
   [ApplicantStatus.INTERVIEW]: StatusBadge.IN_PROGRESS,
   [ApplicantStatus.OFFER]: StatusBadge.OFFER,
+  [ApplicantStatus.OFFER_DECLINED]: StatusBadge.CLOSED,
   [ApplicantStatus.CLOSED]: StatusBadge.CLOSED,
 };
 

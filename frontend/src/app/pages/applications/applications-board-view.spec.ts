@@ -108,7 +108,7 @@ describe('Applications board view', () => {
 
   it('opens the board from ?view=board', async () => {
     await open('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(5);
+    expect(el().querySelectorAll('.column').length).toBe(6);
     expect(el().querySelector('.list__head')).toBeNull();
     expect(viewButton('Board').getAttribute('aria-pressed')).toBe('true');
   });
@@ -126,7 +126,7 @@ describe('Applications board view', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(router.url).toBe('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(5);
+    expect(el().querySelectorAll('.column').length).toBe(6);
 
     viewButton('List').click();
     await harness.fixture.whenStable();
@@ -217,7 +217,7 @@ describe('Applications board view', () => {
 
   it('keeps the board read-only for recruiters', async () => {
     await open('/applications?view=board', false);
-    expect(el().querySelectorAll('.column').length).toBe(5);
+    expect(el().querySelectorAll('.column').length).toBe(6);
     expect(el().querySelector('.card__move')).toBeNull();
     expect(el().querySelector('.head')?.textContent).not.toContain('Drag');
   });
@@ -225,7 +225,7 @@ describe('Applications board view', () => {
   it('sends /pipeline to the board view', async () => {
     await open('/pipeline');
     expect(router.url).toBe('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(5);
+    expect(el().querySelectorAll('.column').length).toBe(6);
   });
 
   describe('filters from a link (dashboard)', () => {

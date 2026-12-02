@@ -6,6 +6,7 @@ import {
 import {
   ApplicantParam,
   ApplicationRow,
+  CLOSED_STAGES,
   KANBAN_STAGES,
   KanbanStage,
 } from '../../../core/applications';
@@ -208,7 +209,7 @@ export function matchesFilters(
   }
   if (
     query.review === ReviewFilter.UNRATED &&
-    (row.my_rating !== null || row.kanban_stage === KanbanStage.REJECTED)
+    (row.my_rating !== null || CLOSED_STAGES.includes(row.kanban_stage))
   ) {
     return false;
   }

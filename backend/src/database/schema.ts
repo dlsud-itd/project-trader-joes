@@ -111,6 +111,8 @@ export const kanbanStageEnum = pgEnum('kanban_stage', [
   'Screening',
   'Interview',
   'Offer',
+  // The applicant turned the offer down (added in migration 0010).
+  'Declined',
   'Rejected',
 ]);
 
@@ -228,6 +230,9 @@ export const resumesRelations = relations(resumes, ({ one }) => ({
 
 export type Application = typeof applications.$inferSelect;
 export type KanbanStage = (typeof kanbanStageEnum.enumValues)[number];
+
+/** Stages that are out of the pipeline: the applicant or the team said no. */
+export const CLOSED_STAGES: readonly KanbanStage[] = ['Declined', 'Rejected'];
 export type ApplicantProfile = typeof applicantProfiles.$inferSelect;
 export type Resume = typeof resumes.$inferSelect;
 

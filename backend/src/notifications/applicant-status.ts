@@ -10,10 +10,14 @@ export const APPLICANT_STATUS_LABELS: Record<KanbanStage, string> = {
   Screening: 'Under review',
   Interview: 'Interview',
   Offer: 'Offer',
+  Declined: 'Offer declined',
   Rejected: 'Closed',
 };
 
-/** Moving an application to one of these stages emails the applicant. */
+/**
+ * Moving an application to one of these stages emails the applicant.
+ * Declined isn't here: the applicant made that choice themselves.
+ */
 export const NOTIFIED_STAGES: readonly KanbanStage[] = [
   'Interview',
   'Offer',

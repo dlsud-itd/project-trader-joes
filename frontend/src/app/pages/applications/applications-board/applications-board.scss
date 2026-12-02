@@ -4,14 +4,14 @@
 }
 
 /*
- * Five columns side by side; scrolls sideways when the screen is narrow.
+ * Six columns side by side; scrolls sideways when the screen is narrow.
  * Fills the space under the sticky filters (--stuck-bottom, set by the
  * Applications page) down to the page's 64px bottom padding, and each
  * column scrolls its own cards so its title and count stay in view.
  */
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  grid-template-columns: repeat(6, minmax(220px, 1fr));
   grid-template-rows: minmax(0, 1fr);
   gap: 14px;
   height: calc(100vh - var(--stuck-bottom, 0px) - 80px);
@@ -54,6 +54,7 @@
     gap: 10px;
     flex: 1;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 0 10px 12px;

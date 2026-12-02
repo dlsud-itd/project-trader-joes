@@ -5,7 +5,7 @@ import {
   eq,
   inArray,
   isNull,
-  ne,
+  notInArray,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -14,6 +14,7 @@ import { DB, type Database } from '../database/database.module.js';
 import {
   applicationRatings,
   applications,
+  CLOSED_STAGES,
   jobPostings,
 } from '../database/schema.js';
 import { assignedPostingIds } from '../job-assignments/posting-access.js';
@@ -104,7 +105,11 @@ export class DashboardService {
       .where(
         and(
           where,
-          ne(applications.kanban_stage, 'Rejected'),
+          // Compared as text so this works even before migration 0010
+          // adds 'Declined' to the database's stage list.
+          notInArray(sql<string>`${applications.kanban_stage}::text`, [
+            ...CLOSED_STAGES,
+          ]),
           isNull(applicationRatings.id),
         ),
       );

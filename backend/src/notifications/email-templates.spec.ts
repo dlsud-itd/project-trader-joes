@@ -48,6 +48,8 @@ describe('applicant emails', () => {
     expect(isNotifiedStage('Rejected')).toBe(true);
     expect(isNotifiedStage('Applied')).toBe(false);
     expect(isNotifiedStage('Screening')).toBe(false);
+    // The applicant declined the offer themselves; no email needed.
+    expect(isNotifiedStage('Declined')).toBe(false);
   });
 
   it('escapes names and titles in the HTML only', () => {

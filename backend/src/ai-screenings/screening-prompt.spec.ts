@@ -58,12 +58,16 @@ describe('SCREENING_SYSTEM_PROMPT', () => {
 
 describe('SCREENING_SYSTEM_PROMPT rules from the AI audit (WBS 5.1.2.1)', () => {
   it('does not count repeated keywords or a bare skills list as met', () => {
-    expect(SCREENING_SYSTEM_PROMPT).toMatch(/Repeating a keyword is not evidence/);
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(
+      /Repeating a keyword is not evidence/,
+    );
     expect(SCREENING_SYSTEM_PROMPT).toMatch(/only listed/);
   });
 
   it('counts years only from dated jobs or projects', () => {
-    expect(SCREENING_SYSTEM_PROMPT).toMatch(/count only dated jobs or projects/);
+    expect(SCREENING_SYSTEM_PROMPT).toMatch(
+      /count only dated jobs or projects/,
+    );
   });
 
   it('does not let an unrelated profession meet a technical requirement', () => {

@@ -8,11 +8,19 @@ export enum KanbanStage {
   SCREENING = 'Screening',
   INTERVIEW = 'Interview',
   OFFER = 'Offer',
+  /** The applicant turned the offer down. */
+  DECLINED = 'Declined',
   REJECTED = 'Rejected',
 }
 
 /** Every stage, in board order (one board column each). */
 export const KANBAN_STAGES: readonly KanbanStage[] = Object.values(KanbanStage);
+
+/** Out of the pipeline: the applicant or the team said no. */
+export const CLOSED_STAGES: readonly KanbanStage[] = [
+  KanbanStage.DECLINED,
+  KanbanStage.REJECTED,
+];
 
 /** The saved stage from PATCH /api/applications/:id/stage. */
 export type StageUpdate = {
@@ -60,6 +68,7 @@ export enum ApplicantStatus {
   UNDER_REVIEW = 'Under review',
   INTERVIEW = 'Interview',
   OFFER = 'Offer',
+  OFFER_DECLINED = 'Offer declined',
   CLOSED = 'Closed',
 }
 

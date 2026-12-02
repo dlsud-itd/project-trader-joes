@@ -71,6 +71,13 @@
       "when": 1795684353290,
       "tag": "0009_screening_low_confidence",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796216687655,
+      "tag": "0010_offer_declined",
+      "breakpoints": true
     }
   ]
 }
