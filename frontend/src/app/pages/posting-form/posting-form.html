@@ -121,16 +121,23 @@
 
       <div class="tf-field">
         <label for="requirements">Requirements</label>
-        <app-requirements-input
+        <textarea
+          id="requirements"
           formControlName="requirements"
-          inputId="requirements"
-          [maxItems]="limit.REQUIREMENTS_MAX"
-          [maxLength]="limit.REQUIREMENT_LENGTH_MAX"
-          [isInvalid]="hasFieldError('requirements')"
-        />
-        @if (hasFieldError('requirements')) {
-          <span class="tf-error">Add at least one requirement.</span>
-        }
+          rows="6"
+          placeholder="One requirement per line, e.g.&#10;2+ years building web apps with Angular or React&#10;Experience with REST APIs and Git"
+          [class.is-invalid]="hasFieldError('requirements')"
+        ></textarea>
+        <div class="split">
+          @if (hasFieldError('requirements')) {
+            <span class="tf-error">{{
+              form.controls.requirements.errors?.['requirements']
+            }}</span>
+          }
+          <span class="tf-hint count"
+            >{{ requirementCount() }}/{{ limit.REQUIREMENTS_MAX }}</span
+          >
+        </div>
       </div>
 
       <fieldset class="status">

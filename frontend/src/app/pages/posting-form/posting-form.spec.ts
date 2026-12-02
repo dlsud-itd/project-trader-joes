@@ -101,6 +101,36 @@ describe('Posting form', () => {
     });
   });
 
+  it('takes requirements one per line and tidies pasted lists', async () => {
+    await render();
+    set('title', 'QA Tester');
+    set('department', 'IT');
+    set('location', 'Makati');
+    set('description', 'Plan and run manual and automated tests.');
+    set('requirements', '- Test planning\n\n  2. Cypress  \n• SQL');
+    fixture.detectChanges();
+    expect(
+      fixture.debugElement.queryAll(By.css('.preview__reqs li')).length,
+    ).toBe(3);
+    submit();
+
+    const req = http.expectOne(API);
+    expect(req.request.body.requirements).toBe('Test planning\nCypress\nSQL');
+    req.flush({ message: 'ok', job_posting: { ...existing, id: 9 } });
+    await fixture.whenStable();
+  });
+
+  it('limits requirements to 25 lines', async () => {
+    await render();
+    const lines = Array.from({ length: 26 }, (_, i) => `Skill ${i + 1}`);
+    set('requirements', lines.join('\n'));
+    submit();
+    expect(
+      fixture.debugElement.query(By.css('textarea#requirements + .split'))
+        .nativeElement.textContent,
+    ).toContain('Keep it to 25 requirements or fewer.');
+  });
+
   it('updates the live preview as you type', async () => {
     await render();
     set('title', 'Data Analyst');

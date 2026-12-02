@@ -8,7 +8,6 @@ import {
   input,
   OnInit,
   signal,
-  viewChild,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -30,17 +29,41 @@ import {
   PostingLimit,
   splitRequirements,
 } from '../../core/job-postings';
-import { RequirementsInput } from '../../shared/requirements-input';
+/** List markers pasted from documents: "- ", "* ", "• ", "1. ", "2) ". */
+const LIST_MARKER = /^\s*(?:[-*•]|\d+[.)])\s+/;
 
-type RequirementsError = { required: string } | null;
+/** One requirement per non-blank line, without pasted list markers. */
+function requirementLines(text: string | null | undefined): string[] {
+  return splitRequirements(text)
+    .map((line: string) => line.replace(LIST_MARKER, '').trim())
+    .filter(Boolean);
+}
 
-/** At least one non-blank line. */
-function requirementsRequired(
+type RequirementsError = { requirements: string } | null;
+
+/** 1 to 25 lines, each short enough for the AI prompt. */
+function requirementsValid(
   control: AbstractControl<string>,
 ): RequirementsError {
-  return splitRequirements(control.value).length
+  const lines = requirementLines(control.value);
+  if (!lines.length) {
+    return { requirements: 'Add at least one requirement.' };
+  }
+  if (lines.length > PostingLimit.REQUIREMENTS_MAX) {
+    return {
+      requirements: `Keep it to ${PostingLimit.REQUIREMENTS_MAX} requirements or fewer.`,
+    };
+  }
+  const tooLong = lines.findIndex(
+    (line: string) => line.length > PostingLimit.REQUIREMENT_LENGTH_MAX,
+  );
+  return tooLong === -1
     ? null
-    : { required: 'Add at least one requirement.' };
+    : {
+        requirements:
+          `Requirement ${tooLong + 1} is too long. Keep each one under ` +
+          `${PostingLimit.REQUIREMENT_LENGTH_MAX} characters.`,
+      };
 }
 
 /**
@@ -49,7 +72,7 @@ function requirementsRequired(
  */
 @Component({
   selector: 'app-posting-form',
-  imports: [ReactiveFormsModule, RouterLink, RequirementsInput],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './posting-form.html',
   styleUrl: './posting-form.scss',
 })
@@ -110,7 +133,7 @@ export class PostingForm implements OnInit {
         ],
       },
     ],
-    requirements: ['', { validators: [requirementsRequired] }],
+    requirements: ['', { validators: [requirementsValid] }],
     status: [JobPostingStatus.OPEN],
   });
 
@@ -122,9 +145,12 @@ export class PostingForm implements OnInit {
     const merged = { ...this.form.getRawValue(), ...this.value() };
     return {
       ...merged,
-      requirements: splitRequirements(merged.requirements),
+      requirements: requirementLines(merged.requirements),
     };
   });
+  protected readonly requirementCount = computed(
+    () => this.preview().requirements.length,
+  );
   protected readonly descriptionLength = computed(
     () => (this.value().description ?? '').trim().length,
   );
@@ -134,7 +160,6 @@ export class PostingForm implements OnInit {
   private readonly fieldElements = viewChildren(FormControlName, {
     read: ElementRef<HTMLElement>,
   });
-  private readonly requirementsInput = viewChild(RequirementsInput);
 
   private isSaved = false;
 
@@ -246,12 +271,7 @@ export class PostingForm implements OnInit {
     const index = this.fields().findIndex(
       (field: FormControlName) => field.invalid,
     );
-    if (index === -1) return;
-    if (this.fields()[index].name === 'requirements') {
-      this.requirementsInput()?.focus();
-    } else {
-      this.fieldElements()[index].nativeElement.focus();
-    }
+    if (index !== -1) this.fieldElements()[index].nativeElement.focus();
   }
 
   /** When editing, send only the fields that changed. */
@@ -262,7 +282,7 @@ export class PostingForm implements OnInit {
       department: raw.department.trim(),
       location: raw.location.trim(),
       description: raw.description.trim(),
-      requirements: raw.requirements,
+      requirements: requirementLines(raw.requirements).join('\n'),
       status: raw.status,
     };
     const before = this.original();
