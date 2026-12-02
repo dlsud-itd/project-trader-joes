@@ -31,10 +31,10 @@
   }
 
   <div class="req__entry">
-    <input
+    <textarea
       #box
       [id]="inputId()"
-      type="text"
+      rows="2"
       autocomplete="off"
       [attr.aria-describedby]="describedBy()"
       [attr.aria-invalid]="isInvalid()"
@@ -43,7 +43,7 @@
           ? 'Requirement limit reached'
           : items().length
             ? 'Add another requirement'
-            : 'e.g. 2+ years with Angular or React'
+            : 'e.g. 2+ years building web apps with Angular or React, including REST APIs'
       "
       [disabled]="isDisabled() || isFull()"
       [value]="draft()"
@@ -51,7 +51,7 @@
       (keydown)="onKeydown($event)"
       (paste)="onPaste($event)"
       (blur)="touch()"
-    />
+    ></textarea>
     <button
       class="tf-btn tf-btn--ghost tf-btn--sm"
       type="button"
@@ -67,7 +67,10 @@
   @if (notice(); as message) {
     <span class="req__notice" role="status">{{ message }}</span>
   } @else {
-    <span>Press Enter to add. Paste a list to add several at once.</span>
+    <span
+      >Long requirements wrap onto more lines. Press Enter to add; paste a list
+      to add several at once.</span
+    >
   }
   <span class="req__count" [class.is-full]="isFull()"
     >{{ items().length }}/{{ maxItems() }}</span

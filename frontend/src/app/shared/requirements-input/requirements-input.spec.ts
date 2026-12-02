@@ -21,8 +21,8 @@ describe('RequirementsInput', () => {
   let host: Host;
 
   const box = () =>
-    fixture.debugElement.query(By.css('input'))
-      .nativeElement as HTMLInputElement;
+    fixture.debugElement.query(By.css('textarea'))
+      .nativeElement as HTMLTextAreaElement;
   const items = () =>
     fixture.debugElement
       .queryAll(By.css('.req__text'))

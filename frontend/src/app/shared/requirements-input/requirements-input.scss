@@ -82,22 +82,32 @@
 
   &__entry {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     padding: 4px 6px 4px 0;
 
-    // Beats the global `.tf-field input` styles when used inside a .tf-field.
-    :host & input,
-    :host & input:hover,
-    :host & input:focus {
+    .tf-btn {
+      margin-top: 6px;
+    }
+
+    // Beats the global `.tf-field textarea` styles inside a .tf-field.
+    // Grows with the text, from two lines up to about seven.
+    :host & textarea,
+    :host & textarea:hover,
+    :host & textarea:focus {
       flex: 1;
       min-width: 0;
-      height: 40px;
-      padding: 0 12px;
+      height: auto;
+      min-height: 0;
+      max-height: 180px;
+      padding: 10px 12px;
       border: 0;
       background: transparent;
       outline: none;
       box-shadow: none;
+      line-height: 1.5;
+      resize: none;
+      field-sizing: content;
     }
   }
 

@@ -5,9 +5,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { DB, type Database } from '../database/database.module.js';
 import {
+  applications,
   type JobPosting,
   type JobPostingStatus,
   jobPostings,
@@ -25,6 +26,14 @@ export interface PostingAuthor {
 
 /** What staff see: the full row plus who created it. */
 export type StaffJobPosting = JobPosting & { author: PostingAuthor | null };
+
+/**
+ * The staff list also says how many people applied, so the page can tell
+ * managers up front that a posting with applicants can only be closed.
+ */
+export type StaffJobPostingListItem = StaffJobPosting & {
+  applicant_count: number;
+};
 
 /** What visitors see on the careers page: no internal fields. */
 export type PublicJobPosting = Omit<JobPosting, 'created_by' | 'updated_at'>;
@@ -65,7 +74,7 @@ export class JobPostingsService {
   async findAll(
     query: ListJobPostingsQuery,
     staff: boolean,
-  ): Promise<StaffJobPosting[] | PublicJobPosting[]> {
+  ): Promise<StaffJobPostingListItem[] | PublicJobPosting[]> {
     const filters: SQL[] = [];
     const status: JobPostingStatus | undefined = staff ? query.status : 'open';
     if (status) filters.push(eq(jobPostings.status, status));
@@ -88,6 +97,10 @@ export class JobPostingsService {
           first_name: users.first_name,
           last_name: users.last_name,
         },
+        applicant_count: sql<number>`(
+          select count(*)::int from ${applications}
+          where ${applications.job_posting_id} = ${jobPostings.id}
+        )`,
       })
       .from(jobPostings)
       .leftJoin(users, eq(users.id, jobPostings.created_by))
@@ -95,7 +108,11 @@ export class JobPostingsService {
       .orderBy(desc(jobPostings.created_at), desc(jobPostings.id));
 
     return staff
-      ? rows.map(({ posting, author }) => ({ ...posting, author }))
+      ? rows.map(({ posting, author, applicant_count }) => ({
+          ...posting,
+          author,
+          applicant_count,
+        }))
       : rows.map(({ posting }) => JobPostingsService.toPublic(posting));
   }
 

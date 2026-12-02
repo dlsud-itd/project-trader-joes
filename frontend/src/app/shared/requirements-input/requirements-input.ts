@@ -15,7 +15,8 @@ const LIST_MARKER = /^\s*(?:[-*•]|\d+[.)])\s+/;
 
 /**
  * Edits a list of requirements, one per item. The form value is a
- * newline-separated string, which is what the API stores.
+ * newline-separated string, which is what the API stores. The entry box
+ * is a text area so long requirements wrap instead of scrolling sideways.
  *
  * Enter adds an item, pasting several lines adds each one, and
  * Backspace in the empty box pulls the last item back for editing.
@@ -48,7 +49,7 @@ export class RequirementsInput implements ControlValueAccessor {
   );
 
   private readonly box =
-    viewChild.required<ElementRef<HTMLInputElement>>('box');
+    viewChild.required<ElementRef<HTMLTextAreaElement>>('box');
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
 

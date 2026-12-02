@@ -125,21 +125,22 @@
         [class.is-closed]="posting.status === status.CLOSED"
         [class.is-highlighted]="isHighlighted(posting)"
       >
-        <div class="item__main">
-          <div class="item__title">
-            <h2>
-              @if (canManage()) {
-                <a [routerLink]="['/postings', posting.id, 'edit']">{{
-                  posting.title
-                }}</a>
-              } @else {
-                {{ posting.title }}
-              }
-            </h2>
-            <span class="tf-status" [class]="'tf-status--' + posting.status">{{
-              statusLabels[posting.status]
-            }}</span>
-          </div>
+        <div class="item__title">
+          <h2>
+            @if (canManage()) {
+              <a [routerLink]="['/postings', posting.id, 'edit']">{{
+                posting.title
+              }}</a>
+            } @else {
+              {{ posting.title }}
+            }
+          </h2>
+          <span class="tf-status" [class]="'tf-status--' + posting.status">{{
+            statusLabels[posting.status]
+          }}</span>
+        </div>
+
+        <div class="item__info">
           <p class="item__meta">
             {{ posting.department }} <span aria-hidden="true">·</span>
             {{ posting.location }}
@@ -154,28 +155,28 @@
               {{ posting.updated_at | date: 'mediumDate' }}
             }
           </p>
-          <button
-            class="tf-btn tf-btn--ghost tf-btn--sm details-btn"
-            type="button"
-            [attr.aria-label]="'View details for ' + posting.title"
-            (click)="openDetails(card)"
-          >
-            View details
-          </button>
-          <app-posting-assignments
-            [postingTitle]="posting.title"
-            [assignments]="assignmentsFor(posting)"
-            [recruiters]="recruiters()"
-            [canManage]="canManage()"
-            [isBusy]="pendingIds().has(posting.id)"
-            [currentUserId]="currentUserId()"
-            (assign)="assign(posting, $event)"
-            (unassign)="unassign(posting, $event)"
-          />
+          @if (posting.applicant_count !== undefined) {
+            <p class="item__count">
+              <strong>{{ posting.applicant_count }}</strong>
+              {{ posting.applicant_count === 1 ? 'applicant' : 'applicants' }}
+            </p>
+          }
         </div>
 
-        @if (canManage()) {
-          <div class="item__actions">
+        <app-posting-assignments
+          [postingTitle]="posting.title"
+          [assignments]="assignmentsFor(posting)"
+          [recruiters]="recruiters()"
+          [canManage]="canManage()"
+          [isBusy]="pendingIds().has(posting.id)"
+          [currentUserId]="currentUserId()"
+          (save)="saveAssignments(posting, $event)"
+          (unassign)="unassign(posting, $event)"
+        />
+
+        <!-- At the bottom so footers line up across a row of cards -->
+        <div class="item__actions">
+          @if (canManage()) {
             <div class="intake">
               <button
                 class="tf-switch"
@@ -194,22 +195,56 @@
                   : 'Intake closed'
               }}</span>
             </div>
-            <a
-              class="tf-btn tf-btn--ghost tf-btn--sm"
-              [routerLink]="['/postings', posting.id, 'edit']"
-              >Edit</a
-            >
+          }
+          <div class="item__buttons">
             <button
-              class="tf-btn tf-btn--ghost tf-btn--sm item__delete"
+              class="tf-icon-btn details-btn"
               type="button"
-              [attr.aria-label]="'Delete ' + posting.title"
-              [disabled]="pendingIds().has(posting.id)"
-              (click)="askDelete(posting)"
+              title="View details"
+              [attr.aria-label]="'View details for ' + posting.title"
+              (click)="openDetails(card)"
             >
-              Delete
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"
+                />
+                <circle cx="8" cy="8" r="2" />
+              </svg>
             </button>
+            @if (canManage()) {
+              <a
+                class="tf-icon-btn"
+                [routerLink]="['/postings', posting.id, 'edit']"
+                [attr.aria-label]="'Edit ' + posting.title"
+                title="Edit"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M10.5 3.5l2 2L6 12H4v-2zM9.5 4.5l2 2" />
+                </svg>
+              </a>
+              <button
+                class="tf-icon-btn tf-icon-btn--danger item__delete"
+                type="button"
+                [attr.aria-label]="'Delete ' + posting.title"
+                [attr.title]="
+                  hasApplicants(posting)
+                    ? 'Has applicants, so it can only be closed'
+                    : 'Delete'
+                "
+                [disabled]="
+                  pendingIds().has(posting.id) || hasApplicants(posting)
+                "
+                (click)="askDelete(posting)"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4"
+                  />
+                </svg>
+              </button>
+            }
           </div>
-        }
+        </div>
       </li>
     } @empty {
       <li class="no-match">

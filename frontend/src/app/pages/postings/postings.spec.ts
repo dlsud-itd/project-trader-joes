@@ -246,6 +246,24 @@ describe('Postings page', () => {
     expect(text()).toContain('Close it instead.');
   });
 
+  it('shows the applicant count and only allows closing when there are applicants', async () => {
+    await render([
+      posting({ applicant_count: 3 }),
+      posting({ id: 2, title: 'HR Associate', applicant_count: 0 }),
+    ]);
+    const counts = fixture.debugElement
+      .queryAll(By.css('.item__count'))
+      .map((el) => el.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    expect(counts).toEqual(['3 applicants', '0 applicants']);
+
+    const [busy, empty] = fixture.debugElement
+      .queryAll(By.css('.item__delete'))
+      .map((el) => el.nativeElement as HTMLButtonElement);
+    expect(busy.disabled).toBe(true);
+    expect(busy.title).toBe('Has applicants, so it can only be closed');
+    expect(empty.disabled).toBe(false);
+  });
+
   it('can cancel a delete', async () => {
     await render([posting({})]);
     fixture.debugElement.query(By.css('.item__delete')).nativeElement.click();

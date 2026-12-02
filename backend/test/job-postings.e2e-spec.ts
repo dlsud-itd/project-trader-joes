@@ -199,6 +199,11 @@ describe('Job postings (e2e)', () => {
 
     expect(res.body.error).toMatch(/Close it instead/);
     await api().get(`/api/job-postings/${id}`).set(manager).expect(200);
+
+    // Staff see the count, so the page can say why Delete is off.
+    const list = await api().get('/api/job-postings').set(manager).expect(200);
+    const row = list.body.find((p: { id: number }) => p.id === id);
+    expect(row.applicant_count).toBe(1);
   });
 
   it('only lets managers delete (403 recruiter, 401 visitor)', async () => {

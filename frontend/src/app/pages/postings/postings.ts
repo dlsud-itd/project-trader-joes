@@ -14,7 +14,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin, Observable, of } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { User, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -34,7 +34,7 @@ import {
 } from '../../core/job-postings';
 import { UsersService } from '../../core/users';
 import { Pager, pageOf } from '../../shared/pager';
-import { PostingAssignments } from './posting-assignments';
+import { AssignmentChanges, PostingAssignments } from './posting-assignments';
 
 /** Status tabs above the list. Values match JobPostingStatus. */
 enum PostingFilter {
@@ -59,7 +59,7 @@ const NO_ASSIGNMENTS: JobAssignmentWithUser[] = [];
 
 /** Shown when the API gives no reason of its own. */
 enum AssignmentError {
-  ASSIGN = 'Could not assign the recruiter.',
+  ASSIGN = 'Could not update the recruiters.',
   REMOVE = 'Could not remove the recruiter.',
   LOAD_ASSIGNMENTS = 'Could not load recruiter assignments.',
   LOAD_RECRUITERS = 'Could not load the recruiters.',
@@ -228,28 +228,54 @@ export class Postings implements OnInit {
     return this.assignmentsByPosting().get(posting.id) ?? NO_ASSIGNMENTS;
   }
 
-  protected assign(posting: JobPosting, userId: number): void {
-    const recruiter = this.recruiters().find((r: User) => r.id === userId);
-    if (!recruiter) return;
+  /** Saves the ticks from the Assign dialog: adds and removals together. */
+  protected saveAssignments(
+    posting: JobPosting,
+    { add, remove }: AssignmentChanges,
+  ): void {
+    const byId = new Map(this.recruiters().map((r: User) => [r.id, r]));
+    const added = add.filter((id: number) => byId.has(id));
+    const all = <T>(calls: Observable<T>[]): Observable<T[]> =>
+      calls.length ? forkJoin(calls) : of([]);
+
     this.startAction(posting);
-    this.assignmentsApi
-      .assign(posting.id, userId)
+    forkJoin({
+      created: all(
+        added.map((id: number) => this.assignmentsApi.assign(posting.id, id)),
+      ),
+      removed: all(
+        remove.map((a: JobAssignmentWithUser) =>
+          this.assignmentsApi.remove(a.id),
+        ),
+      ),
+    })
       .pipe(
         finalize(() => this.endAction(posting)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (created: JobAssignment) => {
+        next: ({ created }: { created: JobAssignment[] }) => {
+          const gone = new Set(remove.map((a: JobAssignmentWithUser) => a.id));
           this.assignments.update((list: JobAssignmentWithUser[]) => [
-            ...list,
-            { ...created, user: recruiter },
+            ...list.filter((a: JobAssignmentWithUser) => !gone.has(a.id)),
+            ...created.map((a: JobAssignment): JobAssignmentWithUser => ({
+              ...a,
+              user: byId.get(a.user_id) as User,
+            })),
           ]);
           this.flash.set(
-            `${fullName(recruiter)} was assigned to “${posting.title}”.`,
+            assignmentMessage(
+              posting.title,
+              added.map((id: number) => fullName(byId.get(id) as User)),
+              remove.map((a: JobAssignmentWithUser) => fullName(a.user)),
+            ),
           );
         },
-        error: (err: unknown) =>
-          this.actionError.set(apiErrorMessage(err, AssignmentError.ASSIGN)),
+        error: (err: unknown) => {
+          this.actionError.set(apiErrorMessage(err, AssignmentError.ASSIGN));
+          // Some calls may have gone through; show what was actually saved.
+          this.reloadAssignments();
+        },
       });
   }
 
@@ -281,16 +307,7 @@ export class Postings implements OnInit {
 
   /** Assignments for every staff member; recruiters to pick for managers. */
   private loadAssignments(): void {
-    this.assignmentsApi
-      .list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (list: JobAssignmentWithUser[]) => this.assignments.set(list),
-        error: (err: unknown) =>
-          this.actionError.set(
-            apiErrorMessage(err, AssignmentError.LOAD_ASSIGNMENTS),
-          ),
-      });
+    this.reloadAssignments();
     if (!this.canManage()) return;
     this.usersApi
       .list()
@@ -303,6 +320,19 @@ export class Postings implements OnInit {
         error: (err: unknown) =>
           this.actionError.set(
             apiErrorMessage(err, AssignmentError.LOAD_RECRUITERS),
+          ),
+      });
+  }
+
+  private reloadAssignments(): void {
+    this.assignmentsApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: JobAssignmentWithUser[]) => this.assignments.set(list),
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, AssignmentError.LOAD_ASSIGNMENTS),
           ),
       });
   }
@@ -354,8 +384,14 @@ export class Postings implements OnInit {
     this.confirming.set(null);
   }
 
+  /** Applications keep their posting, so those can only be closed. */
+  protected hasApplicants(posting: JobPosting): boolean {
+    return (posting.applicant_count ?? 0) > 0;
+  }
+
   /** Deleting can't be undone, so it always asks first. */
   protected askDelete(posting: JobPosting): void {
+    if (this.hasApplicants(posting)) return;
     this.deleting.set(posting);
     this.deleteDialog()?.nativeElement.showModal();
   }
@@ -438,6 +474,29 @@ export class Postings implements OnInit {
       ? `“${title}” is open and back on the careers page.`
       : `“${title}” is closed and no longer accepts applications.`;
   }
+}
+
+/** "Ana Lim", "Ana Lim and Rey Cruz", "Ana Lim, Rey Cruz and Jo Tan". */
+function listNames(names: string[]): string {
+  return names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** The flash after saving the Assign dialog. */
+function assignmentMessage(
+  title: string,
+  added: string[],
+  removed: string[],
+): string {
+  const verb = (names: string[]) => (names.length === 1 ? 'was' : 'were');
+  if (added.length && removed.length) {
+    return `Recruiters for “${title}” were updated.`;
+  }
+  if (added.length) {
+    return `${listNames(added)} ${verb(added)} assigned to “${title}”.`;
+  }
+  return `${listNames(removed)} ${verb(removed)} removed from “${title}”.`;
 }
 
 /** True when both ISO times fall on the same calendar day here. */

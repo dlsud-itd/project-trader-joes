@@ -44,6 +44,8 @@ export type JobPosting = {
   created_at: string;
   updated_at: string;
   author?: PostingAuthor | null;
+  /** Staff list only. Postings with applicants can be closed, not deleted. */
+  applicant_count?: number;
 };
 
 export type JobPostingInput = {
