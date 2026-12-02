@@ -3,9 +3,12 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -40,6 +43,9 @@ const LOAD_FAILED_MESSAGE = 'Could not load accounts.';
 const ACCOUNTS_PAGE_SIZE = 20;
 const CREATE_FAILED_MESSAGE = 'Could not create the account.';
 
+/** How long the "account created" toast stays. */
+const TOAST_MS = 5000;
+
 /**
  * Manager-only page for staff accounts: lists every account
  * (GET /api/users) and creates new ones (POST /api/auth/register).
@@ -65,7 +71,12 @@ export class Team implements OnInit {
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly isSaving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
-  protected readonly created = signal<User[]>([]);
+  /** The toast after creating an account. */
+  protected readonly flash = signal<string | null>(null);
+  /** The account just created, highlighted in the list. */
+  protected readonly newId = signal<number | null>(null);
+  private readonly newDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('newDialog');
 
   protected readonly users = signal<User[]>([]);
   protected readonly pageSize = ACCOUNTS_PAGE_SIZE;
@@ -114,8 +125,27 @@ export class Team implements OnInit {
     ],
   });
 
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.flash()) return;
+      const timer = setTimeout(() => this.flash.set(null), TOAST_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
   ngOnInit(): void {
     this.load();
+  }
+
+  /** The form lives in a dialog so the page leads with the account list. */
+  openNew(): void {
+    this.form.reset({ role: UserRole.RECRUITER });
+    this.errorMessage.set(null);
+    this.newDialog()?.nativeElement.showModal();
+  }
+
+  closeNew(): void {
+    this.newDialog()?.nativeElement.close();
   }
 
   load(): void {
@@ -156,13 +186,19 @@ export class Team implements OnInit {
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
         next: ({ user }: RegisterResponse) => {
-          this.created.update((list: User[]) => [user, ...list]);
           this.users.update((list: User[]) =>
             [...list, user].sort((a: User, b: User) =>
               a.last_name.localeCompare(b.last_name),
             ),
           );
-          this.form.reset({ role: this.form.controls.role.value });
+          // Show the page the new account landed on, highlighted.
+          const index = this.users().findIndex((u: User) => u.id === user.id);
+          this.page.set(Math.floor(index / ACCOUNTS_PAGE_SIZE) + 1);
+          this.newId.set(user.id);
+          this.closeNew();
+          this.flash.set(
+            `Account created for ${user.first_name} ${user.last_name}.`,
+          );
         },
         error: (err: unknown) =>
           this.errorMessage.set(apiErrorMessage(err, CREATE_FAILED_MESSAGE)),

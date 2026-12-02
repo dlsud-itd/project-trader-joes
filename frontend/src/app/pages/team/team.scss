@@ -3,13 +3,6 @@
   margin-bottom: 16px;
 }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
 .card {
   display: grid;
   gap: 16px;
@@ -20,10 +13,6 @@
 
   h2 {
     font-size: 17px;
-  }
-
-  > .tf-btn {
-    justify-self: start;
   }
 }
 
@@ -38,50 +27,24 @@
   color: var(--tf-muted);
 }
 
-.people {
+/* The New account form inside its dialog. */
+.new {
   display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 16px;
 
-  li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--tf-line);
-
-    &:last-child {
-      border-bottom: 0;
-    }
+  h2 {
+    font-size: 18px;
   }
 
-  &__name {
-    font-weight: 600;
-  }
-
-  &__email {
-    grid-row: 2;
-    font-size: 13.5px;
-    color: var(--tf-muted);
-    overflow-wrap: anywhere;
-  }
-
-  &__role {
-    grid-row: 1 / span 2;
-    align-self: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--tf-accent-soft);
-    color: var(--tf-accent-strong);
-    font-size: 12.5px;
-    font-weight: 600;
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
   }
 }
 
 .accounts {
-  margin-top: 20px;
-
   .table-wrap {
     overflow-x: auto;
   }
@@ -110,6 +73,11 @@
     border-bottom: 0;
   }
 
+  /* The account just created. */
+  tr.is-new td {
+    background: var(--tf-accent-soft);
+  }
+
   &__name {
     font-weight: 600;
   }
@@ -130,7 +98,6 @@
 }
 
 @media (max-width: 860px) {
-  .layout,
   .row {
     grid-template-columns: minmax(0, 1fr);
   }

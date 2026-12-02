@@ -1,10 +1,82 @@
 <header class="head tf-page-head">
   <h1>Team accounts</h1>
+  <button class="tf-btn tf-btn--primary" type="button" (click)="openNew()">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M8 3v10M3 8h10"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      />
+    </svg>
+    New account
+  </button>
 </header>
 
-<div class="layout">
-  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <h2>New account</h2>
+<section class="card accounts">
+  <h2>All accounts</h2>
+
+  @if (isLoading()) {
+    <p class="empty">Loading accounts…</p>
+  } @else if (loadError(); as message) {
+    <div class="tf-alert tf-alert--error" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Role</th>
+            <th scope="col">Date created</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of pageUsers(); track user.id) {
+            <tr [class.is-new]="user.id === newId()">
+              <td class="accounts__name">
+                {{ user.first_name }} {{ user.last_name }}
+              </td>
+              <td class="accounts__email">{{ user.email }}</td>
+              <td>
+                <span class="role-pill">{{ roleLabels[user.role] }}</span>
+              </td>
+              <td>{{ user.created_at | date: 'mediumDate' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty">No accounts yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pager
+      [(page)]="page"
+      [total]="users().length"
+      [pageSize]="pageSize"
+      label="accounts"
+    />
+  }
+</section>
+
+<dialog
+  #newDialog
+  class="tf-dialog"
+  aria-labelledby="new-title"
+  (cancel)="closeNew()"
+>
+  <form class="new" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 id="new-title">New account</h2>
 
     @if (errorMessage(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
@@ -76,92 +148,38 @@
       </select>
     </div>
 
-    <button
-      class="tf-btn tf-btn--primary"
-      type="submit"
-      [disabled]="isSaving()"
-    >
-      @if (isSaving()) {
-        <span class="tf-spinner" aria-hidden="true"></span>
-        Creating…
-      } @else {
-        Create account
-      }
-    </button>
-  </form>
-
-  <section class="card">
-    <h2>Created this session</h2>
-    @if (created().length === 0) {
-      <p class="empty">New accounts appear here after you create them.</p>
-    } @else {
-      <ul class="people">
-        @for (person of created(); track person.id) {
-          <li>
-            <span class="people__name">
-              {{ person.first_name }} {{ person.last_name }}
-            </span>
-            <span class="people__email">{{ person.email }}</span>
-            <span class="people__role">{{ roleLabels[person.role] }}</span>
-          </li>
-        }
-      </ul>
-    }
-  </section>
-</div>
-
-<section class="card accounts">
-  <h2>All accounts</h2>
-
-  @if (isLoading()) {
-    <p class="empty">Loading accounts…</p>
-  } @else if (loadError(); as message) {
-    <div class="tf-alert tf-alert--error" role="alert">
-      <span>{{ message }}</span>
+    <div class="new__actions">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="closeNew()">
+        Cancel
+      </button>
       <button
-        class="tf-btn tf-btn--ghost tf-btn--sm"
-        type="button"
-        (click)="load()"
+        class="tf-btn tf-btn--primary"
+        type="submit"
+        [disabled]="isSaving()"
       >
-        Try again
+        @if (isSaving()) {
+          <span class="tf-spinner" aria-hidden="true"></span>
+          Creating…
+        } @else {
+          Create account
+        }
       </button>
     </div>
-  } @else {
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Role</th>
-            <th scope="col">Date created</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (user of pageUsers(); track user.id) {
-            <tr>
-              <td class="accounts__name">
-                {{ user.first_name }} {{ user.last_name }}
-              </td>
-              <td class="accounts__email">{{ user.email }}</td>
-              <td>
-                <span class="role-pill">{{ roleLabels[user.role] }}</span>
-              </td>
-              <td>{{ user.created_at | date: 'mediumDate' }}</td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="4" class="empty">No accounts yet.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  </form>
+</dialog>
+
+<div class="tf-toasts">
+  @if (flash(); as message) {
+    <div class="tf-alert tf-alert--success tf-toast" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="flash.set(null)"
+      >
+        ×
+      </button>
     </div>
-    <app-pager
-      [(page)]="page"
-      [total]="users().length"
-      [pageSize]="pageSize"
-      label="accounts"
-    />
   }
-</section>
+</div>
