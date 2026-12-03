@@ -49,7 +49,10 @@ describe('Applicant profile page', () => {
    * no list order in history, the page also loads the list for Previous /
    * Next, answered here.
    */
-  function render(id: string, { canMove = false } = {}) {
+  function render(
+    id: string,
+    { canMove = false, role = UserRole.MANAGER } = {},
+  ) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -59,7 +62,7 @@ describe('Applicant profile page', () => {
           provide: AuthService,
           useValue: {
             user: signal(null),
-            hasRole: (role: UserRole) => canMove && role === UserRole.MANAGER,
+            hasRole: (asked: UserRole) => canMove && asked === role,
           },
         },
       ],
@@ -345,6 +348,24 @@ describe('Applicant profile page', () => {
       expect(el().querySelector('.tf-toasts')?.textContent).toContain(
         'assigned to',
       );
+    });
+
+    it('leaves Offer to the manager when a recruiter is signed in', () => {
+      render(WITH_RESUME, { canMove: true, role: UserRole.RECRUITER });
+      http
+        .expectOne(`${API}/applications/${WITH_RESUME}`)
+        .flush(
+          structuredClone({ ...byId(WITH_RESUME), kanban_stage: 'Interview' }),
+        );
+      fixture.detectChanges();
+
+      expect(tile(KanbanStage.OFFER).disabled).toBe(true);
+      expect(tile(KanbanStage.OFFER).title).toContain(
+        'Only a recruitment manager',
+      );
+      expect(tile(KanbanStage.REJECTED).disabled).toBe(false);
+      // No "Move to Offer" button for them.
+      expect(el().querySelector('.head__actions .tf-btn--primary')).toBeNull();
     });
 
     it('is read-only for anyone who cannot move applicants', () => {

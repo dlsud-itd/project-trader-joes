@@ -131,9 +131,15 @@ export class ApplicantProfile {
   /** True while a screening is in flight. */
   protected readonly isScoring = signal(false);
 
+  /** Making an offer is the recruitment manager's call. */
+  protected readonly canOffer = computed(() =>
+    this.auth.hasRole(UserRole.MANAGER),
+  );
+  /** Hidden for recruiters when the next step would be Offer. */
   protected readonly nextAction = computed(() => {
     const stage = this.application()?.kanban_stage;
-    return stage ? (NEXT_STEP[stage] ?? null) : null;
+    const step = stage ? (NEXT_STEP[stage] ?? null) : null;
+    return step?.stage === KanbanStage.OFFER && !this.canOffer() ? null : step;
   });
   /** Where the sticky header ends; the resume viewer sits just below it. */
   protected readonly stuckBottom = signal(0);

@@ -222,6 +222,13 @@ export class ApplicationsService {
         'You can only move applicants on job postings you are assigned to.',
       );
     }
+    // Recruiters do the day-to-day moves; making an offer is the manager's
+    // call.
+    if (user.role === 'recruiter' && kanban_stage === 'Offer') {
+      throw new ForbiddenException(
+        'Only a recruitment manager can make an offer.',
+      );
+    }
 
     const [updated] = await this.db
       .update(applications)

@@ -164,6 +164,10 @@ export class Applications implements OnInit {
       this.auth.hasRole(UserRole.MANAGER) ||
       this.auth.hasRole(UserRole.RECRUITER),
   );
+  /** Making an offer is the recruitment manager's call. */
+  protected readonly canOffer = computed(() =>
+    this.auth.hasRole(UserRole.MANAGER),
+  );
   /** Recruiters can narrow the list to their assigned postings. */
   protected readonly isRecruiter = computed(() =>
     this.auth.hasRole(UserRole.RECRUITER),

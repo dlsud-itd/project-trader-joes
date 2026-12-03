@@ -105,6 +105,7 @@
     <app-stage-track
       [stage]="a.kanban_stage"
       [canMove]="canMove()"
+      [canOffer]="canOffer()"
       [busy]="isMoving()"
       (pick)="askMove($event)"
     />

@@ -75,7 +75,7 @@ export class ApplicationsController {
    * PATCH /api/applications/:id/stage — API spec IV.B
    * Managers move any applicant; recruiters move applicants on the postings
    * they are assigned to (403 elsewhere), so status updates don't all wait
-   * on one manager.
+   * on one manager. Only managers move an applicant to Offer.
    */
   @ApiBearerAuth()
   @Roles('manager', 'recruiter')

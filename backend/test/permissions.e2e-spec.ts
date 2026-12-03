@@ -355,6 +355,21 @@ describe('Role permissions (e2e)', () => {
         .expect(403);
       expect(res.body.error).toMatch(/assigned to/);
     });
+
+    it('leave the offer to a recruitment manager', async () => {
+      const res = await api()
+        .patch(`/api/applications/${assignedAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Offer' })
+        .expect(403);
+      expect(res.body.error).toMatch(/Only a recruitment manager/);
+      // Declining or rejecting stays open to them.
+      await api()
+        .patch(`/api/applications/${assignedAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Rejected' })
+        .expect(200);
+    });
   });
 
   describe('applicants', () => {

@@ -219,6 +219,12 @@ describe('Applications board view', () => {
     await open('/applications?view=board', false);
     expect(el().querySelectorAll('.column').length).toBe(6);
     expect(el().querySelector('.card__move')).not.toBeNull();
+    // ...but making an offer is the manager's call.
+    const offer = Array.from(
+      el().querySelectorAll<HTMLOptionElement>('.card__move option'),
+    ).filter((o) => o.value === 'Offer' && !o.selected);
+    expect(offer.length).toBeGreaterThan(0);
+    expect(offer.every((o) => o.disabled)).toBe(true);
   });
 
   it('sends /pipeline to the board view', async () => {

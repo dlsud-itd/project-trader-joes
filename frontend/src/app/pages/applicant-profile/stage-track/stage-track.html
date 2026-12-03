@@ -7,7 +7,15 @@
         [class.is-done]="isDone(s)"
         [class.is-current]="s === stage()"
         [attr.aria-current]="s === stage() ? 'step' : null"
-        [disabled]="!canMove() || busy() || s === stage()"
+        [disabled]="
+          !canMove() ||
+          busy() ||
+          s === stage() ||
+          (s === offerStage && !canOffer())
+        "
+        [attr.title]="
+          s === offerStage && canMove() && !canOffer() ? noOfferMessage : null
+        "
         (click)="pick.emit(s)"
       >
         <span class="tile__bar" aria-hidden="true"></span>

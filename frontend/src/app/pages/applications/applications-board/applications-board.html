@@ -14,6 +14,14 @@
         cdkDropListSortingDisabled
         [cdkDropListData]="column.stage"
         [cdkDropListDisabled]="!canMove()"
+        [cdkDropListEnterPredicate]="
+          column.stage === offerStage ? canEnterOffer : canEnterAny
+        "
+        [attr.title]="
+          column.stage === offerStage && canMove() && !canOffer()
+            ? noOfferMessage
+            : null
+        "
         (cdkDropListDropped)="drop($event)"
       >
         @for (row of column.rows; track row.id) {
@@ -73,6 +81,11 @@
                   <option
                     [value]="stage"
                     [selected]="stage === row.kanban_stage"
+                    [disabled]="
+                      stage === offerStage &&
+                      !canOffer() &&
+                      stage !== row.kanban_stage
+                    "
                   >
                     {{ stage }}
                   </option>

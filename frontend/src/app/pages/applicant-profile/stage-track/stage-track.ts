@@ -28,6 +28,12 @@ export class StageTrack {
   readonly canMove = input(false);
   /** True while a move is saving. */
   readonly busy = input(false);
+  /** Only managers move applicants to Offer. */
+  readonly canOffer = input(true);
+
+  protected readonly offerStage = KanbanStage.OFFER;
+  protected readonly noOfferMessage =
+    'Only a recruitment manager can make an offer.';
 
   readonly pick = output<KanbanStage>();
 

@@ -73,6 +73,15 @@ export class ApplicationsBoard {
   readonly rows = input.required<ApplicationRow[]>();
   /** False for recruiters, who can only view the board. */
   readonly canMove = input(false);
+  /** Only managers move applicants to Offer; recruiters see it greyed out. */
+  readonly canOffer = input(true);
+
+  protected readonly offerStage = KanbanStage.OFFER;
+  protected readonly noOfferMessage =
+    'Only a recruitment manager can make an offer.';
+  /** Lets the Offer column refuse drops from recruiters. */
+  protected readonly canEnterOffer = () => this.canOffer();
+  protected readonly canEnterAny = () => true;
   /** Applicants whose stage change is still saving. */
   readonly moving = input<ReadonlySet<number>>(new Set());
 
