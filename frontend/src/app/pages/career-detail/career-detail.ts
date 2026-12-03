@@ -18,8 +18,11 @@ import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import {
+  ACTIVE_COLUMNS,
+  APPLICANT_STEPS,
   ApplicationsService,
   MyApplication,
+  statusStep,
   statusTone,
 } from '../../core/applications';
 import { UserRole } from '../../core/auth/auth.models';
@@ -48,11 +51,31 @@ export class CareerDetail implements OnInit {
 
   /** From the route: /careers/:id */
   readonly id = input.required<string>();
+  /** ?from=applications when opened from My applications. */
+  readonly from = input<string>();
+
+  /** Back to where they came from: My applications or the open roles. */
+  protected readonly back = computed(() =>
+    this.from() === 'applications'
+      ? { label: 'My applications', path: AppPath.MY_APPLICATIONS }
+      : { label: 'Open roles', path: AppPath.CAREERS },
+  );
+  /** Kept on the Apply link, so Back to the role still knows the way. */
+  protected readonly fromParams = computed(() => ({
+    from: this.from() || null,
+  }));
+  protected readonly isCopied = signal(false);
+  protected readonly steps = APPLICANT_STEPS;
+  protected readonly statusStep = statusStep;
 
   /** The applicant's application to this role, if they already applied. */
   protected readonly myApplication = signal<MyApplication | null>(null);
-  protected readonly myApplicationsPath = AppPath.MY_APPLICATIONS;
   protected readonly statusTone = statusTone;
+  /** "Check your email for the schedule", for offers and interviews. */
+  protected readonly nextNote = computed(() => {
+    const status = this.myApplication()?.status;
+    return ACTIVE_COLUMNS.find((c) => c.status === status)?.note ?? null;
+  });
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -90,6 +113,18 @@ export class CareerDetail implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  /** Copies the role's public link, e.g. to share it. */
+  protected copyLink(): void {
+    const url = `${location.origin}${AppPath.CAREERS}/${this.id()}`;
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => {
+        this.isCopied.set(true);
+        setTimeout(() => this.isCopied.set(false), 2000);
+      })
+      .catch(() => undefined);
   }
 
   load(): void {

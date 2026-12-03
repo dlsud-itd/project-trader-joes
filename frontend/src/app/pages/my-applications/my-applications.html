@@ -72,7 +72,11 @@
         <ul class="column__cards">
           @for (app of column.rows; track app.id) {
             <li>
-              <a class="card" [routerLink]="[careersPath, app.job_posting_id]">
+              <a
+                class="card"
+                [routerLink]="[careersPath, app.job_posting_id]"
+                [queryParams]="{ from: 'applications' }"
+              >
                 <span class="card__top">
                   <span class="avatar" aria-hidden="true">{{
                     initials(app.posting_title)

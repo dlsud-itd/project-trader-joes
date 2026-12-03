@@ -133,7 +133,7 @@ describe('My Applications page', () => {
     const card = column('Under review').querySelector(
       'a.card',
     ) as HTMLAnchorElement;
-    expect(card.getAttribute('href')).toBe('/careers/7');
+    expect(card.getAttribute('href')).toBe('/careers/7?from=applications');
     expect(card.textContent).toContain('Software Developer');
     expect(card.textContent).toContain('Applied Oct 21, 2026 · IT');
     // The status is written out, not shown by colour alone.

@@ -108,34 +108,30 @@
   overflow-x: auto;
 }
 
-/* Each status has its own tint. */
+/* Neutral columns like the staff board; the dot carries the status colour. */
 .column {
-  --tint: #ececf1;
   --c: var(--tf-muted);
 
   display: flex;
   flex-direction: column;
   min-height: 0;
+  border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius);
-  background: var(--tint);
+  background: var(--tf-bg);
 
   &.is-offer {
-    --tint: #e4f2ea;
     --c: var(--tf-success);
   }
 
   &.is-interview {
-    --tint: #f7ebe3;
     --c: var(--tf-amber);
   }
 
   &.is-review {
-    --tint: #ebe8fb;
     --c: var(--tf-accent);
   }
 
   &.is-submitted {
-    --tint: #e4ecf8;
     --c: #2563eb;
   }
 
@@ -188,11 +184,11 @@
   display: grid;
   gap: 6px;
   padding: 14px;
+  border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius-sm);
   background: var(--tf-surface);
   color: var(--tf-ink);
   text-decoration: none;
-  box-shadow: 0 1px 2px rgb(26 21 48 / 6%);
   transition: box-shadow 0.15s;
 
   &:hover {
@@ -224,7 +220,7 @@
     margin-top: 4px;
     padding: 8px 10px;
     border-radius: var(--tf-radius-sm);
-    background: var(--tint);
+    background: var(--tf-bg);
     color: var(--tf-ink-soft);
     font-size: 12.5px;
     font-weight: 600;
@@ -237,8 +233,8 @@
   width: 32px;
   height: 32px;
   border-radius: var(--tf-radius-sm);
-  background: var(--tint);
-  color: var(--c);
+  background: var(--tf-accent-soft);
+  color: var(--tf-accent-strong);
   font-size: 12px;
   font-weight: 700;
 }

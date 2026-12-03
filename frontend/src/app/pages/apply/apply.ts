@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -62,6 +62,11 @@ export class Apply implements OnInit {
   private readonly auth = inject(AuthService);
   /** From the route: /careers/:id/apply */
   readonly id = input.required<string>();
+  /** ?from=applications, passed on so Back to the role keeps the way back. */
+  readonly from = input<string>();
+  protected readonly fromParams = computed(() => ({
+    from: this.from() || null,
+  }));
 
   protected readonly limit = ApplicationLimit;
   protected readonly applyStep = ApplyStep;
@@ -80,6 +85,8 @@ export class Apply implements OnInit {
       this.step() === ApplyStep.SENDING || this.step() === ApplyStep.UPLOADING,
   );
   protected readonly sentTo = signal('');
+  /** Name and email came from the signed-in account. */
+  protected readonly isFilled = signal(false);
 
   /** Kept after the application is saved, so a failed upload can be retried. */
   private saved: SavedApplication | null = null;
@@ -120,6 +127,24 @@ export class Apply implements OnInit {
       { validators: [Validators.maxLength(ApplicationLimit.COVER_NOTE_MAX)] },
     ],
   });
+  /** Live form state, for the checklist beside Submit. */
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+  /** What's still needed before sending, shown beside Submit. */
+  protected readonly checklist = computed(() => {
+    this.formValue();
+    const { full_name, email } = this.form.controls;
+    return [
+      { label: 'Name', done: full_name.valid },
+      { label: 'Email', done: email.valid || email.disabled },
+      {
+        label: this.resume() ? 'Resume' : 'Add your resume',
+        done: !!this.resume(),
+      },
+    ];
+  });
+
   constructor() {
     // After a refresh the session loads a moment later, so wait for it.
     effect(() => {
@@ -220,6 +245,7 @@ export class Apply implements OnInit {
     }
     email.setValue(user.email);
     email.disable();
+    this.isFilled.set(true);
   }
   /** Leaves out optional fields the applicant skipped. */
   private applicationBody(postingId: number): ApplicationInput {
