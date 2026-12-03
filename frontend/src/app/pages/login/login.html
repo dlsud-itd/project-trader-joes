@@ -29,6 +29,18 @@
       </div>
     }
 
+    @if (isWrongPortal()) {
+      <div class="tf-alert tf-alert--info" role="alert">
+        <span>
+          This is the staff sign-in.
+          <a
+            [routerLink]="otherLogin"
+            [queryParams]="{ email: form.controls.email.value }"
+            >Applicants sign in here →</a
+          >
+        </span>
+      </div>
+    }
     @if (errorMessage(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
     }

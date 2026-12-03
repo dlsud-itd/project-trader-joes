@@ -5,6 +5,18 @@
   [returnUrl]="returnUrl()"
 >
   <form class="fields" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (isWrongPortal()) {
+      <div class="tf-alert tf-alert--info" role="alert">
+        <span>
+          This sign-in is for applicants.
+          <a
+            [routerLink]="otherLogin"
+            [queryParams]="{ email: form.controls.email.value }"
+            >Staff sign in here →</a
+          >
+        </span>
+      </div>
+    }
     @if (error(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
     }

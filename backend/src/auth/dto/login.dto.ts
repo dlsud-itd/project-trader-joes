@@ -1,4 +1,15 @@
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+/** Which sign-in page is asking: each only lets its own kind of account in. */
+export const LOGIN_PORTALS = ['staff', 'applicant'] as const;
+export type LoginPortal = (typeof LOGIN_PORTALS)[number];
 
 /**
  * Generous caps that only stop oversized input before it reaches the
@@ -16,4 +27,9 @@ export class LoginDto {
   @MinLength(1, { message: 'Enter your password.' })
   @MaxLength(PASSWORD_MAX_LENGTH, { message: 'Invalid email or password' })
   password: string;
+
+  /** Leave out to accept any account (API clients, tests). */
+  @IsOptional()
+  @IsIn(LOGIN_PORTALS, { message: 'portal must be staff or applicant.' })
+  portal?: LoginPortal;
 }

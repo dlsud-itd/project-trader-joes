@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcryptjs';
 import { ACCOUNT_OFF_MESSAGE } from '../common/guards/jwt-auth.guard.js';
@@ -14,6 +18,12 @@ export type LoginResult = {
   user: Pick<PublicUser, 'id' | 'email' | 'first_name' | 'last_name' | 'role'>;
 };
 
+/** Shown when an account signs in on the other kind of sign-in page. */
+export const WRONG_PORTAL_MESSAGES = {
+  staff: 'This is the staff sign-in. Applicants sign in on the careers site.',
+  applicant: 'This sign-in is for applicants. Staff use the staff sign-in.',
+} as const;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -24,7 +34,7 @@ export class AuthService {
 
   /** `ip` is the caller's address, used to slow down password guessing. */
   async login(
-    { email, password }: LoginDto,
+    { email, password, portal }: LoginDto,
     ip?: string,
   ): Promise<LoginResult> {
     const key = loginKey(ip, email);
@@ -41,6 +51,14 @@ export class AuthService {
     this.throttle.recordSuccess(key);
     // Only said after the right password, so it can't be used to probe.
     if (!user.is_active) throw new UnauthorizedException(ACCOUNT_OFF_MESSAGE);
+    // The wrong sign-in page: no session, and a pointer to the right one.
+    const isApplicant = user.role === 'applicant';
+    if (portal === 'staff' && isApplicant) {
+      throw new ForbiddenException(WRONG_PORTAL_MESSAGES.staff);
+    }
+    if (portal === 'applicant' && !isApplicant) {
+      throw new ForbiddenException(WRONG_PORTAL_MESSAGES.applicant);
+    }
 
     const payload: JwtPayload = {
       sub: user.id,

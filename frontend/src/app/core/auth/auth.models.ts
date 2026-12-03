@@ -37,9 +37,13 @@ export type User = {
   is_active?: boolean;
 };
 
+/** Which sign-in page is asking; each only lets its own kind of account in. */
+export type LoginPortal = 'staff' | 'applicant';
+
 export type LoginRequest = {
   email: string;
   password: string;
+  portal?: LoginPortal;
 };
 
 export type LoginResponse = {

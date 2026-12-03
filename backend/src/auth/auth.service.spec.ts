@@ -80,6 +80,32 @@ describe('AuthService', () => {
     }
   });
 
+  it('only lets each sign-in page in its own kind of account', async () => {
+    const asManager = {
+      email: 'manager@talentflow.dev',
+      password: 'Manager123!',
+    };
+    await expect(
+      service.login({ ...asManager, portal: 'applicant' }),
+    ).rejects.toThrow('This sign-in is for applicants.');
+    await expect(
+      service.login({ ...asManager, portal: 'staff' }),
+    ).resolves.toHaveProperty('token');
+
+    storedUser.role = 'applicant';
+    try {
+      await expect(
+        service.login({ ...asManager, portal: 'staff' }),
+      ).rejects.toThrow('This is the staff sign-in.');
+      // A wrong password still gets the usual message, so nothing leaks.
+      await expect(
+        service.login({ ...asManager, password: 'wrong1', portal: 'staff' }),
+      ).rejects.toThrow('Invalid email or password');
+    } finally {
+      storedUser.role = 'manager';
+    }
+  });
+
   it('rejects an unknown email with the same message', async () => {
     await expect(
       service.login({
