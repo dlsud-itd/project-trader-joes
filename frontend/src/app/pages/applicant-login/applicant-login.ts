@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { finalize, from, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
@@ -9,7 +9,7 @@ import { ApplicantAuth } from '../applicant-auth';
 
 @Component({
   selector: 'app-applicant-login',
-  imports: [ApplicantAuth, ReactiveFormsModule, RouterLink],
+  imports: [ApplicantAuth, ReactiveFormsModule],
   templateUrl: './applicant-login.html',
   styleUrl: './applicant-login.scss',
 })

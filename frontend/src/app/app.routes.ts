@@ -22,6 +22,27 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
   },
   {
+    // Applicant sign in and sign up: full screen, like staff /login, so they
+    // sit outside the careers header and footer. Listed before 'careers' so
+    // these paths aren't read as a career-detail id.
+    path: 'careers/login',
+    canActivate: [guestGuard],
+    title: 'Sign in · TalentFlow',
+    loadComponent: () =>
+      import('./pages/applicant-login/applicant-login').then(
+        (m) => m.ApplicantLogin,
+      ),
+  },
+  {
+    path: 'careers/register',
+    canActivate: [guestGuard],
+    title: 'Create account · TalentFlow',
+    loadComponent: () =>
+      import('./pages/applicant-register/applicant-register').then(
+        (m) => m.ApplicantRegister,
+      ),
+  },
+  {
     // Public pages for applicants. No sign-in needed.
     path: 'careers',
     loadComponent: () =>
@@ -32,26 +53,6 @@ export const routes: Routes = [
         title: 'Careers · TalentFlow',
         loadComponent: () =>
           import('./pages/careers/careers').then((m) => m.Careers),
-      },
-      {
-        // Applicant account routes. Listed before ':id' so 'login'/'register'
-        // are matched as literal paths, not as a career-detail id.
-        path: 'login',
-        canActivate: [guestGuard],
-        title: 'Sign in · TalentFlow',
-        loadComponent: () =>
-          import('./pages/applicant-login/applicant-login').then(
-            (m) => m.ApplicantLogin,
-          ),
-      },
-      {
-        path: 'register',
-        canActivate: [guestGuard],
-        title: 'Create account · TalentFlow',
-        loadComponent: () =>
-          import('./pages/applicant-register/applicant-register').then(
-            (m) => m.ApplicantRegister,
-          ),
       },
       {
         // The applicant's own applications. Also listed before ':id'.

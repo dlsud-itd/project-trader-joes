@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { finalize, from, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
@@ -12,7 +12,7 @@ const NAME_MAX_LENGTH = 100;
 
 @Component({
   selector: 'app-applicant-register',
-  imports: [ApplicantAuth, ReactiveFormsModule, RouterLink],
+  imports: [ApplicantAuth, ReactiveFormsModule],
   templateUrl: './applicant-register.html',
   styleUrl: './applicant-register.scss',
 })

@@ -1,4 +1,9 @@
-<app-applicant-auth heading="Sign in">
+<app-applicant-auth
+  heading="Welcome back"
+  subtitle="Sign in to see where your applications stand."
+  mode="login"
+  [returnUrl]="returnUrl()"
+>
   <form class="fields" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (error(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
@@ -54,17 +59,8 @@
         <span class="tf-spinner" aria-hidden="true"></span>
         Signing in…
       } @else {
-        Sign in
+        Sign in <span aria-hidden="true">→</span>
       }
     </button>
-
-    <p class="note">
-      New here?
-      <a
-        routerLink="/careers/register"
-        [queryParams]="{ returnUrl: returnUrl() || null }"
-        >Create an account</a
-      >
-    </p>
   </form>
 </app-applicant-auth>

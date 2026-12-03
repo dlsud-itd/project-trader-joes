@@ -1,4 +1,9 @@
-<app-applicant-auth heading="Create your account">
+<app-applicant-auth
+  heading="Create your account"
+  subtitle="Apply to roles and follow every application."
+  mode="register"
+  [returnUrl]="returnUrl()"
+>
   <form class="fields" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (error(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
@@ -86,17 +91,8 @@
         <span class="tf-spinner" aria-hidden="true"></span>
         Creating account…
       } @else {
-        Create account
+        Create account <span aria-hidden="true">→</span>
       }
     </button>
-
-    <p class="note">
-      Already have an account?
-      <a
-        routerLink="/careers/login"
-        [queryParams]="{ returnUrl: returnUrl() || null }"
-        >Sign in</a
-      >
-    </p>
   </form>
 </app-applicant-auth>
