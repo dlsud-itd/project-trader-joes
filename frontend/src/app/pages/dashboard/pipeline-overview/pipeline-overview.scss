@@ -260,6 +260,18 @@
   }
 }
 
+.empty-postings {
+  padding-top: 10px;
+  border-top: 1px dashed var(--tf-line);
+  color: var(--tf-muted);
+  font-size: 12.5px;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--tf-accent);
+  }
+}
+
 .more {
   justify-self: start;
   padding: 0;

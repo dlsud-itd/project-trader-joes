@@ -8,6 +8,7 @@ import {
   KanbanStage,
 } from '../../../core/applications';
 import { percent, PostingMetrics } from '../../../core/dashboard';
+import { AppPath } from '../../../core/app-paths';
 
 /** How many postings show before "Show more". */
 export const POSTINGS_SHOWN = 5;
@@ -93,10 +94,14 @@ export class PipelineOverview {
     })),
   );
 
-  /** With a stage picked: only postings with someone in it, most first. */
-  private readonly matching = computed(() => {
+  /**
+   * Postings with applicants; the empty ones are summed up in one line so
+   * the list stays short. With a stage picked: only postings with someone
+   * in that stage, most first.
+   */
+  protected readonly matching = computed(() => {
     const stage = this.selectedStage();
-    if (!stage) return this.postings();
+    if (!stage) return this.postings().filter((p) => p.candidates > 0);
     return this.postings()
       .filter((p) => p.stages[stage] > 0)
       .sort((a, b) => b.stages[stage] - a.stages[stage]);
@@ -107,6 +112,12 @@ export class PipelineOverview {
   protected readonly hidden = computed(
     () => this.matching().length - this.shown().length,
   );
+  /** Postings nobody has applied to yet (listed on Job postings instead). */
+  protected readonly withoutApplicants = computed(
+    () => this.postings().filter((p) => p.candidates === 0).length,
+  );
+  protected readonly postingsPath = AppPath.POSTINGS;
+  protected readonly postingsShown = POSTINGS_SHOWN;
 
   /** What the footer's "Open in Applications" link opens. */
   protected readonly footerLink = computed<ApplicantLink | null>(() => {

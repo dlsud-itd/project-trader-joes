@@ -111,12 +111,30 @@
       }
     </button>
   } @empty {
-    <p class="sub">No postings have candidates in this stage.</p>
+    <p class="sub">
+      {{
+        selectedStage()
+          ? 'No postings have candidates in this stage.'
+          : 'No applicants yet.'
+      }}
+    </p>
   }
 
   @if (hidden() > 0) {
     <button type="button" class="more" (click)="showAll.set(true)">
       Show {{ hidden() }} more
     </button>
+  } @else if (showAll() && matching().length > postingsShown) {
+    <button type="button" class="more" (click)="showAll.set(false)">
+      Show fewer
+    </button>
+  }
+
+  @if (!selectedStage() && withoutApplicants() > 0) {
+    <a class="empty-postings" [routerLink]="postingsPath">
+      +{{ withoutApplicants() }}
+      {{ withoutApplicants() === 1 ? 'posting' : 'postings' }} with no
+      applicants yet
+    </a>
   }
 </section>

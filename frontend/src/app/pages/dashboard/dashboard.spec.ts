@@ -241,7 +241,33 @@ describe('Dashboard', () => {
     more?.click();
     fixture.detectChanges();
     expect(el().querySelectorAll('.posting')).toHaveLength(POSTINGS_SHOWN + 2);
-    expect(el().querySelector('.more')).toBeNull();
+
+    const fewer = el().querySelector<HTMLButtonElement>('.more');
+    expect(fewer?.textContent).toContain('Show fewer');
+    fewer?.click();
+    fixture.detectChanges();
+    expect(el().querySelectorAll('.posting')).toHaveLength(POSTINGS_SHOWN);
+  });
+
+  it('sums up postings with no applicants in one line', () => {
+    render();
+    answer({
+      ...SUMMARY,
+      by_posting: [
+        ...SUMMARY.by_posting,
+        posting(4, 'Empty One', stages(0, 0, 0, 0, 0)),
+        posting(5, 'Empty Two', stages(0, 0, 0, 0, 0)),
+      ],
+    });
+    const titles = Array.from(el().querySelectorAll('.posting__title')).map(
+      (t) => t.textContent?.trim(),
+    );
+    expect(titles).not.toContain('Empty One');
+    const line = el().querySelector<HTMLAnchorElement>('.empty-postings');
+    expect(line?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '+2 postings with no applicants yet',
+    );
+    expect(href(line)).toBe('/postings');
   });
 
   describe('recruiters', () => {
