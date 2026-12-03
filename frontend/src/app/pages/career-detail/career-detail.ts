@@ -4,16 +4,24 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   input,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { AppPath } from '../../core/app-paths';
+import {
+  ApplicationsService,
+  MyApplication,
+  statusTone,
+} from '../../core/applications';
 import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { CareersService, PublicJobPosting } from '../../core/careers';
@@ -31,6 +39,7 @@ export class CareerDetail implements OnInit {
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly applicationsApi = inject(ApplicationsService);
 
   /** Applying needs an applicant account; visitors sign in first. */
   protected readonly isApplicant = computed(() =>
@@ -40,6 +49,11 @@ export class CareerDetail implements OnInit {
   /** From the route: /careers/:id */
   readonly id = input.required<string>();
 
+  /** The applicant's application to this role, if they already applied. */
+  protected readonly myApplication = signal<MyApplication | null>(null);
+  protected readonly myApplicationsPath = AppPath.MY_APPLICATIONS;
+  protected readonly statusTone = statusTone;
+
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly isUnavailable = signal(false);
@@ -48,6 +62,31 @@ export class CareerDetail implements OnInit {
   protected readonly requirements = computed(() =>
     splitRequirements(this.posting()?.requirements),
   );
+
+  constructor() {
+    // Once the session is known: did this applicant already apply here?
+    effect(() => {
+      const id = Number(this.id());
+      if (!this.auth.hasRole(UserRole.APPLICANT)) {
+        this.myApplication.set(null);
+        return;
+      }
+      untracked(() =>
+        this.applicationsApi
+          .getMine()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (list: MyApplication[]) =>
+              this.myApplication.set(
+                list.find((a: MyApplication) => a.job_posting_id === id) ??
+                  null,
+              ),
+            // Without it the page just offers Apply as usual.
+            error: () => this.myApplication.set(null),
+          }),
+      );
+    });
+  }
 
   ngOnInit(): void {
     this.load();

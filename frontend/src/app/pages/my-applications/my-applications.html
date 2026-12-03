@@ -1,11 +1,18 @@
+<a class="back" [routerLink]="careersPath"
+  ><span aria-hidden="true">←</span> Open roles</a
+>
+
 <header class="head">
   <h1>My applications</h1>
+  @if (!isLoading() && applications().length) {
+    <p>{{ applications().length }} sent · {{ inProgress() }} in progress</p>
+  }
 </header>
 
 @if (isLoading()) {
   <div class="list" aria-busy="true" aria-label="Loading your applications">
     @for (n of [1, 2]; track n) {
-      <div class="card skeleton"></div>
+      <div class="skeleton"></div>
     }
   </div>
 } @else if (loadError(); as message) {
@@ -22,21 +29,50 @@
 } @else {
   <ul class="list">
     @for (application of applications(); track application.id) {
-      <li class="card">
-        <div class="card__main">
-          <h2>
-            <a [routerLink]="[careersPath, application.job_posting_id]">{{
-              application.posting_title
-            }}</a>
-          </h2>
-          <p class="card__meta">
-            Applied {{ timeAgo(application.submitted_at) }}
-          </p>
-        </div>
-        <span class="status" [ngClass]="statusBadges[application.status]">
-          <span class="visually-hidden">Status:</span>
-          {{ application.status }}
-        </span>
+      @let step = statusStep(application.status);
+      <li>
+        <!-- The whole card opens the role -->
+        <a
+          class="card"
+          [routerLink]="[careersPath, application.job_posting_id]"
+        >
+          <div class="card__top">
+            <div class="card__main">
+              <h2>{{ application.posting_title }}</h2>
+              <p class="card__meta">
+                Applied {{ timeAgo(application.submitted_at) }}
+              </p>
+            </div>
+            <span
+              [class]="
+                'tf-app-status tf-app-status--' + statusTone(application.status)
+              "
+            >
+              <span class="visually-hidden">Status:</span>
+              {{ application.status }}
+            </span>
+          </div>
+
+          @if (step !== -1) {
+            <ol class="steps" aria-label="Progress">
+              @for (name of steps; track name; let i = $index) {
+                <li
+                  [class.is-done]="i <= step"
+                  [class.is-current]="i === step"
+                  [attr.aria-current]="i === step ? 'step' : null"
+                >
+                  {{ name }}
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="card__closed">No longer in progress.</p>
+          }
+
+          <span class="card__go"
+            >View role <span aria-hidden="true">→</span></span
+          >
+        </a>
       </li>
     } @empty {
       <li class="empty">

@@ -1,38 +1,32 @@
-import { NgClass } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import {
-  ApplicantStatus,
+  APPLICANT_STEPS,
   ApplicationsService,
   MyApplication,
+  statusStep,
+  statusTone,
 } from '../../core/applications';
 import { timeAgo } from '../../core/reviews';
 
-/** Badge modifier classes, one look per kind of status. */
-enum StatusBadge {
-  SUBMITTED = 'status--submitted',
-  IN_PROGRESS = 'status--in-progress',
-  OFFER = 'status--offer',
-  CLOSED = 'status--closed',
-}
-
-const STATUS_BADGES: Record<ApplicantStatus, StatusBadge> = {
-  [ApplicantStatus.SUBMITTED]: StatusBadge.SUBMITTED,
-  [ApplicantStatus.UNDER_REVIEW]: StatusBadge.IN_PROGRESS,
-  [ApplicantStatus.INTERVIEW]: StatusBadge.IN_PROGRESS,
-  [ApplicantStatus.OFFER]: StatusBadge.OFFER,
-  [ApplicantStatus.OFFER_DECLINED]: StatusBadge.CLOSED,
-  [ApplicantStatus.CLOSED]: StatusBadge.CLOSED,
-};
-
-/** The signed-in applicant's own applications and where each one stands. */
+/**
+ * The signed-in applicant's own applications and where each one stands.
+ * Each card opens the role; a back link returns to the open roles.
+ */
 @Component({
   selector: 'app-my-applications',
-  imports: [NgClass, RouterLink],
+  imports: [RouterLink],
   templateUrl: './my-applications.html',
   styleUrl: './my-applications.scss',
 })
@@ -41,12 +35,21 @@ export class MyApplications implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly careersPath = AppPath.CAREERS;
-  protected readonly statusBadges = STATUS_BADGES;
+  protected readonly steps = APPLICANT_STEPS;
+  protected readonly statusStep = statusStep;
+  protected readonly statusTone = statusTone;
   protected readonly timeAgo = timeAgo;
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly applications = signal<MyApplication[]>([]);
+  /** Still moving: not closed or declined. */
+  protected readonly inProgress = computed(
+    () =>
+      this.applications().filter(
+        (a: MyApplication) => statusStep(a.status) !== -1,
+      ).length,
+  );
 
   ngOnInit(): void {
     this.load();

@@ -72,7 +72,7 @@ describe('My Applications page', () => {
 
   afterEach(() => http.verify());
 
-  it('lists each application with a link, date, and status', async () => {
+  it('lists each application as a card that opens the role', async () => {
     await reply([
       application({}),
       application({
@@ -83,24 +83,34 @@ describe('My Applications page', () => {
       }),
     ]);
 
-    const titles = fixture.debugElement
-      .queryAll(By.css('.card h2 a'))
+    const cards = fixture.debugElement
+      .queryAll(By.css('a.card'))
       .map((el) => el.nativeElement as HTMLAnchorElement);
-    expect(titles.map((a) => a.textContent?.trim())).toEqual([
-      'Software Developer',
-      'HR Associate',
-    ]);
-    expect(titles[0].getAttribute('href')).toBe('/careers/7');
+    expect(
+      cards.map((a) => a.querySelector('h2')?.textContent?.trim()),
+    ).toEqual(['Software Developer', 'HR Associate']);
+    expect(cards[0].getAttribute('href')).toBe('/careers/7');
     expect(text()).toContain('Applied Oct 21, 2026');
 
     const badges = fixture.debugElement
-      .queryAll(By.css('.status'))
+      .queryAll(By.css('.tf-app-status'))
       .map((el) => el.nativeElement as HTMLElement);
     // The status is written out, not shown by color alone.
     expect(badges[0].textContent).toContain('Under review');
-    expect(badges[0].classList).toContain('status--in-progress');
+    expect(badges[0].classList).toContain('tf-app-status--progress');
     expect(badges[1].textContent).toContain('Offer');
-    expect(badges[1].classList).toContain('status--offer');
+    expect(badges[1].classList).toContain('tf-app-status--offer');
+
+    // Progress: Under review is the current step.
+    const current = cards[0].querySelector('.steps [aria-current=step]');
+    expect(current?.textContent?.trim()).toBe('Under review');
+  });
+
+  it('links back to the open roles', async () => {
+    await reply([]);
+    const back = fixture.debugElement.query(By.css('a.back'))
+      .nativeElement as HTMLAnchorElement;
+    expect(back.getAttribute('href')).toBe('/careers');
   });
 
   it('shows the empty state with a link to open roles', async () => {

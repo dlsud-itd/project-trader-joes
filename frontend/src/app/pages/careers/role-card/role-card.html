@@ -1,0 +1,55 @@
+@let p = posting();
+@let reqs = requirements();
+
+<a class="card" [routerLink]="['/careers', p.id]">
+  <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+
+  <div class="main">
+    <div class="title">
+      <h3>{{ p.title }}</h3>
+      @if (isNew()) {
+        <span class="new">New</span>
+      }
+      @if (application(); as app) {
+        <span [class]="'tf-app-status tf-app-status--' + statusTone(app.status)"
+          >Applied · {{ app.status }}</span
+        >
+      }
+    </div>
+
+    <p class="meta">
+      <span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M8 14s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.8 8 14 8 14z"
+          />
+          <circle cx="8" cy="6.5" r="1.6" />
+        </svg>
+        {{ p.location }}
+      </span>
+      <span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
+          <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" />
+        </svg>
+        Posted {{ p.created_at | date: 'MMM d, y' }}
+      </span>
+    </p>
+
+    @if (reqs.shown.length) {
+      <ul class="reqs" aria-label="Requirements">
+        @for (req of reqs.shown; track req) {
+          <li>{{ req }}</li>
+        }
+      </ul>
+    }
+    @if (reqs.more) {
+      <span class="more"
+        >+{{ reqs.more }} more
+        {{ reqs.more === 1 ? 'requirement' : 'requirements' }}</span
+      >
+    }
+  </div>
+
+  <span class="go" aria-hidden="true">→</span>
+</a>

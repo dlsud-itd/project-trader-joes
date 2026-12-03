@@ -1,16 +1,17 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AppPath } from '../core/app-paths';
 import { UserRole } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
 
 /**
- * Layout for public pages (careers, apply): logo, applicant and staff
- * sign-in, and the page.
+ * Layout for public pages (careers, apply, my applications): logo, the
+ * Open roles / My applications tabs, the applicant's account or sign-in
+ * buttons, and a footer with Staff sign in.
  */
 @Component({
   selector: 'app-public-shell',
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './public-shell.html',
   styleUrl: './public-shell.scss',
 })
@@ -19,6 +20,10 @@ export class PublicShell implements OnInit {
   protected readonly UserRole = UserRole;
   protected readonly myApplicationsPath = AppPath.MY_APPLICATIONS;
   protected readonly year = new Date().getFullYear();
+
+  protected readonly isApplicant = computed(() =>
+    this.auth.hasRole(UserRole.APPLICANT),
+  );
 
   protected readonly initials = computed(() => {
     const u = this.auth.user();

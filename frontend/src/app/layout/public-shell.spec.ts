@@ -25,8 +25,8 @@ describe('PublicShell', () => {
     expect(logo.textContent).toContain('TalentFlow');
   });
 
-  it('has a staff sign-in link', () => {
-    const staff = render().debugElement.query(By.css('a.staff'))
+  it('has a staff sign-in link in the footer', () => {
+    const staff = render().debugElement.query(By.css('footer a'))
       .nativeElement as HTMLAnchorElement;
     expect(staff.getAttribute('href')).toBe('/login');
     expect(staff.textContent).toContain('Staff sign in');
@@ -76,7 +76,7 @@ describe('PublicShell', () => {
     const link = fixture.debugElement
       .queryAll(By.css('a'))
       .map((el) => el.nativeElement as HTMLAnchorElement)
-      .find((a) => a.textContent?.trim() === 'My Applications');
+      .find((a) => a.textContent?.trim() === 'My applications');
     expect(link?.getAttribute('href')).toBe('/careers/applications');
   });
 });

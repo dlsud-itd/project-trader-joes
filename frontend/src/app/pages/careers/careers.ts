@@ -1,80 +1,135 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   linkedSignal,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
-import { CareersService, PublicJobPosting } from '../../core/careers';
-import { splitRequirements } from '../../core/job-postings';
+import { ApplicationsService, MyApplication } from '../../core/applications';
+import { UserRole } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
+import {
+  CareersService,
+  departmentKey,
+  groupDepartments,
+  PublicJobPosting,
+} from '../../core/careers';
 import { Pager, pageOf } from '../../shared/pager';
+import { CareersSide } from './careers-side';
+import { RoleCard } from './role-card';
 
-type RequirementsPreview = { shown: string[]; more: number };
-
-const PREVIEW_REQUIREMENTS = 3;
 /** Roles per page on the careers list. */
 const PAGE_SIZE = 10;
 
-/** Public careers page: every open posting, with search and departments. */
+export enum RoleSort {
+  NEWEST = 'newest',
+  OLDEST = 'oldest',
+  TITLE = 'title',
+}
+
+/** Dot colours for the department chips, in order. */
+const DOT_COLORS = [
+  '#5ecde4',
+  '#f472b6',
+  '#8d84ea',
+  '#60a5fa',
+  '#fb923c',
+  '#4ade80',
+];
+
+/**
+ * Public careers page: every open role, searchable and filtered by
+ * department, with the signed-in applicant's own applications beside them.
+ */
 @Component({
   selector: 'app-careers',
-  imports: [DatePipe, Pager, ReactiveFormsModule, RouterLink],
+  imports: [CareersSide, Pager, ReactiveFormsModule, RoleCard],
   templateUrl: './careers.html',
   styleUrl: './careers.scss',
 })
 export class Careers implements OnInit {
   private readonly careers = inject(CareersService);
+  private readonly applicationsApi = inject(ApplicationsService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly postings = signal<PublicJobPosting[]>([]);
+  /** A department key (see departmentKey), or null for all. */
   protected readonly department = signal<string | null>(null);
+  protected readonly sort = signal<RoleSort>(RoleSort.NEWEST);
+  /** The applicant's own applications; null when not signed in as one. */
+  protected readonly mine = signal<MyApplication[] | null>(null);
+
+  protected readonly RoleSort = RoleSort;
+  protected readonly dotColors = DOT_COLORS;
 
   protected readonly searchControl = new FormControl('', {
     nonNullable: true,
   });
-
   private readonly query = toSignal(this.searchControl.valueChanges, {
     initialValue: '',
   });
 
   protected readonly departments = computed(() =>
-    [
-      ...new Set(this.postings().map((p: PublicJobPosting) => p.department)),
-    ].sort((a: string, b: string) => a.localeCompare(b)),
+    groupDepartments(this.postings()),
   );
+  protected readonly listTitle = computed(() => {
+    const key = this.department();
+    return this.departments().find((d) => d.key === key)?.label ?? 'All roles';
+  });
 
   protected readonly visible = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const department = this.department();
-    return this.postings().filter(
+    const key = this.department();
+    const matches = this.postings().filter(
       (p: PublicJobPosting) =>
-        (!department || p.department === department) &&
+        (!key || departmentKey(p.department) === key) &&
         (!q ||
-          [p.title, p.department, p.location].some((text: string) =>
-            text.toLowerCase().includes(q),
+          [p.title, p.department, p.location, p.requirements].some(
+            (text: string) => text.toLowerCase().includes(q),
           )),
     );
+    return sortRoles(matches, this.sort());
   });
 
   protected readonly pageSize = PAGE_SIZE;
-  /** Back to the first page whenever the search or department changes. */
+  /** Back to the first page whenever the search, department or sort changes. */
   protected readonly page = linkedSignal({
-    source: () => [this.query(), this.department()],
+    source: () => [this.query(), this.department(), this.sort()],
     computation: () => 1,
   });
   protected readonly pagePostings = computed(() =>
     pageOf(this.visible(), this.page(), PAGE_SIZE),
   );
+
+  /** Posting id → the applicant's application to it. */
+  private readonly appliedTo = computed(
+    () =>
+      new Map(
+        (this.mine() ?? []).map((a: MyApplication) => [a.job_posting_id, a]),
+      ),
+  );
+
+  constructor() {
+    // The session loads a moment after the page; fetch once it's there.
+    effect(() => {
+      if (this.auth.hasRole(UserRole.APPLICANT)) {
+        untracked(() => this.loadMine());
+      } else {
+        this.mine.set(null);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.load();
@@ -98,10 +153,12 @@ export class Careers implements OnInit {
       });
   }
 
-  protected toggleDepartment(name: string): void {
-    this.department.update((current: string | null) =>
-      current === name ? null : name,
-    );
+  protected applicationFor(posting: PublicJobPosting): MyApplication | null {
+    return this.appliedTo().get(posting.id) ?? null;
+  }
+
+  protected pickDepartment(key: string | null): void {
+    this.department.set(key);
   }
 
   protected clearFilters(): void {
@@ -109,13 +166,26 @@ export class Careers implements OnInit {
     this.department.set(null);
   }
 
-  protected requirementsPreview(
-    posting: PublicJobPosting,
-  ): RequirementsPreview {
-    const all = splitRequirements(posting.requirements);
-    return {
-      shown: all.slice(0, PREVIEW_REQUIREMENTS),
-      more: Math.max(0, all.length - PREVIEW_REQUIREMENTS),
-    };
+  private loadMine(): void {
+    this.applicationsApi
+      .getMine()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: MyApplication[]) => this.mine.set(list),
+        // The roles still show; only the sidebar card is left empty.
+        error: () => this.mine.set([]),
+      });
   }
+}
+
+function sortRoles(
+  postings: PublicJobPosting[],
+  sort: RoleSort,
+): PublicJobPosting[] {
+  const byDate = (a: PublicJobPosting, b: PublicJobPosting) =>
+    Date.parse(b.created_at) - Date.parse(a.created_at);
+  return [...postings].sort((a, b) => {
+    if (sort === RoleSort.TITLE) return a.title.localeCompare(b.title);
+    return sort === RoleSort.OLDEST ? -byDate(a, b) : byDate(a, b);
+  });
 }

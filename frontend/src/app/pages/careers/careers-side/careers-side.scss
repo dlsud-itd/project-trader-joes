@@ -1,0 +1,123 @@
+:host {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.box {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+
+  h2 {
+    font-size: 15px;
+  }
+
+  &__head {
+    display: flex;
+    gap: 12px;
+
+    p {
+      margin: 2px 0 0;
+      color: var(--tf-muted);
+      font-size: 13px;
+    }
+  }
+
+  &__icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-accent-soft);
+
+    svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: var(--tf-accent);
+      stroke-width: 1.4;
+    }
+  }
+
+  &__all {
+    justify-content: center;
+  }
+
+  &__text {
+    margin: -6px 0 0;
+    color: var(--tf-muted);
+    font-size: 13.5px;
+  }
+
+  &__buttons {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.mine {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  a {
+    overflow: hidden;
+    color: var(--tf-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--tf-accent);
+    }
+  }
+}
+
+.how {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  color: var(--tf-ink-soft);
+  font-size: 13.5px;
+
+  li {
+    display: flex;
+    gap: 10px;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent-strong);
+      font-size: 12px;
+      font-weight: 700;
+    }
+  }
+}

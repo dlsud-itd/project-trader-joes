@@ -102,6 +102,10 @@
   background: var(--tf-surface);
   box-shadow: var(--tf-shadow);
 
+  .tf-app-status {
+    justify-self: start;
+  }
+
   h2 {
     font-size: 18px;
   }

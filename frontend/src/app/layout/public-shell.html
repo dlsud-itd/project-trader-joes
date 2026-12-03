@@ -1,44 +1,57 @@
 <header class="bar">
   <div class="bar__inner">
     <a class="logo" routerLink="/careers" aria-label="TalentFlow careers">
-      <img src="logo.svg" alt="" width="32" height="32" />
+      <img src="logo.svg" alt="" width="30" height="30" />
       <span class="logo__name">TalentFlow</span>
       <span class="logo__tag">Careers</span>
     </a>
+
+    <nav class="nav" aria-label="Careers">
+      <a
+        routerLink="/careers"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Open roles</a
+      >
+      @if (isApplicant()) {
+        <a [routerLink]="myApplicationsPath" routerLinkActive="is-active"
+          >My applications</a
+        >
+      }
+    </nav>
+
     <div class="actions">
-      @if (auth.hasRole(UserRole.APPLICANT)) {
+      @if (isApplicant()) {
         <span class="account">
           <span class="account__avatar" aria-hidden="true">{{
             initials()
           }}</span>
-          Hi, {{ auth.user()?.first_name }}
+          <span class="account__name"
+            >{{ auth.user()?.first_name }} {{ auth.user()?.last_name }}</span
+          >
         </span>
-        <a
-          class="tf-btn tf-btn--ghost tf-btn--sm"
-          [routerLink]="myApplicationsPath"
-        >
-          My Applications
-        </a>
         <button
-          class="tf-btn tf-btn--ghost tf-btn--sm"
+          class="tf-icon-btn"
           type="button"
+          title="Sign out"
+          aria-label="Sign out"
           (click)="auth.logout()"
         >
-          Sign out
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M6 13.5H3.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H6M10.5 11L13.5 8l-3-3M13.5 8h-7"
+            />
+          </svg>
         </button>
-      } @else {
-        <a class="staff" routerLink="/login">Staff sign in</a>
-        @if (!auth.isAuthenticated()) {
-          <a class="tf-btn tf-btn--ghost tf-btn--sm" routerLink="/careers/login"
-            >Sign in</a
-          >
-          <a
-            class="tf-btn tf-btn--primary tf-btn--sm"
-            routerLink="/careers/register"
-          >
-            Create account
-          </a>
-        }
+      } @else if (!auth.isAuthenticated()) {
+        <a class="tf-btn tf-btn--ghost tf-btn--sm" routerLink="/careers/login"
+          >Sign in</a
+        >
+        <a
+          class="tf-btn tf-btn--primary tf-btn--sm"
+          routerLink="/careers/register"
+          >Create account</a
+        >
       }
     </div>
   </div>
@@ -49,5 +62,8 @@
 </main>
 
 <footer class="foot">
-  <p>© {{ year }} Trader Joe’s · TalentFlow</p>
+  <div class="foot__inner">
+    <p>© {{ year }} Trader Joe’s · TalentFlow</p>
+    <a routerLink="/login">Staff sign in</a>
+  </div>
 </footer>

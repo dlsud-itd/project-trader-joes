@@ -607,3 +607,46 @@ textarea {
     }
   }
 }
+
+/*
+ * An application's status as the applicant sees it (Submitted, Under
+ * review, …). The text is always shown, so colour is never the only cue.
+ */
+.tf-app-status {
+  --c: var(--tf-ink-soft);
+  --c-soft: var(--tf-bg);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--progress {
+    --c: var(--tf-amber);
+    --c-soft: var(--tf-amber-soft);
+  }
+
+  &--offer {
+    --c: var(--tf-success);
+    --c-soft: var(--tf-success-soft);
+  }
+
+  &--closed {
+    --c: var(--tf-muted);
+  }
+}

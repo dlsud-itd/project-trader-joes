@@ -48,13 +48,24 @@
     </article>
 
     <aside class="apply">
-      <h2>Interested?</h2>
-      <a
-        class="tf-btn tf-btn--primary"
-        [routerLink]="['/careers', p.id, 'apply']"
-        >{{ isApplicant() ? 'Apply now' : 'Sign in to apply' }}</a
-      >
-      <p class="apply__note">PDF resume, up to 5 MB.</p>
+      @if (myApplication(); as mine) {
+        <h2>You applied</h2>
+        <span
+          [class]="'tf-app-status tf-app-status--' + statusTone(mine.status)"
+          >{{ mine.status }}</span
+        >
+        <a class="tf-btn tf-btn--ghost" [routerLink]="myApplicationsPath"
+          >Track in My applications</a
+        >
+      } @else {
+        <h2>Interested?</h2>
+        <a
+          class="tf-btn tf-btn--primary"
+          [routerLink]="['/careers', p.id, 'apply']"
+          >{{ isApplicant() ? 'Apply now' : 'Sign in to apply' }}</a
+        >
+        <p class="apply__note">PDF resume, up to 5 MB.</p>
+      }
     </aside>
   </div>
 }
