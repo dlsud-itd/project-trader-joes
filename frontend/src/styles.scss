@@ -636,7 +636,18 @@ textarea {
     background: currentColor;
   }
 
-  &--progress {
+  /* Submitted, waiting for review. */
+  &--submitted {
+    --c: #2563eb;
+    --c-soft: #e6efff;
+  }
+
+  &--review {
+    --c: var(--tf-accent);
+    --c-soft: var(--tf-accent-soft);
+  }
+
+  &--interview {
     --c: var(--tf-amber);
     --c-soft: var(--tf-amber-soft);
   }

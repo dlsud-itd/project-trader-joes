@@ -1,147 +1,250 @@
+/*
+ * Fills the screen under the header, so the page stays put and each column
+ * scrolls its own cards.
+ */
 :host {
-  display: block;
-  max-width: 760px;
-}
-
-.back {
-  display: inline-flex;
-  gap: 6px;
-  margin-bottom: 16px;
-  color: var(--tf-ink-soft);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-
-  &:hover {
-    color: var(--tf-accent);
-  }
-}
-
-.head {
-  margin-bottom: 20px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
-}
-
-.list {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The whole card is a link to the role. */
-.card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  padding: 18px 22px;
+  height: calc(100vh - 64px - 56px);
+  min-height: 460px;
+}
+
+.head h1 {
+  font-size: var(--tf-title);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px;
   border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
-  color: var(--tf-ink);
-  text-decoration: none;
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+}
 
-  &:hover {
-    border-color: var(--tf-line-strong);
-    box-shadow: var(--tf-shadow);
+.tabs {
+  display: flex;
+  gap: 4px;
 
-    .card__go {
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--tf-radius-sm);
+    background: none;
+    color: var(--tf-ink-soft);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--tf-accent-soft);
       color: var(--tf-accent-strong);
     }
   }
 
+  &__count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--tf-bg);
+    font-size: 12px;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(280px, 100%);
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-bg);
+  color: var(--tf-muted);
+
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+
+  // Beats the app-wide input styles.
+  input,
+  input:hover,
+  input:focus {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+}
+
+/* ----------------------------------------------------------- board */
+
+.board {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(220px, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  overflow-x: auto;
+}
+
+/* Each status has its own tint. */
+.column {
+  --tint: #ececf1;
+  --c: var(--tf-muted);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--tf-radius);
+  background: var(--tint);
+
+  &.is-offer {
+    --tint: #e4f2ea;
+    --c: var(--tf-success);
+  }
+
+  &.is-interview {
+    --tint: #f7ebe3;
+    --c: var(--tf-amber);
+  }
+
+  &.is-review {
+    --tint: #ebe8fb;
+    --c: var(--tf-accent);
+  }
+
+  &.is-submitted {
+    --tint: #e4ecf8;
+    --c: #2563eb;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 14px 10px;
+    color: var(--tf-ink-soft);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__count {
+    color: var(--tf-muted);
+  }
+
+  /* Only this part scrolls, so the column title stays in view. */
+  &__cards {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  &__none {
+    padding: 12px;
+    color: var(--tf-muted);
+    font-size: 13px;
+    text-align: center;
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-surface);
+  color: var(--tf-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(26 21 48 / 6%);
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: var(--tf-shadow);
+  }
+
   &__top {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 8px;
+    margin-bottom: 4px;
   }
 
-  &__main {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
-
-    h2 {
-      font-size: 17px;
-      overflow-wrap: anywhere;
-    }
+  &__title {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  &__meta,
-  &__closed {
-    margin: 0;
+  &__meta {
     color: var(--tf-muted);
-    font-size: 13.5px;
+    font-size: 12.5px;
   }
 
-  &__go {
-    justify-self: end;
-    color: var(--tf-accent);
-    font-size: 13.5px;
+  /* What to do next, for offers and interviews. */
+  &__note {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: var(--tf-radius-sm);
+    background: var(--tint);
+    color: var(--tf-ink-soft);
+    font-size: 12.5px;
     font-weight: 600;
   }
 }
 
-/* Submitted → Under review → Interview → Offer, as bars with labels. */
-.steps {
+.avatar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: grid;
-    gap: 6px;
-    color: var(--tf-muted);
-    font-size: 12.5px;
-
-    &::before {
-      content: '';
-      height: 5px;
-      border-radius: 999px;
-      background: var(--tf-bg);
-    }
-
-    &.is-done {
-      color: var(--tf-ink-soft);
-
-      &::before {
-        background: var(--tf-accent);
-      }
-    }
-
-    &.is-current {
-      color: var(--tf-ink);
-      font-weight: 700;
-    }
-  }
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tint);
+  color: var(--c);
+  font-size: 12px;
+  font-weight: 700;
 }
 
-.skeleton {
-  height: 132px;
-  border-radius: var(--tf-radius);
-  background: linear-gradient(
-      90deg,
-      var(--tf-surface),
-      var(--tf-bg),
-      var(--tf-surface)
-    )
-    0 0 / 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+.state {
+  color: var(--tf-muted);
 }
 
 .empty {
@@ -158,8 +261,18 @@
   }
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
+/* Phones: the page scrolls instead, columns stacked. */
+@media (max-width: 640px) {
+  :host {
+    height: auto;
+  }
+
+  .board {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .column__cards {
+    overflow: visible;
   }
 }

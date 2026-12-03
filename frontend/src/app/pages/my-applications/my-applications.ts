@@ -6,27 +6,47 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import {
-  APPLICANT_STEPS,
+  ACTIVE_COLUMNS,
+  ApplicantColumn,
   ApplicationsService,
+  CLOSED_COLUMNS,
   MyApplication,
-  statusStep,
   statusTone,
 } from '../../core/applications';
 import { timeAgo } from '../../core/reviews';
 
+/** Which applications the board shows. */
+export enum MineTab {
+  ACTIVE = 'active',
+  CLOSED = 'closed',
+  ALL = 'all',
+}
+
+const TAB_COLUMNS: Record<MineTab, readonly ApplicantColumn[]> = {
+  [MineTab.ACTIVE]: ACTIVE_COLUMNS,
+  [MineTab.CLOSED]: CLOSED_COLUMNS,
+  [MineTab.ALL]: [...ACTIVE_COLUMNS, ...CLOSED_COLUMNS],
+};
+
+/** A board column with the applications in it. */
+type BoardColumn = ApplicantColumn & { rows: MyApplication[] };
+
 /**
- * The signed-in applicant's own applications and where each one stands.
- * Each card opens the role; a back link returns to the open roles.
+ * The signed-in applicant's applications as a board: one column per status
+ * (Offers, Interviews, Under review, Waiting for review), each scrolling on
+ * its own. Tabs switch to closed ones; search narrows by role or department.
+ * Each card opens the role.
  */
 @Component({
   selector: 'app-my-applications',
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './my-applications.html',
   styleUrl: './my-applications.scss',
 })
@@ -35,21 +55,48 @@ export class MyApplications implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly careersPath = AppPath.CAREERS;
-  protected readonly steps = APPLICANT_STEPS;
-  protected readonly statusStep = statusStep;
   protected readonly statusTone = statusTone;
   protected readonly timeAgo = timeAgo;
+  protected readonly MineTab = MineTab;
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly applications = signal<MyApplication[]>([]);
-  /** Still moving: not closed or declined. */
-  protected readonly inProgress = computed(
-    () =>
-      this.applications().filter(
-        (a: MyApplication) => statusStep(a.status) !== -1,
-      ).length,
-  );
+  protected readonly tab = signal<MineTab>(MineTab.ACTIVE);
+
+  protected readonly searchControl = new FormControl('', {
+    nonNullable: true,
+  });
+  private readonly query = toSignal(this.searchControl.valueChanges, {
+    initialValue: '',
+  });
+
+  /** How many applications each tab holds (before searching). */
+  protected readonly counts = computed(() => {
+    const count = (columns: readonly ApplicantColumn[]) =>
+      this.applications().filter((a: MyApplication) =>
+        columns.some((c: ApplicantColumn) => c.status === a.status),
+      ).length;
+    return {
+      [MineTab.ACTIVE]: count(ACTIVE_COLUMNS),
+      [MineTab.CLOSED]: count(CLOSED_COLUMNS),
+      [MineTab.ALL]: this.applications().length,
+    };
+  });
+
+  protected readonly columns = computed<BoardColumn[]>(() => {
+    const q = this.query().trim().toLowerCase();
+    const matches = this.applications().filter(
+      (a: MyApplication) =>
+        !q ||
+        a.posting_title.toLowerCase().includes(q) ||
+        a.posting_department.toLowerCase().includes(q),
+    );
+    return TAB_COLUMNS[this.tab()].map((column: ApplicantColumn) => ({
+      ...column,
+      rows: matches.filter((a: MyApplication) => a.status === column.status),
+    }));
+  });
 
   ngOnInit(): void {
     this.load();
@@ -71,5 +118,15 @@ export class MyApplications implements OnInit {
             apiErrorMessage(err, 'Could not load your applications.'),
           ),
       });
+  }
+
+  /** "Frontend Developer" → "FD". */
+  protected initials(title: string): string {
+    return title
+      .split(/\s+/)
+      .filter((word: string) => /^[A-Za-z]/.test(word))
+      .slice(0, 2)
+      .map((word: string) => word[0].toUpperCase())
+      .join('');
   }
 }

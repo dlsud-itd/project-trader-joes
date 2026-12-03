@@ -238,6 +238,7 @@ describe('Careers page', () => {
           id: 9,
           job_posting_id: 1,
           posting_title: 'Software Developer',
+          posting_department: 'IT',
           submitted_at: '2026-11-01T00:00:00Z',
           status: ApplicantStatus.INTERVIEW,
         },

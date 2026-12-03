@@ -1,20 +1,9 @@
-<a class="back" [routerLink]="careersPath"
-  ><span aria-hidden="true">←</span> Open roles</a
->
-
 <header class="head">
   <h1>My applications</h1>
-  @if (!isLoading() && applications().length) {
-    <p>{{ applications().length }} sent · {{ inProgress() }} in progress</p>
-  }
 </header>
 
 @if (isLoading()) {
-  <div class="list" aria-busy="true" aria-label="Loading your applications">
-    @for (n of [1, 2]; track n) {
-      <div class="skeleton"></div>
-    }
-  </div>
+  <p class="state" role="status">Loading your applications…</p>
 } @else if (loadError(); as message) {
   <div class="tf-alert tf-alert--error" role="alert">
     <span>{{ message }}</span>
@@ -26,61 +15,90 @@
       Try again
     </button>
   </div>
+} @else if (applications().length === 0) {
+  <section class="empty">
+    <h2>You haven’t applied yet</h2>
+    <a class="tf-btn tf-btn--primary" [routerLink]="careersPath"
+      >See open roles</a
+    >
+  </section>
 } @else {
-  <ul class="list">
-    @for (application of applications(); track application.id) {
-      @let step = statusStep(application.status);
-      <li>
-        <!-- The whole card opens the role -->
-        <a
-          class="card"
-          [routerLink]="[careersPath, application.job_posting_id]"
+  <div class="toolbar">
+    <div class="tabs" role="group" aria-label="Show">
+      @for (t of [MineTab.ACTIVE, MineTab.CLOSED, MineTab.ALL]; track t) {
+        <button
+          type="button"
+          [class.is-active]="tab() === t"
+          [attr.aria-pressed]="tab() === t"
+          (click)="tab.set(t)"
         >
-          <div class="card__top">
-            <div class="card__main">
-              <h2>{{ application.posting_title }}</h2>
-              <p class="card__meta">
-                Applied {{ timeAgo(application.submitted_at) }}
-              </p>
-            </div>
-            <span
-              [class]="
-                'tf-app-status tf-app-status--' + statusTone(application.status)
-              "
-            >
-              <span class="visually-hidden">Status:</span>
-              {{ application.status }}
-            </span>
-          </div>
+          {{
+            t === MineTab.ACTIVE
+              ? 'Active'
+              : t === MineTab.CLOSED
+                ? 'Closed'
+                : 'All'
+          }}
+          <span class="tabs__count">{{ counts()[t] }}</span>
+        </button>
+      }
+    </div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="M10.5 10.5L14 14" />
+      </svg>
+      <span class="visually-hidden">Search your applications</span>
+      <input
+        type="search"
+        placeholder="Search by role or department"
+        [formControl]="searchControl"
+      />
+    </label>
+  </div>
 
-          @if (step !== -1) {
-            <ol class="steps" aria-label="Progress">
-              @for (name of steps; track name; let i = $index) {
-                <li
-                  [class.is-done]="i <= step"
-                  [class.is-current]="i === step"
-                  [attr.aria-current]="i === step ? 'step' : null"
+  <!-- One column per status; each scrolls on its own. -->
+  <div class="board">
+    @for (column of columns(); track column.status) {
+      <section
+        [class]="'column is-' + statusTone(column.status)"
+        [attr.aria-label]="column.title"
+      >
+        <h2 class="column__head">
+          <span class="dot" aria-hidden="true"></span>
+          {{ column.title }}
+          <span class="column__count">· {{ column.rows.length }}</span>
+        </h2>
+        <ul class="column__cards">
+          @for (app of column.rows; track app.id) {
+            <li>
+              <a class="card" [routerLink]="[careersPath, app.job_posting_id]">
+                <span class="card__top">
+                  <span class="avatar" aria-hidden="true">{{
+                    initials(app.posting_title)
+                  }}</span>
+                  <span
+                    [class]="
+                      'tf-app-status tf-app-status--' + statusTone(app.status)
+                    "
+                    >{{ app.status }}</span
+                  >
+                </span>
+                <span class="card__title">{{ app.posting_title }}</span>
+                <span class="card__meta"
+                  >Applied {{ timeAgo(app.submitted_at) }} ·
+                  {{ app.posting_department }}</span
                 >
-                  {{ name }}
-                </li>
-              }
-            </ol>
-          } @else {
-            <p class="card__closed">No longer in progress.</p>
+                @if (column.note) {
+                  <span class="card__note">{{ column.note }}</span>
+                }
+              </a>
+            </li>
+          } @empty {
+            <li class="column__none">None</li>
           }
-
-          <span class="card__go"
-            >View role <span aria-hidden="true">→</span></span
-          >
-        </a>
-      </li>
-    } @empty {
-      <li class="empty">
-        <h2>You haven’t applied yet</h2>
-        <a class="tf-btn tf-btn--primary" [routerLink]="careersPath"
-          >See open roles</a
-        >
-      </li>
+        </ul>
+      </section>
     }
-  </ul>
+  </div>
 }

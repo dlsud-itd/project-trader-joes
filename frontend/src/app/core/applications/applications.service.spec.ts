@@ -64,6 +64,7 @@ describe('ApplicationsService', () => {
       id: 101,
       job_posting_id: 1,
       posting_title: 'Frontend Developer Intern',
+      posting_department: 'IT',
       submitted_at: '2026-10-21T02:10:00Z',
       status: ApplicantStatus.UNDER_REVIEW,
     };

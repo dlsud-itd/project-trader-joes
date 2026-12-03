@@ -79,6 +79,7 @@ export type MyApplicationItem = {
   id: number;
   job_posting_id: number;
   posting_title: string;
+  posting_department: string;
   submitted_at: Date;
   /** The stage as worded for the applicant, e.g. "Under review". */
   status: string;
@@ -190,6 +191,7 @@ export class ApplicationsService {
         id: applications.id,
         job_posting_id: applications.job_posting_id,
         posting_title: jobPostings.title,
+        posting_department: jobPostings.department,
         submitted_at: applications.submitted_at,
         kanban_stage: applications.kanban_stage,
       })

@@ -77,6 +77,7 @@ export type MyApplication = {
   id: number;
   job_posting_id: number;
   posting_title: string;
+  posting_department: string;
   submitted_at: string;
   status: ApplicantStatus;
 };

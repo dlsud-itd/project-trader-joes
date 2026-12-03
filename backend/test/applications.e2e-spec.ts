@@ -436,6 +436,7 @@ describe('Applications (e2e)', () => {
       expect(Object.keys(item ?? {}).sort()).toEqual([
         'id',
         'job_posting_id',
+        'posting_department',
         'posting_title',
         'status',
         'submitted_at',
