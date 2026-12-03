@@ -81,35 +81,36 @@
   }
 }
 
-/* Department filters, as dark pills with a coloured dot and a count. */
+/* Department filters, in the pinned row so they stay in reach. */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 8px;
 
   button {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    height: 34px;
+    height: 32px;
     padding: 0 12px;
-    border: 1px solid rgb(255 255 255 / 14%);
+    border: 1px solid var(--tf-line);
     border-radius: 999px;
-    background: rgb(255 255 255 / 5%);
-    color: #e8eef3;
+    background: var(--tf-surface);
+    color: var(--tf-ink-soft);
     font: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-      border-color: rgb(255 255 255 / 35%);
+      border-color: var(--tf-line-strong);
+      color: var(--tf-ink);
     }
 
     &.is-active {
-      background: #fff;
-      color: var(--tf-ink);
+      border-color: var(--tf-ink);
+      background: var(--tf-ink);
+      color: #fff;
     }
   }
 
@@ -122,12 +123,13 @@
   &__count {
     padding: 0 7px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 12%);
+    background: var(--tf-bg);
+    color: var(--tf-muted);
     font-size: 12px;
 
     .is-active & {
-      background: var(--tf-accent-soft);
-      color: var(--tf-accent-strong);
+      background: rgb(255 255 255 / 16%);
+      color: #fff;
     }
   }
 }
@@ -150,13 +152,18 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: grid;
     gap: 12px;
     margin: -12px 0 -2px;
     padding: 16px 0 12px;
     background: var(--tf-bg);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 
     h2 {
       font-size: 18px;

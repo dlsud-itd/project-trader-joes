@@ -15,33 +15,6 @@
         [formControl]="searchControl"
       />
     </label>
-
-    @if (departments().length > 1) {
-      <div class="chips" role="group" aria-label="Filter by department">
-        <button
-          type="button"
-          [class.is-active]="department() === null"
-          [attr.aria-pressed]="department() === null"
-          (click)="pickDepartment(null)"
-        >
-          All <span class="chips__count">{{ postings().length }}</span>
-        </button>
-        @for (d of departments(); track d.key; let i = $index) {
-          <button
-            type="button"
-            [class.is-active]="department() === d.key"
-            [attr.aria-pressed]="department() === d.key"
-            (click)="pickDepartment(d.key)"
-          >
-            <span
-              class="chips__dot"
-              [style.background]="dotColors[i % dotColors.length]"
-            ></span>
-            {{ d.label }} <span class="chips__count">{{ d.count }}</span>
-          </button>
-        }
-      </div>
-    }
   </div>
 </section>
 
@@ -69,31 +42,60 @@
         <h2>No open roles right now</h2>
       </div>
     } @else {
+      <!-- Pinned once the hero scrolls away, filters included. -->
       <div class="roles__head">
-        <h2 id="roles-title">{{ listTitle() }} · {{ visible().length }}</h2>
-        <label class="sort">
-          <span class="visually-hidden">Sort roles</span>
-          <select (change)="sort.set($any($event.target).value)">
-            <option
-              [value]="RoleSort.NEWEST"
-              [selected]="sort() === RoleSort.NEWEST"
+        <div class="roles__top">
+          <h2 id="roles-title">{{ listTitle() }} · {{ visible().length }}</h2>
+          <label class="sort">
+            <span class="visually-hidden">Sort roles</span>
+            <select (change)="sort.set($any($event.target).value)">
+              <option
+                [value]="RoleSort.NEWEST"
+                [selected]="sort() === RoleSort.NEWEST"
+              >
+                Newest first
+              </option>
+              <option
+                [value]="RoleSort.OLDEST"
+                [selected]="sort() === RoleSort.OLDEST"
+              >
+                Oldest first
+              </option>
+              <option
+                [value]="RoleSort.TITLE"
+                [selected]="sort() === RoleSort.TITLE"
+              >
+                Title A–Z
+              </option>
+            </select>
+          </label>
+        </div>
+        @if (departments().length > 1) {
+          <div class="chips" role="group" aria-label="Filter by department">
+            <button
+              type="button"
+              [class.is-active]="department() === null"
+              [attr.aria-pressed]="department() === null"
+              (click)="pickDepartment(null)"
             >
-              Newest first
-            </option>
-            <option
-              [value]="RoleSort.OLDEST"
-              [selected]="sort() === RoleSort.OLDEST"
-            >
-              Oldest first
-            </option>
-            <option
-              [value]="RoleSort.TITLE"
-              [selected]="sort() === RoleSort.TITLE"
-            >
-              Title A–Z
-            </option>
-          </select>
-        </label>
+              All <span class="chips__count">{{ postings().length }}</span>
+            </button>
+            @for (d of departments(); track d.key; let i = $index) {
+              <button
+                type="button"
+                [class.is-active]="department() === d.key"
+                [attr.aria-pressed]="department() === d.key"
+                (click)="pickDepartment(d.key)"
+              >
+                <span
+                  class="chips__dot"
+                  [style.background]="dotColors[i % dotColors.length]"
+                ></span>
+                {{ d.label }} <span class="chips__count">{{ d.count }}</span>
+              </button>
+            }
+          </div>
+        }
       </div>
 
       <ul class="list">
