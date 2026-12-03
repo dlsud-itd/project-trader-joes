@@ -13,7 +13,7 @@ import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus } from '../../core/job-postings';
-import { Careers } from './careers';
+import { Careers, CHIPS_SHOWN } from './careers';
 
 const API = `${environment.apiUrl}/job-postings`;
 
@@ -135,6 +135,33 @@ describe('Careers page', () => {
     click(chip('IT'));
     expect(titles()).toEqual(['Software Developer', 'QA Tester']);
     expect(text()).toContain('IT · 2');
+  });
+
+  it('shows the busiest five departments and puts the rest under More', async () => {
+    // Seven departments; A and B have the most roles, G only one.
+    const names = ['A', 'A', 'B', 'B', 'C', 'D', 'E', 'F', 'G'];
+    await render(
+      names.map((d, i) =>
+        posting({ id: i + 1, title: `Role ${i + 1}`, department: `Dept ${d}` }),
+      ),
+    );
+    const chips = () =>
+      fixture.debugElement
+        .queryAll(By.css('.chips button'))
+        .map((b) => b.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    expect(chips()).toHaveLength(1 + CHIPS_SHOWN); // All + five
+    const menu = fixture.debugElement.query(By.css('.chips__more select'))
+      .nativeElement as HTMLSelectElement;
+    const options = Array.from(menu.options).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['More (2)', 'Dept F (1)', 'Dept G (1)']);
+
+    // Picking from More filters and shows it as a chip.
+    menu.value = 'dept g';
+    menu.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Role 9']);
+    expect(chips()).toContain('Dept G 1');
+    expect(menu.value).toBe('');
   });
 
   it('filters by search text and department, and All shows everything', async () => {

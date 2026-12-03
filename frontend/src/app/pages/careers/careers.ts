@@ -28,6 +28,8 @@ import { RoleCard } from './role-card';
 
 /** Roles per page on the careers list. */
 const PAGE_SIZE = 10;
+/** Department chips before the rest go into the More menu. */
+export const CHIPS_SHOWN = 5;
 
 export enum RoleSort {
   NEWEST = 'newest',
@@ -71,7 +73,6 @@ export class Careers implements OnInit {
   protected readonly mine = signal<MyApplication[] | null>(null);
 
   protected readonly RoleSort = RoleSort;
-  protected readonly dotColors = DOT_COLORS;
 
   protected readonly searchControl = new FormControl('', {
     nonNullable: true,
@@ -83,6 +84,26 @@ export class Careers implements OnInit {
   protected readonly departments = computed(() =>
     groupDepartments(this.postings()),
   );
+  /**
+   * The departments shown as chips: all of them when there are few, else
+   * the busiest five (A to Z). A department picked from More takes the last
+   * spot while it's selected, so the active filter is always visible.
+   */
+  protected readonly chipDepartments = computed(() => {
+    const all = this.departments();
+    if (all.length <= CHIPS_SHOWN) return all;
+    const top = [...all]
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, CHIPS_SHOWN);
+    const picked = all.find((d) => d.key === this.department());
+    if (picked && !top.includes(picked)) top[CHIPS_SHOWN - 1] = picked;
+    return top.sort((a, b) => a.label.localeCompare(b.label));
+  });
+  /** Everything not shown as a chip, for the More menu. */
+  protected readonly moreDepartments = computed(() => {
+    const shown = new Set(this.chipDepartments().map((d) => d.key));
+    return this.departments().filter((d) => !shown.has(d.key));
+  });
   protected readonly listTitle = computed(() => {
     const key = this.department();
     return this.departments().find((d) => d.key === key)?.label ?? 'All roles';
@@ -159,6 +180,18 @@ export class Careers implements OnInit {
 
   protected pickDepartment(key: string | null): void {
     this.department.set(key);
+  }
+
+  /** Same colour for a department wherever it shows. */
+  protected dotColor(key: string): string {
+    const index = this.departments().findIndex((d) => d.key === key);
+    return DOT_COLORS[Math.max(0, index) % DOT_COLORS.length];
+  }
+
+  /** Picks from the More menu, then shows "More" again. */
+  protected pickMore(menu: HTMLSelectElement): void {
+    if (menu.value) this.pickDepartment(menu.value);
+    menu.value = '';
   }
 
   protected clearFilters(): void {

@@ -80,7 +80,7 @@
             >
               All <span class="chips__count">{{ postings().length }}</span>
             </button>
-            @for (d of departments(); track d.key; let i = $index) {
+            @for (d of chipDepartments(); track d.key) {
               <button
                 type="button"
                 [class.is-active]="department() === d.key"
@@ -89,10 +89,25 @@
               >
                 <span
                   class="chips__dot"
-                  [style.background]="dotColors[i % dotColors.length]"
+                  [style.background]="dotColor(d.key)"
                 ></span>
                 {{ d.label }} <span class="chips__count">{{ d.count }}</span>
               </button>
+            }
+            @if (moreDepartments().length) {
+              <label class="chips__more">
+                <span class="visually-hidden">More departments</span>
+                <select #menu (change)="pickMore(menu)">
+                  <option value="" selected>
+                    More ({{ moreDepartments().length }})
+                  </option>
+                  @for (d of moreDepartments(); track d.key) {
+                    <option [value]="d.key">
+                      {{ d.label }} ({{ d.count }})
+                    </option>
+                  }
+                </select>
+              </label>
             }
           </div>
         }

@@ -120,6 +120,20 @@
     border-radius: 50%;
   }
 
+  /* "More (7)": the rest of the departments, styled like a chip. */
+  &__more select {
+    height: 32px;
+    padding: 0 28px 0 12px;
+    border: 1px dashed var(--tf-line-strong);
+    border-radius: 999px;
+    background-color: var(--tf-surface);
+    color: var(--tf-ink-soft);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
   &__count {
     padding: 0 7px;
     border-radius: 999px;
