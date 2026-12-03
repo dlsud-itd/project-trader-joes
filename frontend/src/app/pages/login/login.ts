@@ -17,6 +17,7 @@ const SIGN_IN_FAILED_MESSAGE = 'Sign-in failed. Try again.';
   imports: [ReactiveFormsModule, RouterLink, LoginShowcase],
   templateUrl: './login.html',
   styleUrl: './login.scss',
+  host: { class: 'tf-auth' },
 })
 export class Login {
   private readonly auth = inject(AuthService);

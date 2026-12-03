@@ -1,99 +1,102 @@
-<main class="login">
-  <app-login-showcase />
+<app-login-showcase />
 
-  <section class="panel">
-    <form
-      class="form"
-      [class.is-shaking]="isShaking()"
-      [formGroup]="form"
-      (ngSubmit)="submit()"
-      (animationend)="isShaking.set(false)"
-      novalidate
-    >
-      <div class="form__head">
-        <h2>Sign in</h2>
+<main class="tf-auth__side">
+  <a class="tf-auth__corner" routerLink="/careers"
+    >Browse open roles <span aria-hidden="true">→</span></a
+  >
+
+  <form
+    class="tf-auth__form form"
+    [class.is-shaking]="isShaking()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    (animationend)="isShaking.set(false)"
+    novalidate
+  >
+    <h1>Welcome back</h1>
+    <p class="tf-auth__sub">
+      Sign in to review applicants and manage postings.
+    </p>
+
+    @if (reason() === LogoutReason.TURNED_OFF) {
+      <div class="tf-alert tf-alert--error" role="alert">
+        This account is turned off. Ask a recruitment manager.
       </div>
+    }
+    @if (reason() === LogoutReason.EXPIRED) {
+      <div class="tf-alert tf-alert--info" role="status">
+        Your session expired. Sign in again to continue.
+      </div>
+    }
 
-      @if (reason() === LogoutReason.TURNED_OFF) {
-        <div class="tf-alert tf-alert--error" role="alert">
-          This account is turned off. Ask a recruitment manager.
-        </div>
-      }
-      @if (reason() === LogoutReason.EXPIRED) {
-        <div class="tf-alert tf-alert--info" role="status">
-          Your session expired. Sign in again to continue.
-        </div>
-      }
+    @if (errorMessage(); as message) {
+      <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    }
 
-      @if (errorMessage(); as message) {
-        <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    <div class="tf-field">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="you@company.com"
+        [class.is-invalid]="shouldShowError('email')"
+        [attr.aria-invalid]="shouldShowError('email')"
+      />
+      @if (shouldShowError('email')) {
+        <span class="tf-error">Enter a valid email address.</span>
       }
+    </div>
 
-      <div class="tf-field">
-        <label for="email">Email</label>
+    <div class="tf-field">
+      <label for="password">Password</label>
+      <div class="password">
         <input
-          id="email"
-          type="email"
-          autocomplete="email"
-          formControlName="email"
-          placeholder="you@company.com"
-          [class.is-invalid]="shouldShowError('email')"
-          [attr.aria-invalid]="shouldShowError('email')"
+          id="password"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="password"
+          [class.is-invalid]="shouldShowError('password')"
+          [attr.aria-invalid]="shouldShowError('password')"
+          (keydown)="checkCapsLock($event)"
+          (keyup)="checkCapsLock($event)"
+          (blur)="isCapsLockOn.set(false)"
         />
-        @if (shouldShowError('email')) {
-          <span class="tf-error">Enter a valid email address.</span>
-        }
+        <button
+          type="button"
+          class="password__toggle"
+          (click)="isPasswordVisible.set(!isPasswordVisible())"
+          [attr.aria-label]="
+            isPasswordVisible() ? 'Hide password' : 'Show password'
+          "
+        >
+          {{ isPasswordVisible() ? 'Hide' : 'Show' }}
+        </button>
       </div>
+      @if (shouldShowError('password')) {
+        <span class="tf-error">Enter your password.</span>
+      } @else if (isCapsLockOn()) {
+        <span class="caps" role="status">Caps Lock is on</span>
+      }
+    </div>
 
-      <div class="tf-field">
-        <label for="password">Password</label>
-        <div class="password">
-          <input
-            id="password"
-            [type]="isPasswordVisible() ? 'text' : 'password'"
-            autocomplete="current-password"
-            formControlName="password"
-            [class.is-invalid]="shouldShowError('password')"
-            [attr.aria-invalid]="shouldShowError('password')"
-            (keydown)="checkCapsLock($event)"
-            (keyup)="checkCapsLock($event)"
-            (blur)="isCapsLockOn.set(false)"
-          />
-          <button
-            type="button"
-            class="password__toggle"
-            (click)="isPasswordVisible.set(!isPasswordVisible())"
-            [attr.aria-label]="
-              isPasswordVisible() ? 'Hide password' : 'Show password'
-            "
-          >
-            {{ isPasswordVisible() ? 'Hide' : 'Show' }}
-          </button>
-        </div>
-        @if (shouldShowError('password')) {
-          <span class="tf-error">Enter your password.</span>
-        } @else if (isCapsLockOn()) {
-          <span class="caps" role="status">Caps Lock is on</span>
-        }
-      </div>
+    <button
+      class="tf-btn tf-btn--primary form__submit"
+      type="submit"
+      [disabled]="isSubmitting()"
+    >
+      @if (isSubmitting()) {
+        <span class="tf-spinner" aria-hidden="true"></span>
+        Signing in…
+      } @else {
+        Sign in <span aria-hidden="true">→</span>
+      }
+    </button>
 
-      <button
-        class="tf-btn tf-btn--primary form__submit"
-        type="submit"
-        [disabled]="isSubmitting()"
-      >
-        @if (isSubmitting()) {
-          <span class="tf-spinner" aria-hidden="true"></span>
-          Signing in…
-        } @else {
-          Sign in
-        }
-      </button>
-
-      <p class="form__note">Accounts are created by a recruitment manager.</p>
-      <p class="form__note">
-        Looking for a job? <a routerLink="/careers">See open roles</a>
-      </p>
-    </form>
-  </section>
+    <p class="tf-auth__foot">
+      Looking for a job?
+      <a routerLink="/careers/login">Applicant sign in</a>
+    </p>
+  </form>
 </main>

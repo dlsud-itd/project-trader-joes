@@ -1,45 +1,13 @@
-<aside class="panel">
-  <a class="brand" [routerLink]="paths.CAREERS">
-    <img src="logo.svg" alt="" width="36" height="36" />
-    <span class="brand__name">TalentFlow</span>
-    <span class="brand__tag">Careers</span>
-  </a>
+<app-applicant-showcase />
 
-  <div class="pitch">
-    <p class="pitch__lead">Apply once. <span>Follow it all the way.</span></p>
-    <ul class="pitch__points">
-      <li>See every application you’ve sent in one place</li>
-      <li>Know which stage you’re at, without emailing to ask</li>
-    </ul>
-  </div>
-
-  <div class="sample" aria-hidden="true">
-    <p class="sample__label">Example application</p>
-    <div class="sample__card">
-      <div class="sample__top">
-        <div>
-          <p class="sample__role">Frontend Developer</p>
-          <p class="sample__meta">IT · Applied Nov 21, 2026</p>
-        </div>
-        <span class="sample__pill">Interview</span>
-      </div>
-      <ol class="sample__steps">
-        @for (step of steps; track step.label) {
-          <li [class]="'is-' + step.state">{{ step.label }}</li>
-        }
-      </ol>
-    </div>
-  </div>
-</aside>
-
-<main class="side">
-  <a class="browse" [routerLink]="paths.CAREERS"
+<main class="tf-auth__side">
+  <a class="tf-auth__corner" [routerLink]="paths.CAREERS"
     >Browse open roles <span aria-hidden="true">→</span></a
   >
 
-  <div class="form">
+  <div class="tf-auth__form">
     <h1>{{ heading() }}</h1>
-    <p class="form__sub">{{ subtitle() }}</p>
+    <p class="tf-auth__sub">{{ subtitle() }}</p>
 
     <nav class="tabs" aria-label="Account">
       <a
@@ -60,7 +28,7 @@
 
     <ng-content />
 
-    <p class="staff">
+    <p class="tf-auth__foot">
       Work at the company?
       <a [routerLink]="paths.LOGIN">Staff sign in</a>
     </p>

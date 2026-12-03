@@ -1,25 +1,20 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AppPath } from '../../core/app-paths';
-
-/** The example application on the panel, moving through the stages. */
-const SAMPLE_STEPS = [
-  { label: 'Submitted', state: 'done' },
-  { label: 'Screening', state: 'done' },
-  { label: 'Interview', state: 'current' },
-  { label: 'Offer', state: 'next' },
-] as const;
+import { ApplicantShowcase } from './applicant-showcase';
 
 /**
- * Full-screen frame for the applicant Sign in and Create account pages: a
- * dark panel on the left showing what an account is for, and the page's
- * form on the right under Sign in / Create account tabs.
+ * Full-screen frame for the applicant Sign in and Create account pages: the
+ * showcase panel on the left, and the page's form on the right under
+ * Sign in / Create account tabs. The form side uses the shared .tf-auth
+ * styles, so it matches staff sign-in.
  */
 @Component({
   selector: 'app-applicant-auth',
-  imports: [RouterLink],
+  imports: [ApplicantShowcase, RouterLink],
   templateUrl: './applicant-auth.html',
   styleUrl: './applicant-auth.scss',
+  host: { class: 'tf-auth' },
 })
 export class ApplicantAuth {
   readonly heading = input.required<string>();
@@ -30,7 +25,6 @@ export class ApplicantAuth {
   readonly returnUrl = input<string>();
 
   protected readonly paths = AppPath;
-  protected readonly steps = SAMPLE_STEPS;
   protected readonly tabParams = computed(() => ({
     returnUrl: this.returnUrl() || null,
   }));

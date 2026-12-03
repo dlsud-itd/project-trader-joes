@@ -527,3 +527,83 @@ textarea {
     background: rgb(26 21 48 / 40%);
   }
 }
+
+/*
+ * Staff and applicant sign-in pages: showcase panel on the left, form on
+ * the right. Shared so the two always look the same.
+ */
+.tf-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--tf-surface);
+
+  &__side {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 72px 32px 40px;
+  }
+
+  /* Link to the other side of the site, top right. */
+  &__corner {
+    position: absolute;
+    top: 40px;
+    right: 40px;
+    color: var(--tf-ink-soft);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--tf-accent);
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: 20px;
+    width: min(420px, 100%);
+
+    h1 {
+      font-size: 34px;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  &__sub {
+    margin: -12px 0 0;
+    color: var(--tf-muted);
+  }
+
+  /* "Work at the company? Staff sign in" and the like. */
+  &__foot {
+    margin: 8px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--tf-line);
+    color: var(--tf-muted);
+    font-size: 13.5px;
+    text-align: center;
+
+    a {
+      color: var(--tf-accent);
+      font-weight: 600;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .tf-auth {
+    grid-template-columns: 1fr;
+
+    &__corner {
+      position: static;
+      justify-self: end;
+    }
+
+    &__side {
+      gap: 24px;
+      padding: 24px;
+    }
+  }
+}

@@ -1,48 +1,15 @@
-.login {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-/* Right: form */
-.panel {
-  display: grid;
-  place-items: center;
-  padding: 40px 24px;
-}
+/* Layout and form side come from the shared .tf-auth styles. */
 
 .form {
-  display: grid;
-  gap: 18px;
-  width: 100%;
-  max-width: 380px;
   animation: rise 0.45s ease-out both;
 
   &.is-shaking {
     animation: shake 0.4s ease-in-out;
   }
 
-  &__head {
-    h2 {
-      font-size: var(--tf-title);
-    }
-
-    p {
-      margin: 6px 0 0;
-      color: var(--tf-muted);
-    }
-  }
-
   &__submit {
     width: 100%;
     margin-top: 4px;
-  }
-
-  &__note {
-    margin: 0;
-    font-size: 13px;
-    color: var(--tf-muted);
-    text-align: center;
   }
 }
 
@@ -102,16 +69,5 @@
   .form,
   .form.is-shaking {
     animation: none;
-  }
-}
-
-@media (max-width: 860px) {
-  .login {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .panel {
-    align-items: start;
-    padding: 32px 20px;
   }
 }
