@@ -25,7 +25,6 @@
     text-align: center;
   }
 
-
   h1 {
     font-size: clamp(30px, 4vw, 48px);
     font-weight: 800;
@@ -146,16 +145,29 @@
   display: grid;
   gap: 14px;
 
+  /* Pinned once the hero scrolls away; only the job cards move. */
   &__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    margin: -12px 0 -2px;
+    padding: 16px 0 12px;
+    background: var(--tf-bg);
 
     h2 {
       font-size: 18px;
     }
   }
+}
+
+/* The sidebar stays beside the list, level with the pinned heading. */
+app-careers-side {
+  position: sticky;
+  top: 16px;
 }
 
 .sort select {
@@ -221,6 +233,11 @@
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  /* The sidebar sits under the list on narrow screens. */
+  app-careers-side {
+    position: static;
   }
 }
 
