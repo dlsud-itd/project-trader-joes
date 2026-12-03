@@ -106,7 +106,6 @@ describe('Careers page', () => {
     ]);
 
     expect(titles()).toEqual(['Software Developer', 'HR Associate']);
-    expect(text()).toContain('2 open roles · 2 departments');
     expect(text()).toContain('All roles · 2');
     const link = fixture.debugElement.query(By.css('a.card'))
       .nativeElement as HTMLAnchorElement;

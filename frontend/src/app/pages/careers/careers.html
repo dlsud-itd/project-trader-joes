@@ -1,14 +1,6 @@
 <!-- Dark band across the full width, under the header. -->
 <section class="hero">
   <div class="hero__inner">
-    @if (!isLoading() && postings().length) {
-      <span class="hero__count">
-        {{ postings().length }} open
-        {{ postings().length === 1 ? 'role' : 'roles' }} ·
-        {{ departments().length }}
-        {{ departments().length === 1 ? 'department' : 'departments' }}
-      </span>
-    }
     <h1>Work with us. <span>Find your next role.</span></h1>
 
     <label class="search">
