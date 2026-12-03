@@ -5,10 +5,11 @@ import { finalize, from, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import { AuthService } from '../../core/auth/auth.service';
+import { ApplicantAuth } from '../applicant-auth';
 
 @Component({
   selector: 'app-applicant-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ApplicantAuth, ReactiveFormsModule, RouterLink],
   templateUrl: './applicant-login.html',
   styleUrl: './applicant-login.scss',
 })

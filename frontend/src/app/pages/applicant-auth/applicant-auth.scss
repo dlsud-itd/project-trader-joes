@@ -1,0 +1,177 @@
+/* A split card: dark panel on the left, the form on the right. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  max-width: 880px;
+  margin: 32px auto;
+  overflow: hidden;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius-lg);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 32px;
+  overflow: hidden;
+  background: var(--tf-ink);
+  color: #a9b6c3;
+
+  /* Same grid texture and glow as the staff sign-in panel. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  &::before {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 4%) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 4%) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  &::after {
+    background: radial-gradient(
+      360px circle at 20% 15%,
+      rgb(91 46 229 / 32%),
+      transparent 70%
+    );
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  &__lead {
+    margin: 0;
+    color: #fff;
+    font-family: var(--tf-font-display);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.15;
+
+    span {
+      display: block;
+      color: #b9a6ff;
+    }
+  }
+}
+
+.sample {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: var(--tf-radius);
+  background: rgb(255 255 255 / 4%);
+
+  &__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13.5px;
+  }
+
+  &__role {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  &__status {
+    color: #fbbf5b;
+    font-weight: 600;
+  }
+
+  &__steps {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .is-done {
+      color: #e8eef3;
+    }
+
+    .is-current {
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid rgb(255 255 255 / 30%);
+  border-radius: 50%;
+
+  .is-done & {
+    border-color: #8d84ea;
+    background: #8d84ea;
+  }
+
+  .is-current & {
+    border-color: #fbbf5b;
+    box-shadow: 0 0 0 4px rgb(251 191 91 / 20%);
+    animation: pulse 2s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgb(251 191 91 / 5%);
+  }
+}
+
+.form {
+  display: grid;
+  align-content: center;
+  gap: 18px;
+  padding: 40px 44px;
+
+  h1 {
+    font-size: var(--tf-title);
+  }
+}
+
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: 1fr;
+    margin: 16px auto;
+  }
+
+  .panel {
+    padding: 24px;
+  }
+
+  .sample {
+    display: none;
+  }
+
+  .form {
+    padding: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+  }
+}

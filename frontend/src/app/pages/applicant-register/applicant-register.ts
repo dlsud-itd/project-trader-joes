@@ -6,12 +6,13 @@ import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
 import { AuthService } from '../../core/auth/auth.service';
 import { notBlank } from '../../shared/validators';
+import { ApplicantAuth } from '../applicant-auth';
 
 const NAME_MAX_LENGTH = 100;
 
 @Component({
   selector: 'app-applicant-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ApplicantAuth, ReactiveFormsModule, RouterLink],
   templateUrl: './applicant-register.html',
   styleUrl: './applicant-register.scss',
 })

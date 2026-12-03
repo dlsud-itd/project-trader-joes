@@ -1,0 +1,22 @@
+<aside class="panel" aria-hidden="true">
+  <p class="panel__lead">Apply once. <span>Follow it all the way.</span></p>
+
+  <div class="sample">
+    <div class="sample__top">
+      <span class="sample__role">Frontend Developer</span>
+      <span class="sample__status">Interview</span>
+    </div>
+    <ol class="sample__steps">
+      @for (step of steps; track step.label) {
+        <li [class]="'is-' + step.state">
+          <span class="dot"></span>{{ step.label }}
+        </li>
+      }
+    </ol>
+  </div>
+</aside>
+
+<div class="form">
+  <h1>{{ heading() }}</h1>
+  <ng-content />
+</div>
