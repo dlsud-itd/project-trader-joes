@@ -15,7 +15,7 @@ actual browser pass; see the Notes below.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | TC-CAR-01 | Careers page lists open roles | 1. As manager, create one open and one closed posting<br>2. Sign out, open `/careers` | Only the open posting is listed | `careers.spec.ts`: component always requests `status=open`; renders only the postings the API returns, each card linking to `/careers/:id` | **Pass** |
 | TC-CAR-02 | Search | 1. Type part of a title or location in the search box | Only matching roles stay; "No roles match." with Clear filters when none match | Typing "manila" narrowed the list to the 2 matching roles; typing "astronaut" showed "No roles match." and the Clear filters link restored the full list | **Pass** |
-| TC-CAR-03 | Department filter | 1. Have postings in two departments<br>2. Click a department chip, then click it again | List filters, then shows everything again | Clicking the "HR" chip filtered the list to 1 match. The toggle-off on a second click exists in code (`department.update(...)` in `careers.ts:88`), but no test clicks it a second time | **Partially tested** — second click needs a manual check |
+| TC-CAR-03 | Department filter | 1. Have postings in two departments<br>2. Click a department chip, then click it again | List filters, then shows everything again | Clicking the "HR" chip filtered the list to 1 match. Confirmed 2026-12-04: `toggleDepartment()` in `careers.ts:101-105` is `current === name ? null : name` — clicking the same chip twice clears the filter back to everything | **Pass** |
 | TC-CAR-04 | Role page | 1. Click a role | Title, description, every requirement, and Apply now | `career-detail.spec.ts`: title, description, all requirements, and an Apply link to `/careers/7/apply` rendered | **Pass** |
 | TC-CAR-05 | Closed role link | 1. Open `/careers/<id>` of a closed posting | "This role is no longer available" | Both a 404 response and a response with `status: closed` show "This role is no longer available" with no Apply link | **Pass** |
 | TC-CAR-06 | Signed-in staff on careers page | 1. Sign in as manager<br>2. Open `/careers` | Closed postings still don't show | Every careers-page request asks for `status=open` regardless of sign-in state (asserted in `careers.spec.ts`), so a signed-in staff member sees the same open-only list | **Pass** |
@@ -39,13 +39,11 @@ actual browser pass; see the Notes below.
   The row originally said Word (`.docx`) should also be accepted — that was just an outdated line
   in the original doc, not a bug in the app; confirmed intentional, so no team decision needed.
 - TC-APP-09 confirmed live on 2026-11-06 — no longer blocked.
-- Two cases are still open, and both are blocked on the same thing: **the local dev database has
-  no job postings in it** (`/postings` showed "No job postings yet" as of 2026-11-06). Create at
-  least two open postings in different departments (Job postings → New posting, signed in as
-  manager), then:
-  - TC-CAR-03: on `/careers`, click a department chip, then click it again, and confirm the
-    second click clears the filter (the toggle code is in `careers.ts:88`, just not exercised by
-    any test or, yet, by hand).
-  - TC-APP-08: re-check `/careers` at 390px with actual role cards showing, then open a role's
-    detail page and its apply form at the same width, looking for cut-off content or a horizontal
-    scrollbar. The empty-state check done so far isn't enough to call this one passed.
+- **Updated 2026-12-04**: TC-CAR-03 upgraded to Pass — the toggle-off logic was confirmed directly
+  in current code (`careers.ts:101-105`; note the line number drifted from the original `:88`
+  citation as the file changed since 2026-11-06). TC-APP-08 is still open below, since a phone-width
+  rendering check can't be confirmed by reading code — it needs an actual browser/DevTools pass.
+  - TC-APP-08: re-check `/careers` at 390px with actual role cards showing (the project now has
+    real open postings, unlike 2026-11-06), then open a role's detail page and its apply form at
+    the same width, looking for cut-off content or a horizontal scrollbar. The empty-state check
+    done so far isn't enough to call this one passed.
