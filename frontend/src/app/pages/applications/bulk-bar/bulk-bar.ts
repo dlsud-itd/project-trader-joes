@@ -14,19 +14,20 @@ import {
 } from '../../../core/applications';
 import { RejectReasonPicker } from '../../../shared/reject-reason';
 
-/** Stages a manager can move several applicants to (never Declined). */
+/**
+ * Stages a manager can move several applicants to. No Offer or Declined:
+ * offers go out one at a time, after a recommendation is reviewed.
+ */
 export const BULK_STAGES: readonly KanbanStage[] = [
   KanbanStage.APPLIED,
   KanbanStage.SCREENING,
   KanbanStage.INTERVIEW,
-  KanbanStage.OFFER,
   KanbanStage.REJECTED,
 ];
 
 /** Moving to these emails every applicant moved. */
 const EMAILED: readonly KanbanStage[] = [
   KanbanStage.INTERVIEW,
-  KanbanStage.OFFER,
   KanbanStage.REJECTED,
 ];
 
