@@ -1,4 +1,11 @@
-import { Component, computed, input, model } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  model,
+} from '@angular/core';
 
 /** Page numbers shown on each side of the current page. */
 const NEIGHBOURS = 1;
@@ -24,7 +31,8 @@ export function pageOf<T>(
 /**
  * "Showing 11–20 of 34" with Previous, page numbers, and Next. Hidden when
  * everything fits on one page. Bind `[(page)]`; the list does the slicing
- * with pageOf().
+ * with pageOf(). Changing page scrolls back up to the start of the list's
+ * section if it has scrolled out of view.
  */
 @Component({
   selector: 'app-pager',
@@ -32,6 +40,8 @@ export function pageOf<T>(
   styleUrl: './pager.scss',
 })
 export class Pager {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   /** The current page, starting at 1. */
   readonly page = model.required<number>();
   readonly total = input.required<number>();
@@ -66,6 +76,22 @@ export class Pager {
   });
 
   protected go(page: number): void {
-    this.page.set(Math.min(Math.max(page, 1), this.pageCount()));
+    const next = Math.min(Math.max(page, 1), this.pageCount());
+    if (next === this.page()) return;
+    this.page.set(next);
+    this.scrollToListStart();
+  }
+
+  /** Brings the top of the list back into view, so page 2 starts at its top. */
+  private scrollToListStart(): void {
+    const section = this.host.nativeElement.parentElement;
+    if (!section || section.getBoundingClientRect().top >= 0) return;
+    const isCalm = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    section.scrollIntoView({
+      block: 'start',
+      behavior: isCalm ? 'auto' : 'smooth',
+    });
   }
 }

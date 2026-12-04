@@ -1,4 +1,8 @@
-import { ApplicationRow, KanbanStage } from '../../../core/applications';
+import {
+  ApplicationRow,
+  KanbanStage,
+  RecommendationStatus,
+} from '../../../core/applications';
 import { TEST_APPLICATIONS } from '../test-applications';
 import {
   activeFilterCount,
@@ -234,32 +238,39 @@ describe('review and "my postings" filters', () => {
     ]);
   });
 
-  it('keeps only my assigned postings when "My postings" is on', () => {
-    const qa = new Set([2]);
-    const mine = TEST_APPLICATIONS.filter((r: ApplicationRow) =>
-      matchesQuery(r, { ...DEFAULT_QUERY, assignedOnly: true }, NOW, qa),
+  it('finds applicants recommended for an offer', () => {
+    const recommended = TEST_APPLICATIONS.map((r: ApplicationRow, i: number) =>
+      i === 0
+        ? {
+            ...r,
+            offer_recommendation: {
+              id: 1,
+              application_id: r.id,
+              status: RecommendationStatus.PENDING,
+              note: 'Strong.',
+              created_at: '2026-12-03T00:00:00Z',
+              recommended_by: null,
+              decided_by: null,
+              decided_at: null,
+              decision_note: null,
+            },
+          }
+        : r,
     );
-    expect(names(mine)).toEqual([
-      'Kenji Watanabe',
-      'Sofia Alvarez',
-      'Daniel Okafor',
-    ]);
+    const found = recommended.filter((r: ApplicationRow) =>
+      matchesQuery(
+        r,
+        { ...DEFAULT_QUERY, review: ReviewFilter.RECOMMENDED },
+        NOW,
+      ),
+    );
+    expect(found.map((r) => r.id)).toEqual([TEST_APPLICATIONS[0].id]);
   });
 
-  it('ignores "My postings" until the assignments are known', () => {
-    expect(found({ assignedOnly: true })).toHaveLength(
-      TEST_APPLICATIONS.length,
-    );
-  });
-
-  it('counts both as filters in use', () => {
+  it('counts the review filter as a filter in use', () => {
     expect(
-      activeFilterCount({
-        ...DEFAULT_QUERY,
-        review: ReviewFilter.UNRATED,
-        assignedOnly: true,
-      }),
-    ).toBe(2);
+      activeFilterCount({ ...DEFAULT_QUERY, review: ReviewFilter.UNRATED }),
+    ).toBe(1);
   });
 });
 
@@ -280,7 +291,6 @@ describe('queryFromParams', () => {
           stage: 'Interview',
           applied: '7',
           review: 'unrated',
-          mine: '1',
         }),
       ),
     ).toEqual({
@@ -289,7 +299,6 @@ describe('queryFromParams', () => {
       stage: KanbanStage.INTERVIEW,
       applied: AppliedWithin.WEEK,
       review: ReviewFilter.UNRATED,
-      assignedOnly: true,
     });
   });
 
@@ -315,7 +324,6 @@ describe('queryFromParams', () => {
           stage: 'Hired',
           applied: '365',
           review: 'maybe',
-          mine: 'yes',
         }),
       ),
     ).toEqual(DEFAULT_QUERY);

@@ -1,0 +1,84 @@
+<div class="bar" role="region" aria-label="Move selected applicants">
+  <span class="bar__count"
+    ><b>{{ rows().length }}</b> selected</span
+  >
+  <label class="bar__stage">
+    <span>Move to</span>
+    <select #stageMenu [disabled]="busy()" (change)="pick(stageMenu.value)">
+      <option value="" [selected]="!stage()" disabled>Choose a stage</option>
+      @for (s of stages; track s) {
+        <option [value]="s" [selected]="s === stage()">{{ s }}</option>
+      }
+    </select>
+  </label>
+  <button
+    class="tf-btn tf-btn--primary tf-btn--sm"
+    type="button"
+    [disabled]="busy() || !stage() || !toMove().length"
+    (click)="ask()"
+  >
+    {{ busy() ? 'Moving…' : 'Move ' + toMove().length }}
+  </button>
+  <button
+    class="tf-btn tf-btn--ghost tf-btn--sm"
+    type="button"
+    [disabled]="busy()"
+    (click)="clear.emit()"
+  >
+    Clear
+  </button>
+  @if (stage() && already().length) {
+    <span class="bar__note"
+      >{{ already().length }} already at {{ stage() }}</span
+    >
+  }
+</div>
+
+<dialog
+  #bulkDialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="bulk-title"
+  (cancel)="cancel()"
+>
+  @if (stage(); as s) {
+    <h2 id="bulk-title">
+      Move {{ toMove().length }}
+      {{ toMove().length === 1 ? 'applicant' : 'applicants' }} to {{ s }}?
+    </h2>
+    <p>{{ names() }}</p>
+    @if (isEmailed()) {
+      <div
+        class="tf-alert tf-dialog--confirm__others"
+        [class.tf-alert--error]="isFinal()"
+        [class.tf-alert--info]="!isFinal()"
+      >
+        Each of them will be emailed about the move to {{ s }}. The emails go
+        out right away and can’t be taken back.
+        @if (isInterview()) {
+          Next, you’ll pick an interview time for each of them in turn. You can
+          skip any and schedule them later from their card.
+        }
+      </div>
+    }
+    @if (isFinal()) {
+      <app-reject-reason [(reason)]="reason" />
+    }
+    <p class="note">
+      Each move follows the usual rules, so some may be skipped. You’ll see
+      which.
+    </p>
+    <div class="tf-dialog--confirm__actions">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="cancel()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        [class]="'tf-btn ' + (isFinal() ? 'tf-btn--danger' : 'tf-btn--primary')"
+        [disabled]="isFinal() && !reason()"
+        (click)="confirm()"
+      >
+        Move {{ toMove().length }}{{ isEmailed() ? ' and email' : '' }}
+      </button>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,36 @@
+<app-applicant-showcase />
+
+<main class="tf-auth__side">
+  <a class="tf-auth__corner" [routerLink]="paths.CAREERS"
+    >Browse open roles <span aria-hidden="true">→</span></a
+  >
+
+  <div class="tf-auth__form">
+    <h1>{{ heading() }}</h1>
+    <p class="tf-auth__sub">{{ subtitle() }}</p>
+
+    <nav class="tabs" aria-label="Account">
+      <a
+        [routerLink]="paths.APPLICANT_LOGIN"
+        [queryParams]="tabParams()"
+        [class.is-active]="mode() === 'login'"
+        [attr.aria-current]="mode() === 'login' ? 'page' : null"
+        >Sign in</a
+      >
+      <a
+        [routerLink]="paths.APPLICANT_REGISTER"
+        [queryParams]="tabParams()"
+        [class.is-active]="mode() === 'register'"
+        [attr.aria-current]="mode() === 'register' ? 'page' : null"
+        >Create account</a
+      >
+    </nav>
+
+    <ng-content />
+
+    <p class="tf-auth__foot">
+      Work at the company?
+      <a [routerLink]="paths.LOGIN">Staff sign in</a>
+    </p>
+  </div>
+</main>

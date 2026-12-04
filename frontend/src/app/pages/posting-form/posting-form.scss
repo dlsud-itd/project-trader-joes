@@ -64,6 +64,31 @@
   gap: 16px;
 }
 
+.pay {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+
+  legend {
+    padding: 0 6px;
+    font-weight: 700;
+  }
+
+  .optional {
+    margin-left: 4px;
+    color: var(--tf-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  > .tf-hint {
+    margin: -4px 0 0;
+  }
+}
+
 .split {
   display: flex;
   justify-content: space-between;

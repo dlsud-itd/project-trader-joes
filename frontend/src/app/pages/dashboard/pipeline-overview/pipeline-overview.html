@@ -1,0 +1,140 @@
+<section class="panel stages" aria-labelledby="stages-title">
+  <header class="head">
+    <h2 id="stages-title">
+      Stages
+      @if (focused(); as p) {
+        <span class="head__for">· {{ p.title }}</span>
+      }
+    </h2>
+  </header>
+
+  <div class="cards" role="group" aria-label="Pipeline stages">
+    @for (card of cards(); track card.stage) {
+      <button
+        type="button"
+        class="card"
+        [class]="'card s-' + card.stage"
+        [class.is-selected]="selectedStage() === card.stage"
+        [attr.aria-pressed]="selectedStage() === card.stage"
+        (click)="pickStage(card.stage)"
+      >
+        <span class="card__name">
+          <span class="card__step">{{ card.step }}</span> {{ card.stage }}
+        </span>
+        <span class="card__count">{{ card.count | number }}</span>
+        <span class="track"
+          ><span class="track__fill" [style.width.%]="card.share"></span
+        ></span>
+        <span class="card__hint">
+          @if (card.count) {
+            {{ card.share }}% of active
+          } @else {
+            No one yet
+          }
+        </span>
+      </button>
+    }
+  </div>
+
+  <!-- Out of the pipeline: the applicant declined, or the team said no -->
+  @for (row of closedRows(); track row.stage) {
+    <button
+      type="button"
+      [class]="'rejected s-' + row.stage"
+      [class.is-selected]="selectedStage() === row.stage"
+      [attr.aria-pressed]="selectedStage() === row.stage"
+      (click)="pickStage(row.stage)"
+    >
+      <span class="rejected__name">
+        <span class="dot" aria-hidden="true"></span> {{ row.stage }}
+        <strong>{{ row.count | number }}</strong>
+      </span>
+      <span class="rejected__hint"
+        >{{ row.share }}% of all candidates · out of pipeline</span
+      >
+    </button>
+  }
+
+  @if (footerLink(); as l) {
+    <footer class="foot">
+      @if (selectedStage(); as stage) {
+        <span>Showing postings with {{ stage }} candidates.</span>
+      } @else if (focused(); as p) {
+        <span>Showing {{ p.title }} only.</span>
+      }
+      <a [routerLink]="l.path" [queryParams]="l.queryParams"
+        >Open in Applications →</a
+      >
+      <button type="button" class="foot__clear" (click)="clear()">Clear</button>
+    </footer>
+  }
+</section>
+
+<section class="panel postings" aria-labelledby="postings-title">
+  <header>
+    <h2 id="postings-title">By posting</h2>
+  </header>
+
+  @for (p of shown(); track p.id) {
+    <button
+      type="button"
+      class="posting"
+      [class.is-selected]="focusedId() === p.id"
+      [attr.aria-pressed]="focusedId() === p.id"
+      (click)="pickPosting(p)"
+    >
+      <span class="posting__top">
+        <span class="posting__title">{{ p.title }}</span>
+        <span class="posting__count">{{ p.candidates | number }}</span>
+      </span>
+      <span class="posting__sub"
+        >{{ p.department }} · {{ p.active }} active</span
+      >
+      @if (p.candidates) {
+        <span class="segments" aria-hidden="true">
+          @for (s of postingStages(p); track s) {
+            <span
+              [class]="'seg s-' + s"
+              [class.is-dim]="selectedStage() && selectedStage() !== s"
+              [style.flex-grow]="p.stages[s]"
+            ></span>
+          }
+        </span>
+        <span class="counts">
+          @for (s of postingStages(p); track s) {
+            <span [class]="'s-' + s"
+              ><span class="dot" aria-hidden="true"></span>
+              <strong>{{ p.stages[s] }}</strong> {{ s }}</span
+            >
+          }
+        </span>
+      }
+    </button>
+  } @empty {
+    <p class="sub">
+      {{
+        selectedStage()
+          ? 'No postings have candidates in this stage.'
+          : 'No applicants yet.'
+      }}
+    </p>
+  }
+
+  @if (hidden() > 0) {
+    <button type="button" class="more" (click)="showAll.set(true)">
+      Show {{ hidden() }} more
+    </button>
+  } @else if (showAll() && matching().length > postingsShown) {
+    <button type="button" class="more" (click)="showAll.set(false)">
+      Show fewer
+    </button>
+  }
+
+  @if (!selectedStage() && withoutApplicants() > 0) {
+    <a class="empty-postings" [routerLink]="postingsPath">
+      +{{ withoutApplicants() }}
+      {{ withoutApplicants() === 1 ? 'posting' : 'postings' }} with no
+      applicants yet
+    </a>
+  }
+</section>

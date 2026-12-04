@@ -6,6 +6,7 @@ const valid = {
   job_posting_id: 1,
   full_name: 'Juan Dela Cruz',
   email: 'juan@example.com',
+  accepted_privacy: true,
 };
 
 async function check(body: object) {
@@ -50,6 +51,7 @@ describe('CreateApplicationDto', () => {
       job_posting_id: 'abc',
       full_name: 'J',
       email: 'not-an-email',
+      accepted_privacy: true,
     });
     expect(fields.sort()).toEqual(['email', 'full_name', 'job_posting_id']);
   });
@@ -99,5 +101,13 @@ describe('CreateApplicationDto', () => {
     expect((await check({ ...valid, kanban_stage: 'Offer' })).fields).toEqual([
       'kanban_stage',
     ]);
+  });
+
+  it('needs the privacy notice ticked', async () => {
+    const { accepted_privacy: _a, ...unticked } = valid;
+    expect((await check(unticked)).fields).toEqual(['accepted_privacy']);
+    expect((await check({ ...valid, accepted_privacy: false })).fields).toEqual(
+      ['accepted_privacy'],
+    );
   });
 });

@@ -52,8 +52,6 @@ type FilterChip = { key: MoreFilter; label: string };
 export class SearchToolbar {
   readonly query = input<ApplicantQuery>(DEFAULT_QUERY);
   readonly postings = input<PostingOption[]>([]);
-  /** Recruiters can narrow the list to the postings they are assigned to. */
-  readonly canFilterMine = input(false);
   readonly queryChange = output<ApplicantQuery>();
 
   private readonly fb = inject(FormBuilder);
@@ -64,7 +62,6 @@ export class SearchToolbar {
     applied: AppliedWithin.ANY,
     resume: ResumeFilter.ANY,
     review: ReviewFilter.ANY,
-    assignedOnly: false,
     sort: SortOption.FIT_HIGH,
     thenBy: this.fb.control<SortOption | null>(SortOption.NEWEST),
   });

@@ -46,6 +46,7 @@ describe('buildSummary', () => {
       { stage: 'Screening', count: 0 },
       { stage: 'Interview', count: 1 },
       { stage: 'Offer', count: 1 },
+      { stage: 'Declined', count: 0 },
       { stage: 'Rejected', count: 4 },
     ]);
     expect(summary.generated_at).toBe(NOW.toISOString());
@@ -58,6 +59,7 @@ describe('buildSummary', () => {
       stageRows: [
         row(1, 'Applied', 1),
         row(2, 'Applied', 2),
+        row(2, 'Declined', 1),
         row(2, 'Rejected', 4),
         row(3, 'Offer', 9),
       ],
@@ -65,12 +67,14 @@ describe('buildSummary', () => {
     });
 
     expect(by_posting.map((p) => p.id)).toEqual([2, 1, 3]);
-    expect(by_posting[0]).toMatchObject({ candidates: 6, active: 2 });
+    // Declined and Rejected are out of the pipeline, so not active.
+    expect(by_posting[0]).toMatchObject({ candidates: 7, active: 2 });
     expect(by_posting[0].stages).toEqual({
       Applied: 2,
       Screening: 0,
       Interview: 0,
       Offer: 0,
+      Declined: 1,
       Rejected: 4,
     });
   });
@@ -99,7 +103,52 @@ describe('buildSummary', () => {
     });
 
     expect(summary.candidates.total).toBe(0);
-    expect(summary.stages.map((s) => s.count)).toEqual([0, 0, 0, 0, 0]);
+    expect(summary.stages.map((s) => s.count)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(summary.by_posting).toEqual([]);
+    expect(summary.offers_to_approve).toBe(0);
+    expect(summary.waiting_offers).toEqual([]);
+    expect(summary.offers_unanswered).toBe(0);
+    expect(summary.unanswered_offers).toEqual([]);
+  });
+
+  it('passes the offers waiting on the applicant through', () => {
+    const unanswered = {
+      application_id: 9,
+      full_name: 'Ana Cruz',
+      posting_title: 'QA Analyst',
+      offered_at: new Date('2026-11-20T00:00:00Z'),
+    };
+    const summary = buildSummary({
+      scope: 'all',
+      postings: [],
+      stageRows: [],
+      awaitingYourRating: 0,
+      offersUnanswered: 3,
+      unansweredOffers: [unanswered],
+    });
+    expect(summary.offers_unanswered).toBe(3);
+    expect(summary.unanswered_offers).toEqual([unanswered]);
+  });
+
+  it('passes the waiting offer recommendations through', () => {
+    const waiting = {
+      application_id: 11,
+      full_name: 'Ana Reyes',
+      posting_title: 'QA Analyst',
+      recommended_by: 'Ally Cruz',
+      note: 'Strong in the interview.',
+      recommended_at: NOW,
+    };
+    const summary = buildSummary({
+      scope: 'all',
+      postings: POSTINGS,
+      stageRows: [],
+      awaitingYourRating: 0,
+      offersToApprove: 7,
+      waitingOffers: [waiting],
+    });
+
+    expect(summary.offers_to_approve).toBe(7);
+    expect(summary.waiting_offers).toEqual([waiting]);
   });
 });

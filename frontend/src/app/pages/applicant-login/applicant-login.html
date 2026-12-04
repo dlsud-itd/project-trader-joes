@@ -1,62 +1,84 @@
-<header class="head">
-  <h1>Sign in</h1>
-  <p>For applicants tracking their job application.</p>
-</header>
-
-<form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-  @if (error(); as message) {
-    <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
-  }
-
-  <div class="tf-field">
-    <label for="email">Email</label>
-    <input
-      id="email"
-      type="email"
-      autocomplete="email"
-      formControlName="email"
-      placeholder="you@example.com"
-      [class.is-invalid]="showError('email')"
-      [attr.aria-invalid]="showError('email')"
-    />
-    @if (showError('email')) {
-      <span class="tf-error">Enter a valid email address.</span>
+<app-applicant-auth
+  heading="Welcome back"
+  subtitle="Sign in to see where your applications stand."
+  mode="login"
+  [returnUrl]="returnUrl()"
+>
+  <form class="fields" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (isWrongPortal()) {
+      <div class="tf-alert tf-alert--info" role="alert">
+        <span>
+          This sign-in is for applicants.
+          <a
+            [routerLink]="otherLogin"
+            [queryParams]="{ email: form.controls.email.value }"
+            >Staff sign in here →</a
+          >
+        </span>
+      </div>
     }
-  </div>
+    @if (error(); as message) {
+      <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    }
 
-  <div class="tf-field">
-    <label for="password">Password</label>
-    <div class="password">
+    <div class="tf-field">
+      <label for="email">Email</label>
       <input
-        id="password"
-        [type]="showPassword() ? 'text' : 'password'"
-        autocomplete="current-password"
-        formControlName="password"
-        [class.is-invalid]="showError('password')"
-        [attr.aria-invalid]="showError('password')"
+        id="email"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="you@example.com"
+        [class.is-invalid]="showError('email')"
+        [attr.aria-invalid]="showError('email')"
       />
-      <button
-        type="button"
-        class="password__toggle"
-        (click)="showPassword.set(!showPassword())"
-        [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-      >
-        {{ showPassword() ? 'Hide' : 'Show' }}
-      </button>
+      @if (showError('email')) {
+        <span class="tf-error">Enter a valid email address.</span>
+      }
     </div>
-    @if (showError('password')) {
-      <span class="tf-error">Enter your password.</span>
-    }
-  </div>
 
-  <button class="tf-btn tf-btn--primary" type="submit" [disabled]="submitting()">
-    @if (submitting()) {
-      <span class="tf-spinner" aria-hidden="true"></span>
-      Signing in…
-    } @else {
-      Sign in
-    }
-  </button>
+    <div class="tf-field">
+      <label for="password">Password</label>
+      <div class="password">
+        <input
+          id="password"
+          [type]="showPassword() ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="password"
+          [class.is-invalid]="showError('password')"
+          [attr.aria-invalid]="showError('password')"
+        />
+        <button
+          type="button"
+          class="password__toggle"
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+        >
+          {{ showPassword() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+      @if (showError('password')) {
+        <span class="tf-error">Enter your password.</span>
+      }
+      <a
+        class="forgot"
+        [routerLink]="forgotPath"
+        [queryParams]="{ email: form.controls.email.value || null }"
+        >Forgot password?</a
+      >
+    </div>
 
-  <p class="card__note">New here? <a routerLink="/careers/register">Create an account</a></p>
-</form>
+    <button
+      class="tf-btn tf-btn--primary"
+      type="submit"
+      [disabled]="submitting()"
+    >
+      @if (submitting()) {
+        <span class="tf-spinner" aria-hidden="true"></span>
+        Signing in…
+      } @else {
+        Sign in <span aria-hidden="true">→</span>
+      }
+    </button>
+  </form>
+</app-applicant-auth>

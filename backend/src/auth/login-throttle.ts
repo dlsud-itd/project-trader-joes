@@ -35,14 +35,14 @@ export class LoginThrottle {
   private readonly attempts = new Map<string, Attempts>();
 
   /** Throws 429 while this key is paused. */
-  assertAllowed(key: string): void {
+  assertAllowed(key: string, what = 'sign-in attempts'): void {
     const now = Date.now();
     const lockedUntil = this.attempts.get(key)?.lockedUntil ?? 0;
     if (lockedUntil <= now) return;
     const minutes = Math.ceil((lockedUntil - now) / MINUTE_MS);
     const unit = minutes === 1 ? 'minute' : 'minutes';
     throw new HttpException(
-      `Too many sign-in attempts. Try again in ${minutes} ${unit}.`,
+      `Too many ${what}. Try again in ${minutes} ${unit}.`,
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }

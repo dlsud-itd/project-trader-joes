@@ -76,6 +76,25 @@ export const guestGuard: CanActivateFn = (): Observable<boolean | UrlTree> => {
 };
 
 /**
+ * For the bare site address ("/"), which has no page of its own. Signed-in
+ * staff go to their dashboard; everyone else (applicants, and visitors who
+ * aren't signed in) goes to the careers site. Staff sign in at /login.
+ */
+export const homeGuard: CanActivateFn = (): Observable<UrlTree> => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  return auth
+    .restoreSession()
+    .pipe(
+      map(() =>
+        router.createUrlTree([
+          auth.hasRole(...STAFF_ROLES) ? AppPath.DASHBOARD : AppPath.CAREERS,
+        ]),
+      ),
+    );
+};
+
+/**
  * Keeps applicants out of the staff area. Use after authGuard.
  * Angular runs it at the same time as authGuard, so after a page refresh it
  * waits for the session first; checking straight away would see nobody

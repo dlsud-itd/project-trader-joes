@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  Equals,
   IsEmail,
   IsString,
   Matches,
@@ -18,6 +19,10 @@ const PASSWORD_MAX_LENGTH = 72;
  * not a field here.
  */
 export class RegisterApplicantDto {
+  /** Ticked "I agree to the privacy notice". Must be true. */
+  @Equals(true, { message: 'Agree to the privacy notice to continue.' })
+  accepted_privacy: boolean;
+
   @IsEmail({}, { message: 'Enter a valid email address.' })
   @MaxLength(EMAIL_MAX_LENGTH, {
     message: `Email must be ${EMAIL_MAX_LENGTH} characters or fewer.`,

@@ -116,6 +116,7 @@ describe('AuthService', () => {
       password: 'Password123',
       first_name: 'Ana',
       last_name: 'Cruz',
+      accepted_privacy: true,
     };
     auth.registerApplicant(body).subscribe();
 
@@ -125,5 +126,26 @@ describe('AuthService', () => {
       message: 'Account created successfully.',
       user: { ...manager, role: UserRole.APPLICANT },
     });
+  });
+
+  it('keeps the new token after changing the password', () => {
+    signIn();
+    auth.changePassword('OldPass123', 'NewPass123').subscribe();
+    http
+      .expectOne(`${environment.apiUrl}/auth/change-password`)
+      .flush({ message: 'Password changed.', token: 'fresh-token' });
+
+    expect(auth.token()).toBe('fresh-token');
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('fresh-token');
+  });
+
+  it('knows when the email is confirmed, after re-reading the user', () => {
+    signIn();
+    expect(auth.isEmailConfirmed()).toBe(false);
+    auth.refreshUser().subscribe();
+    http
+      .expectOne(ME_URL)
+      .flush({ ...manager, email_verified_at: '2026-12-04T00:00:00Z' });
+    expect(auth.isEmailConfirmed()).toBe(true);
   });
 });

@@ -37,6 +37,24 @@ type ProviderRequest = {
   body: unknown;
 };
 
+/** Extra options for one email. */
+export type SendOptions = {
+  /** Where replies go, e.g. the applicant who wrote to the team. */
+  replyTo?: EmailSender;
+  /** Files to attach, e.g. an "Add to calendar" invite. */
+  attachments?: EmailAttachment[];
+};
+
+/** A small file sent with the email. */
+export type EmailAttachment = {
+  name: string;
+  /** The file's text; sent base64-encoded. */
+  content: string;
+};
+
+const base64 = (text: string): string =>
+  Buffer.from(text, 'utf8').toString('base64');
+
 /** Thrown when the email provider can't be reached or refuses the email. */
 export class EmailError extends Error {}
 
@@ -68,15 +86,19 @@ export class EmailClient {
    * Returns false when email is turned off, true once the provider
    * accepts it.
    */
-  async send(to: string, content: EmailContent): Promise<boolean> {
+  async send(
+    to: string,
+    content: EmailContent,
+    options: SendOptions = {},
+  ): Promise<boolean> {
     const brevoKey = this.config.get<string>('BREVO_API_KEY');
     if (brevoKey) {
-      await this.sendWithBrevo(brevoKey, to, content);
+      await this.sendWithBrevo(brevoKey, to, content, options);
       return true;
     }
     const resendKey = this.config.get<string>('RESEND_API_KEY');
     if (resendKey) {
-      await this.sendWithResend(resendKey, to, content);
+      await this.sendWithResend(resendKey, to, content, options);
       return true;
     }
     this.logger.debug(`Email turned off; not sent: "${content.subject}"`);
@@ -87,6 +109,7 @@ export class EmailClient {
     apiKey: string,
     to: string,
     { subject, html, text }: EmailContent,
+    { replyTo, attachments }: SendOptions,
   ): Promise<void> {
     const from = this.config.get<string>('EMAIL_FROM');
     if (!from) {
@@ -99,6 +122,13 @@ export class EmailClient {
       body: {
         sender: parseSender(from),
         to: [{ email: to }],
+        ...(replyTo && { replyTo }),
+        ...(attachments?.length && {
+          attachment: attachments.map((a: EmailAttachment) => ({
+            name: a.name,
+            content: base64(a.content),
+          })),
+        }),
         subject,
         htmlContent: html,
         textContent: text,
@@ -110,11 +140,25 @@ export class EmailClient {
     apiKey: string,
     to: string,
     { subject, html, text }: EmailContent,
+    { replyTo, attachments }: SendOptions,
   ): Promise<void> {
     const from = this.config.get<string>('EMAIL_FROM') || DEFAULT_EMAIL_FROM;
     await this.post(EmailProvider.RESEND, RESEND_URL, {
       headers: { Authorization: `Bearer ${apiKey}` },
-      body: { from, to: [to], subject, html, text },
+      body: {
+        from,
+        to: [to],
+        ...(replyTo && { reply_to: replyTo.email }),
+        ...(attachments?.length && {
+          attachments: attachments.map((a: EmailAttachment) => ({
+            filename: a.name,
+            content: base64(a.content),
+          })),
+        }),
+        subject,
+        html,
+        text,
+      },
     });
   }
 

@@ -1,0 +1,169 @@
+<dialog
+  #dialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="interview-title"
+  (cancel)="close($event)"
+>
+  <h2 id="interview-title">
+    {{ editing() ? 'Reschedule interview' : 'Schedule an interview' }}
+    @if (step(); as at) {
+      <span class="step">· {{ at }}</span>
+    }
+  </h2>
+  <p>
+    With {{ applicantName() }}. They'll get an email with the details and an
+    "Add to calendar" file. Times are in PH time.
+  </p>
+
+  <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="row">
+      <label class="tf-field">
+        <span>Date</span>
+        <input
+          type="date"
+          formControlName="date"
+          [min]="minDate()"
+          [class.is-invalid]="fieldMissing('date') || showError('past')"
+        />
+      </label>
+      <label class="tf-field">
+        <span>Start time</span>
+        <input
+          type="time"
+          formControlName="time"
+          step="900"
+          [class.is-invalid]="fieldMissing('time') || showError('past')"
+        />
+      </label>
+      <label class="tf-field">
+        <span>Length</span>
+        <select formControlName="duration_minutes">
+          @for (m of lengths; track m) {
+            <option [ngValue]="m">
+              {{
+                m < 60 ? m + ' min' : m / 60 + (m === 60 ? ' hour' : ' hours')
+              }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    @if (fieldMissing('date') || fieldMissing('time')) {
+      <span class="tf-error">Pick a date and a start time.</span>
+    } @else if (showError('past')) {
+      <span class="tf-error">Pick a time in the future.</span>
+    }
+
+    <fieldset class="modes">
+      <legend>How</legend>
+      <label [class.is-selected]="isOnline()">
+        <input
+          type="radio"
+          formControlName="mode"
+          [value]="InterviewMode.ONLINE"
+        />
+        Online
+      </label>
+      <label [class.is-selected]="!isOnline()">
+        <input
+          type="radio"
+          formControlName="mode"
+          [value]="InterviewMode.IN_PERSON"
+        />
+        In person
+      </label>
+    </fieldset>
+
+    @if (isOnline()) {
+      <label class="tf-field">
+        <span>Meeting link</span>
+        <input
+          type="url"
+          formControlName="meeting_url"
+          maxlength="500"
+          placeholder="https://meet.google.com/…"
+          [class.is-invalid]="showError('meetingUrl')"
+        />
+        @if (showError('meetingUrl')) {
+          <span class="tf-error"
+            >Enter the full meeting link, starting with https://</span
+          >
+        }
+      </label>
+    } @else {
+      <label class="tf-field">
+        <span>Address</span>
+        <input
+          formControlName="location"
+          maxlength="255"
+          placeholder="e.g. 5F, Tower One, Ayala Ave, Makati City"
+          [class.is-invalid]="showError('location')"
+        />
+        @if (showError('location')) {
+          <span class="tf-error">Enter where the interview is.</span>
+        }
+      </label>
+    }
+
+    <label class="tf-field">
+      <span>Notes for the applicant <small>(optional)</small></span>
+      <textarea
+        formControlName="notes"
+        rows="2"
+        [maxlength]="notesMax"
+        placeholder="e.g. Bring a valid ID. Ask for Maria at the front desk."
+      ></textarea>
+    </label>
+
+    @if (error(); as message) {
+      <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    }
+    @if (overlap(); as message) {
+      <div class="tf-alert tf-alert--info overlap" role="alert">
+        <span>{{ message }} Pick another time, or book it anyway.</span>
+        <button
+          class="tf-btn tf-btn--ghost tf-btn--sm"
+          type="button"
+          [disabled]="isSaving()"
+          (click)="save(true)"
+        >
+          Book anyway
+        </button>
+      </div>
+    }
+
+    <div class="actions">
+      @if (canSkip() && !editing()) {
+        <button
+          class="tf-link-btn skip"
+          type="button"
+          [disabled]="isSaving()"
+          (click)="skip()"
+        >
+          {{ skipLabel() }}
+        </button>
+      }
+      <button
+        class="tf-btn tf-btn--ghost"
+        type="button"
+        [disabled]="isSaving()"
+        (click)="close()"
+      >
+        {{ cancelLabel() }}
+      </button>
+      <button
+        class="tf-btn tf-btn--primary"
+        type="submit"
+        [disabled]="isSaving()"
+      >
+        {{
+          isSaving()
+            ? 'Saving…'
+            : editing()
+              ? 'Save and email'
+              : 'Schedule and email'
+        }}
+      </button>
+    </div>
+  </form>
+</dialog>

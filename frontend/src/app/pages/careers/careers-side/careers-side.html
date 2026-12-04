@@ -1,0 +1,84 @@
+@if (applications(); as apps) {
+  <section class="box" aria-labelledby="mine-title">
+    <div class="box__head">
+      <span class="box__icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16">
+          <rect x="3" y="2" width="10" height="12" rx="1.5" />
+          <path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3" />
+        </svg>
+      </span>
+      <div>
+        <h2 id="mine-title">Your applications</h2>
+        <p>
+          {{ apps.length }} sent · {{ atInterview() }} at interview
+          @if (offersToAnswer(); as n) {
+            ·
+            <strong class="box__offers"
+              >{{ n }} {{ n === 1 ? 'offer' : 'offers' }} to answer</strong
+            >
+          }
+        </p>
+      </div>
+    </div>
+
+    @if (apps.length) {
+      <ul class="mine">
+        @for (app of shown(); track app.id) {
+          <li>
+            <span class="mine__main">
+              <a [routerLink]="[paths.CAREERS, app.job_posting_id]">{{
+                app.posting_title
+              }}</a>
+              @if (app.can_respond) {
+                <a
+                  class="mine__hint is-offer"
+                  [routerLink]="paths.MY_APPLICATIONS"
+                  >Answer your offer →</a
+                >
+              } @else if (app.next_interview; as i) {
+                <span class="mine__hint"
+                  >Interview {{ when(i.scheduled_at) }}</span
+                >
+              }
+            </span>
+            <span
+              [class]="'tf-app-status tf-app-status--' + statusTone(app.status)"
+              >{{ app.status }}</span
+            >
+          </li>
+        }
+      </ul>
+    }
+    <a
+      class="tf-btn tf-btn--ghost tf-btn--sm box__all"
+      [routerLink]="paths.MY_APPLICATIONS"
+      >View all <span aria-hidden="true">→</span></a
+    >
+  </section>
+} @else {
+  <section class="box" aria-labelledby="track-title">
+    <h2 id="track-title">Track your applications</h2>
+    <p class="box__text">See where each application stands, in one place.</p>
+    <div class="box__buttons">
+      <a
+        class="tf-btn tf-btn--primary tf-btn--sm"
+        [routerLink]="paths.APPLICANT_REGISTER"
+        >Create account</a
+      >
+      <a
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        [routerLink]="paths.APPLICANT_LOGIN"
+        >Sign in</a
+      >
+    </div>
+  </section>
+}
+
+<section class="box" aria-labelledby="how-title">
+  <h2 id="how-title">How applying works</h2>
+  <ol class="how">
+    <li>Pick a role and upload your PDF resume.</li>
+    <li>The team reviews it and moves it through screening.</li>
+    <li>Follow each step in My applications.</li>
+  </ol>
+</section>

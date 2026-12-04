@@ -6,9 +6,14 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
-import { signUploadToken } from '../src/common/upload-token/upload-token.js';
 import { DB, type Database } from '../src/database/database.module.js';
-import { applications, jobPostings, resumes } from '../src/database/schema.js';
+import {
+  applicantProfiles,
+  applications,
+  jobPostings,
+  resumes,
+} from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 import {
   RESUME_MAX_BYTES,
   RESUME_MIME_TYPE,
@@ -38,6 +43,8 @@ class DatabaseOnlyStorage extends ResumeStorage {
  * The posting and applications created here are deleted afterwards.
  * Run with: npm run test:e2e
  */
+const APPLICANT_EMAIL = 'e2e.resumes@example.com';
+
 describe('Resumes (e2e)', () => {
   let app: INestApplication;
   let db: Database;
@@ -48,18 +55,23 @@ describe('Resumes (e2e)', () => {
   const api = () => request(app.getHttpServer());
 
   /**
-   * Creates an application straight in the database and signs its upload
-   * token the same way POST /api/applications does, so these tests don't
-   * depend on the applications endpoint.
+   * Creates an application straight in the database for the test
+   * applicant, so these tests don't depend on the applications endpoint.
+   * `token` is that applicant's sign-in, which uploads need.
    */
-  const apply = async () => {
+  const apply = async (email = APPLICANT_EMAIL) => {
     const [created] = await db
       .insert(applications)
       .values({ job_posting_id: postingId })
       .returning({ id: applications.id });
+    await db.insert(applicantProfiles).values({
+      application_id: created.id,
+      full_name: 'E2E Applicant',
+      email,
+    });
     return {
       id: created.id,
-      token: signUploadToken(created.id, process.env.JWT_SECRET ?? ''),
+      token: (await applicantAuth(app, email)).Authorization,
     };
   };
 
@@ -72,7 +84,7 @@ describe('Resumes (e2e)', () => {
     api()
       .post('/api/resumes')
       .field('application_id', String(applicationId))
-      .field('upload_token', token)
+      .set({ Authorization: token })
       .attach('file', file, name);
 
   beforeAll(async () => {
@@ -122,6 +134,7 @@ describe('Resumes (e2e)', () => {
         .where(eq(applications.job_posting_id, postingId));
       await db.delete(jobPostings).where(eq(jobPostings.id, postingId));
     }
+    await removeApplicantAccounts(app);
     await app.close();
   });
 
@@ -209,10 +222,19 @@ describe('Resumes (e2e)', () => {
     await upload(id, token, pdf).expect(409);
   });
 
-  it("rejects another application's upload token (403)", async () => {
-    const first = await apply();
-    const second = await apply();
-    await upload(second.id, first.token, pdf).expect(403);
+  it("refuses a resume for someone else's application (404)", async () => {
+    const mine = await apply();
+    const theirs = await apply('e2e.resumes.other@example.com');
+    await upload(theirs.id, mine.token, pdf).expect(404);
+  });
+
+  it('needs a signed-in applicant (401)', async () => {
+    const { id } = await apply();
+    await api()
+      .post('/api/resumes')
+      .field('application_id', String(id))
+      .attach('file', pdf, 'cv.pdf')
+      .expect(401);
   });
 
   it('rejects files that only pretend to be a PDF (400)', async () => {
@@ -231,7 +253,7 @@ describe('Resumes (e2e)', () => {
     const { body } = await api()
       .post('/api/resumes')
       .field('application_id', String(id))
-      .field('upload_token', token)
+      .set({ Authorization: token })
       .expect(400);
     expect(body.error).toBe('Invalid or missing resume document.');
   });

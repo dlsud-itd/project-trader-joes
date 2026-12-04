@@ -22,6 +22,10 @@ const posting = (overrides: Partial<JobPosting>): JobPosting => ({
   location: 'Cavite',
   description: 'Develop and maintain software applications.',
   requirements: 'JavaScript\nSQL\nGit\nDocker\nAngular\nNestJS',
+  salary_min: null,
+  salary_max: null,
+  employment_type: null,
+  work_setup: null,
   status: JobPostingStatus.OPEN,
   created_by: 1,
   created_at: '2026-10-23T00:00:00Z',
@@ -190,6 +194,51 @@ describe('Postings page', () => {
     expect(text()).toContain('no longer accepts applications');
   });
 
+  it('can reject the applicants still waiting when closing', async () => {
+    const APPS = `${environment.apiUrl}/applications`;
+    await render([posting({ applicant_count: 3 })]);
+    fixture.debugElement.query(By.css('.tf-switch')).nativeElement.click();
+    fixture.detectChanges();
+    http.expectOne(APPS).flush([
+      { id: 11, job_posting_id: 1, kanban_stage: 'Screening' },
+      { id: 12, job_posting_id: 1, kanban_stage: 'Interview' },
+      { id: 13, job_posting_id: 1, kanban_stage: 'Offer' },
+      { id: 14, job_posting_id: 2, kanban_stage: 'Applied' },
+    ]);
+    fixture.detectChanges();
+    expect(text()).toContain('Also reject the 2 applicants still waiting');
+
+    (
+      fixture.debugElement.query(By.css('.confirm__reject input'))
+        .nativeElement as HTMLInputElement
+    ).click();
+    fixture.detectChanges();
+    const close = fixture.debugElement.query(By.css('.confirm__close'));
+    expect(close.nativeElement.textContent).toContain('Close and reject');
+    close.nativeElement.click();
+
+    http.expectOne(`${API}/1/status`).flush({
+      message: 'ok',
+      job_posting: posting({ status: JobPostingStatus.CLOSED }),
+    });
+    const bulk = http.expectOne(`${APPS}/bulk-stage`);
+    expect(bulk.request.body).toEqual({
+      ids: [11, 12],
+      kanban_stage: 'Rejected',
+      reason: 'Position filled',
+    });
+    bulk.flush({
+      message: 'ok',
+      results: [
+        { id: 11, ok: true, kanban_stage: 'Rejected' },
+        { id: 12, ok: true, kanban_stage: 'Rejected' },
+      ],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(text()).toContain('2 applicants were told the position is filled.');
+  });
+
   it('reopens without asking', async () => {
     await render([posting({ status: JobPostingStatus.CLOSED })]);
     fixture.debugElement.query(By.css('.tf-switch')).nativeElement.click();
@@ -225,6 +274,31 @@ describe('Postings page', () => {
     expect(text()).toContain('“Software Developer” was deleted.');
   });
 
+  it('shows results in a corner toast that hides itself', async () => {
+    await render([posting({}), posting({ id: 2, title: 'HR Associate' })]);
+    vi.useFakeTimers();
+    try {
+      fixture.debugElement.query(By.css('.item__delete')).nativeElement.click();
+      fixture.detectChanges();
+      fixture.debugElement
+        .query(By.css('.confirm__delete'))
+        .nativeElement.click();
+      http.expectOne(`${API}/1`).flush({ message: 'Job posting deleted.' });
+      fixture.detectChanges();
+
+      const toasts = () =>
+        fixture.debugElement.query(By.css('.tf-toasts')).nativeElement
+          .textContent as string;
+      expect(toasts()).toContain('“Software Developer” was deleted.');
+
+      vi.advanceTimersByTime(5000);
+      fixture.detectChanges();
+      expect(toasts()).not.toContain('was deleted');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the posting and explains when it has applicants', async () => {
     await render([posting({})]);
     fixture.debugElement.query(By.css('.item__delete')).nativeElement.click();
@@ -244,6 +318,24 @@ describe('Postings page', () => {
 
     expect(titles()).toEqual(['Software Developer']);
     expect(text()).toContain('Close it instead.');
+  });
+
+  it('shows the applicant count and only allows closing when there are applicants', async () => {
+    await render([
+      posting({ applicant_count: 3 }),
+      posting({ id: 2, title: 'HR Associate', applicant_count: 0 }),
+    ]);
+    const counts = fixture.debugElement
+      .queryAll(By.css('.item__count'))
+      .map((el) => el.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    expect(counts).toEqual(['3 applicants', '0 applicants']);
+
+    const [busy, empty] = fixture.debugElement
+      .queryAll(By.css('.item__delete'))
+      .map((el) => el.nativeElement as HTMLButtonElement);
+    expect(busy.disabled).toBe(true);
+    expect(busy.title).toBe('Has applicants, so it can only be closed');
+    expect(empty.disabled).toBe(false);
   });
 
   it('can cancel a delete', async () => {

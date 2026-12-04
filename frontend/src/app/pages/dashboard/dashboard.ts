@@ -17,17 +17,15 @@ import {
   ApplicantLink,
   applicantLink,
   ApplicantLinkFilters,
+  CLOSED_STAGES,
   KanbanStage,
 } from '../../core/applications';
-import { ROLE_LABELS, StaffRole, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
-import {
-  DashboardService,
-  DashboardSummary,
-  percent,
-} from '../../core/dashboard';
-import { PostingBreakdown } from './posting-breakdown';
-import { StageBar, StageChart } from './stage-chart';
+import { DashboardService, DashboardSummary } from '../../core/dashboard';
+import { PipelineOverview } from './pipeline-overview';
+import { UnansweredOffers } from './unanswered-offers';
+import { WaitingOffers } from './waiting-offers';
+import { PipelineHealth } from './pipeline-health';
 
 /** Hours (24h clock) where the greeting changes. */
 const AFTERNOON_STARTS_AT = 12;
@@ -43,7 +41,8 @@ export type MetricCard = {
   id: 'postings' | 'candidates' | 'new' | 'awaiting';
   label: string;
   value: number;
-  hint: string;
+  /** A supporting number, e.g. "2 closed"; left out when there is none. */
+  hint?: string;
   link: ApplicantLink;
 };
 
@@ -55,7 +54,15 @@ export type MetricCard = {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, RouterLink, StageChart, PostingBreakdown],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    PipelineOverview,
+    WaitingOffers,
+    UnansweredOffers,
+    PipelineHealth,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -80,38 +87,49 @@ export class Dashboard implements OnInit {
     return `${part}, ${this.auth.user()?.first_name ?? ''}`;
   });
 
-  /** The shell already keeps applicants out, so this is always staff. */
-  protected readonly role = computed<StaffRole>(() =>
-    this.auth.user()?.role === UserRole.MANAGER
-      ? UserRole.MANAGER
-      : UserRole.RECRUITER,
-  );
-  protected readonly roleLabel = computed(() => ROLE_LABELS[this.role()]);
   /** Recruiters' links narrow Applications to their own postings. */
-  private readonly isScoped = computed(
+  protected readonly isScoped = computed(
     () => this.summary()?.scope === 'assigned',
   );
-
-  protected readonly scopeText = computed(() => {
-    const s = this.summary();
-    if (!s) return '';
-    if (s.scope === 'all') return 'Across every job posting.';
-    const n = s.postings.total;
-    return n === 1
-      ? 'For the 1 posting you’re assigned to.'
-      : `For the ${n} postings you’re assigned to.`;
-  });
 
   /** A recruiter with no assignments has nothing to show yet. */
   protected readonly hasNoPostings = computed(
     () => this.isScoped() && this.summary()?.postings.total === 0,
   );
 
+  /** The board, showing only applicants waiting 7+ days in one stage. */
+  protected readonly stuckLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ review: 'waiting' }).queryParams,
+      view: 'board',
+    },
+  };
+  /** The board, showing everyone at Offer. */
+  protected readonly offersLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ stage: KanbanStage.OFFER }).queryParams,
+      view: 'board',
+    },
+  };
+  /** The board, showing only applicants recommended for an offer. */
+  protected readonly approvalsLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ review: 'recommended' }).queryParams,
+      view: 'board',
+    },
+  };
+
   protected readonly cards = computed<MetricCard[]>(() => {
     const s = this.summary();
     if (!s) return [];
-    const active =
-      s.candidates.total - this.stageCount(s, KanbanStage.REJECTED);
+    const closed = CLOSED_STAGES.reduce(
+      (sum: number, stage: KanbanStage) => sum + this.stageCount(s, stage),
+      0,
+    );
+    const active = s.candidates.total - closed;
     return [
       {
         id: 'postings',
@@ -131,30 +149,15 @@ export class Dashboard implements OnInit {
         id: 'new',
         label: 'New this week',
         value: s.candidates.new_this_week,
-        hint: 'Applied in the last 7 days',
         link: this.link({ appliedWithinDays: 7 }),
       },
       {
         id: 'awaiting',
         label: 'Awaiting your rating',
         value: s.candidates.awaiting_your_rating,
-        hint: 'Not rated by you yet',
         link: this.link({ review: 'unrated' }),
       },
     ];
-  });
-
-  protected readonly bars = computed<StageBar[]>(() => {
-    const s = this.summary();
-    if (!s) return [];
-    const max = Math.max(0, ...s.stages.map((x) => x.count));
-    return s.stages.map(({ stage, count }) => ({
-      stage,
-      count,
-      share: percent(count, s.candidates.total),
-      width: percent(count, max),
-      link: this.link({ stage }),
-    }));
   });
 
   ngOnInit(): void {
@@ -183,9 +186,8 @@ export class Dashboard implements OnInit {
       });
   }
 
-  /** Adds "my postings" to every link when the numbers are a recruiter's. */
   private link(filters: ApplicantLinkFilters): ApplicantLink {
-    return applicantLink({ ...filters, mine: this.isScoped() || undefined });
+    return applicantLink(filters);
   }
 
   private stageCount(s: DashboardSummary, stage: KanbanStage): number {

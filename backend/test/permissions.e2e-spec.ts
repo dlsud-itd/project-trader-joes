@@ -15,6 +15,7 @@ import {
   users,
 } from '../src/database/schema.js';
 import { ResumeStorage } from '../src/resumes/resume-storage.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 type AuthHeader = { Authorization: string };
 
@@ -87,7 +88,13 @@ describe('Role permissions (e2e)', () => {
   const applyWithScreening = async (postingId: number, email: string) => {
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: postingId, full_name: 'E2E Permissions', email })
+      .set(await applicantAuth(app, email))
+      .send({
+        job_posting_id: postingId,
+        accepted_privacy: true,
+        full_name: 'E2E Permissions',
+        email,
+      })
       .expect(201);
     const id = body.application.id as number;
     const [resume] = await db
@@ -157,6 +164,7 @@ describe('Role permissions (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     applicant = (await signIn(applicantEmail, 'Password123')).header;
@@ -207,6 +215,7 @@ describe('Role permissions (e2e)', () => {
     await db
       .delete(users)
       .where(inArray(users.email, [recruiterEmail, applicantEmail]));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 
@@ -337,11 +346,35 @@ describe('Role permissions (e2e)', () => {
         .set(recruiter)
         .send({})
         .expect(403);
+    });
+
+    it('move applicants on their assigned postings only', async () => {
       await api()
+        .patch(`/api/applications/${assignedAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Screening' })
+        .expect(200);
+      const res = await api()
+        .patch(`/api/applications/${otherAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Screening' })
+        .expect(403);
+      expect(res.body.error).toMatch(/assigned to/);
+    });
+
+    it('leave the offer to a recruitment manager', async () => {
+      const res = await api()
         .patch(`/api/applications/${assignedAppId}/stage`)
         .set(recruiter)
         .send({ kanban_stage: 'Offer' })
         .expect(403);
+      expect(res.body.error).toMatch(/Only a recruitment manager/);
+      // Declining or rejecting stays open to them.
+      await api()
+        .patch(`/api/applications/${assignedAppId}/stage`)
+        .set(recruiter)
+        .send({ kanban_stage: 'Rejected' })
+        .expect(200);
     });
   });
 

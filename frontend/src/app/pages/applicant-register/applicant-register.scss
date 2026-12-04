@@ -1,37 +1,11 @@
 :host {
   display: block;
-  max-width: 460px;
-  margin: 40px auto;
 }
 
-.head {
-  margin-bottom: 20px;
-  text-align: center;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
-}
-
-.card {
+/* The form inside the shared applicant sign-in frame. */
+.fields {
   display: grid;
   gap: 18px;
-  padding: 28px;
-  border: 1px solid var(--tf-line);
-  border-radius: var(--tf-radius);
-  background: var(--tf-surface);
-}
-
-.card__note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--tf-muted);
-  text-align: center;
 }
 
 .row {
@@ -68,10 +42,6 @@
 }
 
 @media (max-width: 640px) {
-  .card {
-    padding: 20px;
-  }
-
   .row {
     grid-template-columns: 1fr;
   }

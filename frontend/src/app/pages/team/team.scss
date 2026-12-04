@@ -1,21 +1,6 @@
+/* Layout from .tf-page-head; 16px below, like the other sidebar pages. */
 .head {
-  margin-bottom: 24px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
+  margin-bottom: 16px;
 }
 
 .card {
@@ -26,12 +11,13 @@
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
 
-  h2 {
-    font-size: 17px;
+  /* Lets the table scroll inside the card instead of widening the page. */
+  > * {
+    min-width: 0;
   }
 
-  > .tf-btn {
-    justify-self: start;
+  h2 {
+    font-size: 17px;
   }
 }
 
@@ -46,51 +32,27 @@
   color: var(--tf-muted);
 }
 
-.people {
+/* The New account form inside its dialog. */
+.new {
   display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 16px;
 
-  li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--tf-line);
-
-    &:last-child {
-      border-bottom: 0;
-    }
+  h2 {
+    font-size: 18px;
   }
 
-  &__name {
-    font-weight: 600;
-  }
-
-  &__email {
-    grid-row: 2;
-    font-size: 13.5px;
-    color: var(--tf-muted);
-    overflow-wrap: anywhere;
-  }
-
-  &__role {
-    grid-row: 1 / span 2;
-    align-self: center;
-    padding: 3px 10px;
-    border-radius: 999px;
-    background: var(--tf-accent-soft);
-    color: var(--tf-accent-strong);
-    font-size: 12.5px;
-    font-weight: 600;
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
   }
 }
 
 .accounts {
-  margin-top: 20px;
-
   .table-wrap {
+    /* Keeps hidden labels inside the scroll box, not the page. */
+    position: relative;
     overflow-x: auto;
   }
 
@@ -118,12 +80,62 @@
     border-bottom: 0;
   }
 
+  /* The account just created or edited. */
+  tr.is-new td {
+    background: var(--tf-accent-soft);
+  }
+
+  tr.is-off td:not(:last-child) {
+    color: var(--tf-muted);
+  }
+
+  &__actions {
+    width: 1%;
+    text-align: right;
+
+    .tf-icon-btn {
+      display: inline-grid;
+    }
+  }
+
   &__name {
     font-weight: 600;
   }
 
   &__email {
     color: var(--tf-muted);
+  }
+}
+
+.you {
+  margin-left: 6px;
+  color: var(--tf-accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status {
+  color: var(--tf-success);
+  font-size: 13px;
+  font-weight: 600;
+
+  &--off {
+    color: var(--tf-muted);
+  }
+}
+
+.confirm {
+  width: min(440px, calc(100% - 32px));
+
+  p {
+    margin: 10px 0 0;
+    color: var(--tf-ink-soft);
+  }
+
+  &__go {
+    background: var(--tf-danger);
+    border-color: var(--tf-danger);
   }
 }
 
@@ -138,8 +150,99 @@
 }
 
 @media (max-width: 860px) {
-  .layout,
   .row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: each account is a small card instead of a wide table row. */
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
+
+  .accounts {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'name name name actions'
+        'email email email actions'
+        'role status date date';
+      align-items: center;
+      gap: 6px 10px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--tf-line);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    tr.is-new {
+      margin: 0 -10px;
+      padding: 14px 10px;
+      border-radius: var(--tf-radius-sm);
+      background: var(--tf-accent-soft);
+
+      td {
+        background: none;
+      }
+    }
+
+    &__name {
+      grid-area: name;
+    }
+
+    &__email {
+      grid-area: email;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    td:nth-child(3) {
+      grid-area: role;
+    }
+
+    td:nth-child(4) {
+      grid-area: status;
+    }
+
+    td:nth-child(5) {
+      grid-area: date;
+      justify-self: end;
+      color: var(--tf-muted);
+      font-size: 13px;
+    }
+
+    &__actions {
+      grid-area: actions;
+      align-self: start;
+      width: auto;
+      white-space: nowrap;
+    }
+
+    td.empty {
+      grid-column: 1 / -1;
+    }
   }
 }

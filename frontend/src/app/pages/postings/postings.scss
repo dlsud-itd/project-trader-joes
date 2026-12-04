@@ -1,36 +1,8 @@
+/* Layout from .tf-page-head; the sticky wrapper sets the gap below. */
 .head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    max-width: 60ch;
-    color: var(--tf-muted);
-  }
-
   .tf-btn {
     flex: none;
   }
-}
-
-.notice {
-  margin-bottom: 16px;
-  justify-content: space-between;
-}
-
-.dismiss {
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
 }
 
 .toolbar {
@@ -114,8 +86,8 @@
 .item {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px 22px;
+  gap: 14px;
+  padding: 18px 20px 14px;
   border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
@@ -137,7 +109,7 @@
   }
 
   &.skeleton {
-    height: 132px;
+    height: 220px;
     background: linear-gradient(
         90deg,
         var(--tf-surface),
@@ -148,62 +120,82 @@
     animation: shimmer 1.4s linear infinite;
   }
 
-  &__main {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-  }
-
   &__title {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    justify-content: space-between;
     gap: 10px;
 
     h2 {
       font-size: 17px;
+      line-height: 1.3;
       overflow-wrap: anywhere;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--tf-accent);
+      }
+    }
+
+    .tf-status {
+      flex: none;
     }
   }
 
-  &__title a {
-    color: inherit;
-    text-decoration: none;
-
-    &:hover {
-      color: var(--tf-accent);
-    }
+  &__info {
+    display: grid;
+    gap: 3px;
   }
 
   &__meta,
-  &__by {
+  &__by,
+  &__count {
     margin: 0;
     color: var(--tf-muted);
-    font-size: 14px;
+    font-size: 13.5px;
   }
 
   &__by {
     font-size: 12.5px;
   }
 
-  /* Footer: intake switch on the left, Edit and Delete on the right. It
-     sits at the bottom so the footers line up across a row of cards. */
+  &__count {
+    margin-top: 4px;
+    font-size: 13px;
+
+    strong {
+      color: var(--tf-ink);
+    }
+  }
+
+  /* Footer: intake switch on the left, buttons on the right. */
   &__actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-top: auto;
-    padding-top: 14px;
+    padding-top: 12px;
     border-top: 1px solid var(--tf-line);
+  }
+
+  &__buttons {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
   }
 }
 
 .intake {
   display: flex;
-  margin-right: auto;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 12.5px;
   color: var(--tf-ink-soft);
   white-space: nowrap;
 }
@@ -241,14 +233,6 @@
   cursor: pointer;
 }
 
-.item__delete {
-  color: var(--tf-danger);
-
-  &:enabled:hover {
-    background: var(--tf-danger-soft);
-  }
-}
-
 .confirm {
   width: min(440px, calc(100% - 32px));
   padding: 24px;
@@ -262,6 +246,15 @@
 
   h2 {
     font-size: 19px;
+  }
+
+  &__reject {
+    margin: 0 0 16px;
+  }
+
+  &__loading {
+    color: var(--tf-muted);
+    font-size: 13px;
   }
 
   p {
@@ -291,10 +284,6 @@
 
 @media (max-width: 760px) {
   /* Keep the sticky part short on phones. */
-  .head p {
-    display: none;
-  }
-
   .head,
   .toolbar {
     flex-direction: column;
@@ -337,8 +326,4 @@
   &__reqs {
     padding-left: 18px;
   }
-}
-
-.details-btn {
-  justify-self: start;
 }

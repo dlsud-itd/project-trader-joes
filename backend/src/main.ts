@@ -21,6 +21,8 @@ async function bootstrap() {
     origin: (process.env.CORS_ORIGINS ?? DEFAULT_CORS_ORIGIN)
       .split(',')
       .map((origin: string) => origin.trim()),
+    // So the Activity log download can tell when rows were left out.
+    exposedHeaders: ['Content-Disposition', 'X-Rows-Left-Out'],
   });
   app.useGlobalPipes(
     new ValidationPipe({
@@ -31,13 +33,20 @@ async function bootstrap() {
   );
   app.useGlobalFilters(new HttpExceptionFilter());
 
-  // Interactive API docs at /api/docs
-  const docs = new DocumentBuilder()
-    .setTitle('TalentFlow API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
-  SwaggerModule.setup('api/docs', app, SwaggerModule.createDocument(app, docs));
+  // Interactive API docs at /api/docs, only where API_DOCS=true (e.g. on
+  // your machine). Elsewhere they would list every route for anyone.
+  if (process.env.API_DOCS === 'true') {
+    const docs = new DocumentBuilder()
+      .setTitle('TalentFlow API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    SwaggerModule.setup(
+      'api/docs',
+      app,
+      SwaggerModule.createDocument(app, docs),
+    );
+  }
 
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? DEFAULT_PORT);

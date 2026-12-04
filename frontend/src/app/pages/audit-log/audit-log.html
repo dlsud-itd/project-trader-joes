@@ -1,0 +1,168 @@
+<header class="tf-page-head">
+  <div>
+    <h1>Activity log</h1>
+    <p class="sub">
+      Everything that happened to every applicant, newest first.
+    </p>
+  </div>
+  <button
+    class="tf-btn tf-btn--ghost"
+    type="button"
+    [disabled]="isExporting() || !events().length"
+    (click)="download()"
+  >
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M8 2v8m-3.5-3.5L8 10l3.5-3.5M3 13h10"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    {{ isExporting() ? 'Preparing…' : 'Download Excel' }}
+  </button>
+</header>
+@if (exportError(); as message) {
+  <p class="tf-alert tf-alert--error" role="alert">{{ message }}</p>
+} @else if (exportNote(); as note) {
+  <p class="tf-alert tf-alert--info" role="status">{{ note }}</p>
+}
+
+<div class="filters" role="group" aria-label="Filter activity">
+  <label class="tf-field">
+    <span>Who</span>
+    <select #who (change)="setFilter('actor_id', who.value)">
+      <option value="" [selected]="!filters().actor_id">Anyone</option>
+      @for (s of staff(); track s.id) {
+        <option [value]="s.id" [selected]="filters().actor_id === s.id">
+          {{ s.name }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="tf-field">
+    <span>Posting</span>
+    <select #posting (change)="setFilter('posting_id', posting.value)">
+      <option value="" [selected]="!filters().posting_id">All postings</option>
+      @for (p of postings(); track p.id) {
+        <option [value]="p.id" [selected]="filters().posting_id === p.id">
+          {{ p.title }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="tf-field">
+    <span>What</span>
+    <select #kind (change)="setFilter('type', kind.value)">
+      <option value="" [selected]="!filters().type">Everything</option>
+      @for (k of kinds; track k.type) {
+        <option [value]="k.type" [selected]="filters().type === k.type">
+          {{ k.label }}
+        </option>
+      }
+    </select>
+  </label>
+  <label class="tf-field">
+    <span>From</span>
+    <input
+      #from
+      type="date"
+      [value]="filters().from ?? ''"
+      (change)="setFilter('from', from.value)"
+    />
+  </label>
+  <label class="tf-field">
+    <span>To</span>
+    <input
+      #to
+      type="date"
+      [value]="filters().to ?? ''"
+      (change)="setFilter('to', to.value)"
+    />
+  </label>
+  @if (isFiltered()) {
+    <button
+      class="tf-btn tf-btn--ghost tf-btn--sm"
+      type="button"
+      (click)="clear()"
+    >
+      Clear filters
+    </button>
+  }
+</div>
+
+@if (loadError(); as message) {
+  <div class="tf-alert tf-alert--error" role="alert">
+    <span>{{ message }}</span>
+    <button
+      class="tf-btn tf-btn--ghost tf-btn--sm"
+      type="button"
+      (click)="load()"
+    >
+      Try again
+    </button>
+  </div>
+} @else if (isLoading() && !events().length) {
+  <p class="state">Loading activity…</p>
+} @else if (!events().length) {
+  <p class="state">
+    {{
+      isFiltered() ? 'Nothing matches these filters.' : 'Nothing recorded yet.'
+    }}
+  </p>
+} @else {
+  @for (group of days(); track group.day) {
+    <section class="day" [attr.aria-label]="group.day">
+      <h2>
+        {{ dayLabel(group.events[0].created_at) }}
+        <span>{{ group.events.length }}</span>
+      </h2>
+      <ol class="rows">
+        @for (e of group.events; track e.id) {
+          <li class="row" [attr.data-tone]="toneOf(e)">
+            <span class="row__icon" [title]="kindOf(e.type)" aria-hidden="true">
+              <svg viewBox="0 0 16 16">
+                <path [attr.d]="iconOf(e)" />
+              </svg>
+            </span>
+            <div class="row__text">
+              <p>
+                <strong>{{
+                  e.actor_name === 'Applicant'
+                    ? e.applicant_name
+                    : e.actor_name || 'Someone'
+                }}</strong>
+                {{ text(e) }}
+              </p>
+              @if (e.detail) {
+                <p class="row__detail">{{ e.detail }}</p>
+              }
+              <p class="row__where">
+                <a [routerLink]="[profilePath, e.application_id]">{{
+                  e.applicant_name
+                }}</a>
+                <span aria-hidden="true"> · </span>{{ e.posting_title }}
+                <span class="row__kind">{{ rowKind(e.type) }}</span>
+              </p>
+            </div>
+            <time [attr.datetime]="e.created_at">{{
+              e.created_at | date: 'h:mm a'
+            }}</time>
+          </li>
+        }
+      </ol>
+    </section>
+  }
+  @if (nextBefore()) {
+    <button
+      class="tf-btn tf-btn--ghost more"
+      type="button"
+      [disabled]="isLoading()"
+      (click)="load(true)"
+    >
+      {{ isLoading() ? 'Loading…' : 'Load older activity' }}
+    </button>
+  }
+}

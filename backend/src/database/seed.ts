@@ -5,6 +5,25 @@ import type { Database } from './database.module.js';
 import { SALT_ROUNDS } from '../users/users.constants.js';
 import { users } from './schema.js';
 
+/**
+ * Whether the sample accounts may be added to this database. Their
+ * passwords are in the public README, so only a database on this computer
+ * gets them, or one where SEED_SAMPLE_ACCOUNTS=true was set on purpose (e.g.
+ * a test database for the e2e tests). Never the live one.
+ */
+export function maySeedSampleAccounts(
+  databaseUrl: string,
+  flag: string | undefined,
+): boolean {
+  if (flag?.trim().toLowerCase() === 'true') return true;
+  try {
+    const host = new URL(databaseUrl).hostname;
+    return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(host);
+  } catch {
+    return false;
+  }
+}
+
 /** The sample accounts listed in the root README, with hashed passwords. */
 async function sampleAccounts(): Promise<(typeof users.$inferInsert)[]> {
   return [
@@ -67,12 +86,21 @@ if (isRunDirectly) {
   const { createPool } = await import('./database.module.js');
   const { drizzle } = await import('drizzle-orm/node-postgres');
   const schema = await import('./schema.js');
-  const pool = createPool(process.env.DATABASE_URL ?? '');
-  const added = await addMissingSampleAccounts(drizzle(pool, { schema }));
-  console.log(
-    added
-      ? `Added ${added} missing sample account(s).`
-      : 'Every sample account is already there.',
-  );
-  await pool.end();
+  const url = process.env.DATABASE_URL ?? '';
+  if (!maySeedSampleAccounts(url, process.env.SEED_SAMPLE_ACCOUNTS)) {
+    console.error(
+      'Not adding sample accounts: this is not a local database. Their ' +
+        'passwords are public. Set SEED_SAMPLE_ACCOUNTS=true only for a test database.',
+    );
+    process.exitCode = 1;
+  } else {
+    const pool = createPool(url);
+    const added = await addMissingSampleAccounts(drizzle(pool, { schema }));
+    console.log(
+      added
+        ? `Added ${added} missing sample account(s).`
+        : 'Every sample account is already there.',
+    );
+    await pool.end();
+  }
 }
