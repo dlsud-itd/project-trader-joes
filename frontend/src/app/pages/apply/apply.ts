@@ -4,11 +4,13 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   OnInit,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -31,6 +33,7 @@ import {
 } from '../../core/careers';
 import { HasUnsavedChanges, JobPostingStatus } from '../../core/job-postings';
 import { ResumeInput } from '../../shared/resume-input';
+import { ToastService } from '../../shared/toast/toast';
 
 /** Where the applicant is in sending their application. */
 enum ApplyStep {
@@ -61,6 +64,9 @@ export class Apply implements OnInit, HasUnsavedChanges {
   private readonly title = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
+  private readonly privacyBox =
+    viewChild<ElementRef<HTMLInputElement>>('privacyBox');
   /** From the route: /careers/:id/apply */
   readonly id = input.required<string>();
   /** ?from=applications, passed on so Back to the role keeps the way back. */
@@ -216,7 +222,7 @@ export class Apply implements OnInit, HasUnsavedChanges {
     return control.invalid && (control.touched || this.hasSubmitted());
   }
 
-  /** The privacy reminder waits for Submit, so it doesn't nag while filling in. */
+  /** Outlines the privacy box after a Submit without it; the toast says why. */
   protected readonly showPrivacyError = computed(() => {
     this.formValue();
     return this.hasSubmitted() && !this.form.controls.accepted_privacy.value;
@@ -260,6 +266,12 @@ export class Apply implements OnInit, HasUnsavedChanges {
     const resume = this.resume();
     if (this.form.invalid || !resume || !posting) {
       this.form.markAllAsTouched();
+      if (!this.form.controls.accepted_privacy.value) {
+        this.toast.show(
+          'Tick the box to agree to the privacy notice before you submit.',
+        );
+        this.privacyBox()?.nativeElement.focus();
+      }
       return;
     }
     if (this.needsConfirmation()) {

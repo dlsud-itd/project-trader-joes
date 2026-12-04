@@ -1208,6 +1208,12 @@ main[tabindex='-1']:focus {
     font-size: 12.5px;
   }
 
+  /* Submitted without ticking: a toast says why, the box shows where. */
+  &.is-missing .tf-consent input {
+    outline: 2px solid var(--tf-danger);
+    outline-offset: 2px;
+  }
+
   @media (max-width: 640px) {
     padding: 4px 18px 18px;
   }
