@@ -236,7 +236,9 @@ export function toneOf(e: AuditEvent): Tone {
   switch (e.type) {
     case 'stage_changed':
       if (e.to_stage === 'Rejected' || e.to_stage === 'Declined') return 'bad';
-      return e.to_stage === 'Offer' ? 'good' : 'plain';
+      return e.to_stage === 'Offer' || e.to_stage === 'Hired'
+        ? 'good'
+        : 'plain';
     case 'offer_accepted':
     case 'recommendation_approved':
       return 'good';

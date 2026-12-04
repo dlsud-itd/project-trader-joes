@@ -39,7 +39,8 @@ const stages = (
   Offer: number,
   Rejected: number,
   Declined = 0,
-) => ({ Applied, Screening, Interview, Offer, Declined, Rejected });
+  Hired = 0,
+) => ({ Applied, Screening, Interview, Offer, Hired, Declined, Rejected });
 
 const posting = (
   id: number,

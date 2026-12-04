@@ -40,14 +40,15 @@ export function moveConfirm(
 ): MoveConfirm | null {
   if (stage === row.kanban_stage) return null;
   const name = row.full_name;
-  const hasAccepted =
-    row.kanban_stage === KanbanStage.OFFER && row.offer_response === 'accepted';
+  const hasAccepted = row.kanban_stage === KanbanStage.HIRED;
   const warning = hasAccepted
     ? `${name} already accepted this offer${acceptedOn(row.offer_responded_at)}. ` +
-      'Moving them out of Offer cancels their acceptance.'
+      'Moving them out of Hired cancels their acceptance.'
     : null;
   const isEmailed =
-    EMAILED_STAGES.includes(stage) || stage === KanbanStage.DECLINED;
+    EMAILED_STAGES.includes(stage) ||
+    stage === KanbanStage.DECLINED ||
+    stage === KanbanStage.HIRED;
   if (!isEmailed && !warning) return null;
 
   switch (stage) {
@@ -65,6 +66,14 @@ export function moveConfirm(
         body: `${name} will be emailed an offer for ${row.posting_title}, and can accept or decline it from their applications page. ${SENT_RIGHT_AWAY}`,
         warning,
         confirmLabel: 'Send offer',
+        isDanger: false,
+      };
+    case KanbanStage.HIRED:
+      return {
+        title: `Record that ${name} accepted?`,
+        body: `Use this when ${name} accepted the offer for ${row.posting_title} by phone, email, or in person. ${name} gets an email confirming it, and the hiring team is told.`,
+        warning,
+        confirmLabel: 'Mark as hired',
         isDanger: false,
       };
     case KanbanStage.DECLINED:

@@ -36,7 +36,7 @@
     }
   </div>
 
-  <!-- Out of the pipeline: the applicant declined, or the team said no -->
+  <!-- Out of the pipeline: hired, the applicant declined, or the team said no -->
   @for (row of closedRows(); track row.stage) {
     <button
       type="button"
@@ -50,7 +50,10 @@
         <strong>{{ row.count | number }}</strong>
       </span>
       <span class="rejected__hint"
-        >{{ row.share }}% of all candidates · out of pipeline</span
+        >{{ row.share }}% of all candidates ·
+        {{
+          row.stage === hiredStage ? 'accepted an offer' : 'out of pipeline'
+        }}</span
       >
     </button>
   }

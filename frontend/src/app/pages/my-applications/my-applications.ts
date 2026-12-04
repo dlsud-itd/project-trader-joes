@@ -199,10 +199,12 @@ export class MyApplications implements OnInit {
         a.posting_title.toLowerCase().includes(q) ||
         a.posting_department.toLowerCase().includes(q),
     );
-    return TAB_COLUMNS[this.tab()].map((column: ApplicantColumn) => ({
-      ...column,
-      rows: matches.filter((a: MyApplication) => inColumn(column, a.status)),
-    }));
+    return TAB_COLUMNS[this.tab()]
+      .map((column: ApplicantColumn) => ({
+        ...column,
+        rows: matches.filter((a: MyApplication) => inColumn(column, a.status)),
+      }))
+      .filter((c: BoardColumn) => c.rows.length > 0 || !c.hideWhenEmpty);
   });
 
   constructor() {

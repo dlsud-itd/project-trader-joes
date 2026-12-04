@@ -1,5 +1,5 @@
 import {
-  CLOSED_STAGES,
+  FINISHED_STAGES,
   type JobPostingStatus,
   type KanbanStage,
   kanbanStageEnum,
@@ -21,7 +21,7 @@ export type PostingMetrics = {
   department: string;
   status: JobPostingStatus;
   candidates: number;
-  /** Applicants still moving: everyone except Declined and Rejected. */
+  /** Applicants still moving: everyone except Hired, Declined and Rejected. */
   active: number;
   stages: StageCounts;
 };
@@ -137,7 +137,7 @@ export function buildSummary(input: {
     totals[row.kanban_stage] += row.count;
     posting.stages[row.kanban_stage] += row.count;
     posting.candidates += row.count;
-    if (!CLOSED_STAGES.includes(row.kanban_stage)) {
+    if (!FINISHED_STAGES.includes(row.kanban_stage)) {
       posting.active += row.count;
     }
     newThisWeek += row.new_count;

@@ -129,7 +129,7 @@ describe('Applications board view', () => {
 
   it('opens the board from ?view=board', async () => {
     await open('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(6);
+    expect(el().querySelectorAll('.column').length).toBe(7);
     expect(el().querySelector('.list__head')).toBeNull();
     expect(viewButton('Stage board').getAttribute('aria-pressed')).toBe('true');
   });
@@ -147,7 +147,7 @@ describe('Applications board view', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(router.url).toBe('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(6);
+    expect(el().querySelectorAll('.column').length).toBe(7);
 
     viewButton('Review list').click();
     await harness.fixture.whenStable();
@@ -238,7 +238,7 @@ describe('Applications board view', () => {
 
   it('lets recruiters move applicants too', async () => {
     await open('/applications?view=board', false);
-    expect(el().querySelectorAll('.column').length).toBe(6);
+    expect(el().querySelectorAll('.column').length).toBe(7);
     expect(el().querySelector('.card__move')).not.toBeNull();
     // ...but making an offer is the manager's call.
     const offer = Array.from(
@@ -295,7 +295,7 @@ describe('Applications board view', () => {
   it('sends /pipeline to the board view', async () => {
     await open('/pipeline');
     expect(router.url).toBe('/applications?view=board');
-    expect(el().querySelectorAll('.column').length).toBe(6);
+    expect(el().querySelectorAll('.column').length).toBe(7);
   });
 
   describe('filters from a link (dashboard)', () => {

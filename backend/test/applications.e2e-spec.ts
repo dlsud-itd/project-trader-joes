@@ -443,6 +443,61 @@ describe('Applications (e2e)', () => {
       );
     });
 
+    it('records an acceptance the applicant gave outside the app', async () => {
+      const id = await addApplication('e2e.stage.hired@example.com');
+      await moveTo(id, 'Offer').set(manager).expect(200);
+      const { body } = await moveTo(id, 'Hired').set(manager).expect(200);
+      expect(body.application.kanban_stage).toBe('Hired');
+
+      const saved = await db.query.applications.findFirst({
+        where: eq(applications.id, id),
+        columns: { offer_response: true, offer_responded_at: true },
+      });
+      expect(saved?.offer_response).toBe('accepted');
+      expect(saved?.offer_responded_at).toBeInstanceOf(Date);
+
+      const { body: log } = await api()
+        .get(`/api/applications/${id}/activity`)
+        .set(manager)
+        .expect(200);
+      expect(log).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: 'offer_accepted',
+            to_stage: 'Hired',
+            detail: expect.stringContaining('Recorded by the team'),
+          }),
+        ]),
+      );
+    });
+
+    it('marks only applicants at Offer as Hired (403)', async () => {
+      const id = await addApplication('e2e.stage.hired.early@example.com');
+      await moveTo(id, 'Interview').set(manager).expect(200);
+      const { body } = await moveTo(id, 'Hired').set(manager).expect(403);
+      expect(body.error).toContain('Only an applicant at Offer');
+    });
+
+    it('lets only managers move applicants into or out of Hired', async () => {
+      const id = await addApplication('e2e.stage.hired.recruiter@example.com');
+      const recruiter = await signIn(
+        'recruiter@talentflow.dev',
+        'Recruiter123!',
+      );
+      await moveTo(id, 'Offer').set(manager).expect(200);
+      await moveTo(id, 'Hired').set(recruiter).expect(403);
+      await moveTo(id, 'Hired').set(manager).expect(200);
+      await moveTo(id, 'Screening').set(recruiter).expect(403);
+
+      // A manager taking them back out clears the acceptance.
+      await moveTo(id, 'Offer').set(manager).expect(200);
+      const saved = await db.query.applications.findFirst({
+        where: eq(applications.id, id),
+        columns: { offer_response: true },
+      });
+      expect(saved?.offer_response).toBeNull();
+    });
+
     it('marks only applicants at Offer as Declined (403)', async () => {
       const id = await addApplication('e2e.stage.declined.early@example.com');
       await moveTo(id, 'Interview').set(manager).expect(200);
@@ -452,10 +507,10 @@ describe('Applications (e2e)', () => {
 
     it('rejects a stage that does not exist (400)', async () => {
       const id = await addApplication('e2e.stage.bad@example.com');
-      const { body } = await moveTo(id, 'Hired').set(manager).expect(400);
+      const { body } = await moveTo(id, 'Onboarding').set(manager).expect(400);
       expect(body.error).toBe('Some fields are invalid.');
       expect(body.details).toEqual([
-        'Choose a stage: Applied, Screening, Interview, Offer, Rejected.',
+        'Choose a stage: Applied, Screening, Interview, Offer, Hired, Declined, Rejected.',
       ]);
       await moveTo(id, undefined).set(manager).expect(400);
     });
@@ -595,7 +650,7 @@ describe('Applications (e2e)', () => {
           .where(
             and(
               inArray(applications.id, mine),
-              eq(applications.kanban_stage, 'Offer'),
+              inArray(applications.kanban_stage, ['Offer', 'Hired']),
             ),
           );
         const id = await addApplication(mineEmail);
@@ -612,7 +667,7 @@ describe('Applications (e2e)', () => {
         expect(item).toMatchObject({ status: 'Offer', can_respond: true });
       });
 
-      it('accepts once, and keeps the application at Offer', async () => {
+      it('accepts once, moving the application to Hired', async () => {
         const id = await atOffer();
         const { body } = await answer(id, 'accept')
           .set(asApplicant)
@@ -633,7 +688,7 @@ describe('Applications (e2e)', () => {
           .set(manager)
           .expect(200);
         expect(staffView).toMatchObject({
-          kanban_stage: 'Offer',
+          kanban_stage: 'Hired',
           offer_response: 'accepted',
         });
       });

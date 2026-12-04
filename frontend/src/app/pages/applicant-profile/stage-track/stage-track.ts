@@ -5,7 +5,10 @@ import {
   KANBAN_STAGES,
   KanbanStage,
 } from '../../../core/applications';
-import { NO_DECLINE_MESSAGE } from '../../applications/applications-board/applications-board';
+import {
+  NO_DECLINE_MESSAGE,
+  NO_HIRE_MESSAGE,
+} from '../../applications/applications-board/applications-board';
 
 /** The note under the tiles once an application is out of the pipeline. */
 const CLOSED_NOTES: Partial<Record<KanbanStage, string>> = {
@@ -42,6 +45,11 @@ export class StageTrack {
   /** Staff can mark Declined only for someone at Offer. */
   protected readonly declinedStage = KanbanStage.DECLINED;
   protected readonly noDeclineMessage = NO_DECLINE_MESSAGE;
+  /** Managers can mark Hired for someone at Offer, and take them back out. */
+  protected readonly hiredStage = KanbanStage.HIRED;
+  protected readonly noHireMessage = NO_HIRE_MESSAGE;
+  protected readonly hiredManagerOnly =
+    'Only a recruitment manager can move a hired applicant.';
 
   readonly pick = output<KanbanStage>();
 

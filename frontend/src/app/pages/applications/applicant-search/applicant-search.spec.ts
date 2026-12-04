@@ -321,7 +321,7 @@ describe('queryFromParams', () => {
       queryFromParams(
         params({
           posting: 'abc',
-          stage: 'Hired',
+          stage: 'Onboarding',
           applied: '365',
           review: 'maybe',
         }),
