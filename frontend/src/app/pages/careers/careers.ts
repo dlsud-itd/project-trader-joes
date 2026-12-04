@@ -13,6 +13,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { autoRefresh } from '../../core/auto-refresh';
 import { ApplicationsService, MyApplication } from '../../core/applications';
 import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -150,6 +151,10 @@ export class Careers implements OnInit {
         this.mine.set(null);
       }
     });
+    // Status changes from the hiring team show up in the sidebar card.
+    autoRefresh(() => {
+      if (this.auth.hasRole(UserRole.APPLICANT)) this.loadMine(true);
+    });
   }
 
   ngOnInit(): void {
@@ -199,14 +204,17 @@ export class Careers implements OnInit {
     this.department.set(null);
   }
 
-  private loadMine(): void {
+  /** `isBackground`: a timed check, which keeps the card if it fails. */
+  private loadMine(isBackground = false): void {
     this.applicationsApi
       .getMine()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (list: MyApplication[]) => this.mine.set(list),
         // The roles still show; only the sidebar card is left empty.
-        error: () => this.mine.set([]),
+        error: () => {
+          if (!isBackground) this.mine.set([]);
+        },
       });
   }
 }
