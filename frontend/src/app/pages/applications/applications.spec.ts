@@ -126,6 +126,34 @@ describe('Applications', () => {
 
   afterEach(() => http.verify());
 
+  it('picks up changes from teammates in the background', async () => {
+    await render();
+    const page = fixture.componentInstance as unknown as {
+      refresh(): void;
+      moving: { set(ids: ReadonlySet<number>): void };
+    };
+    const newcomer = {
+      ...structuredClone(WITH_HANA_RESUME[0]),
+      id: 999,
+      full_name: 'New Applicant',
+    };
+
+    // Your own move is still going: wait, so it isn't undone.
+    page.moving.set(new Set([WITH_HANA_RESUME[1].id]));
+    page.refresh();
+    http.expectNone(LIST_URL);
+
+    page.moving.set(new Set());
+    page.refresh();
+    http
+      .expectOne(LIST_URL)
+      .flush(structuredClone([...WITH_HANA_RESUME, newcomer]));
+    fixture.detectChanges();
+    expect(names()).toContain('New Applicant');
+    // No loading state, so the list never blinks.
+    expect(fixture.nativeElement.querySelector('.tf-spinner')).toBeNull();
+  });
+
   it('loads applicants from the API, highest fit score first', async () => {
     await render();
     expect(names().length).toBe(TEST_APPLICATIONS.length);

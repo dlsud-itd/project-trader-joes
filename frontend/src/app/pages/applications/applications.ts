@@ -24,6 +24,7 @@ import {
   ScreeningStatus,
 } from '../../core/ai-screenings';
 import { apiErrorMessage } from '../../core/api/api-error';
+import { autoRefresh } from '../../core/auto-refresh';
 import {
   ApplicationRow,
   ApplicationsService,
@@ -285,6 +286,7 @@ export class Applications implements OnInit {
   private appliedParamsKey = '';
 
   constructor() {
+    autoRefresh(() => this.refresh());
     // A shared or refreshed compare link ticks the same applicants, so
     // Back to list keeps them picked.
     effect(() => {
@@ -348,6 +350,35 @@ export class Applications implements OnInit {
         },
         error: (err: unknown) =>
           this.loadError.set(apiErrorMessage(err, LOAD_FAILED_MESSAGE)),
+      });
+  }
+
+  /**
+   * Picks up changes from teammates in the background: new applicants, moves,
+   * scores. Waits while a move, bulk move or rescore of yours is going, so
+   * it can't undo what you just did.
+   */
+  private refresh(): void {
+    if (
+      this.isLoading() ||
+      this.isBulkMoving() ||
+      this.isRescoring() ||
+      this.moving().size
+    ) {
+      return;
+    }
+    this.applicationsApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: ApplicationRow[]) => {
+          // Started a move while this was loading: its result wins.
+          if (this.moving().size || this.isBulkMoving()) return;
+          this.rows.set(list);
+          this.loadError.set(null);
+        },
+        // A failed background check keeps the list showing.
+        error: () => undefined,
       });
   }
 
