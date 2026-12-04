@@ -133,13 +133,15 @@ describe('bulk move', () => {
     expect(await errorsFor({ ids: [], kanban_stage: 'Rejected' })).toEqual([
       'ids',
     ]);
-    expect(await errorsFor({ ids: [1, 1], kanban_stage: 'Offer' })).toEqual([
-      'ids',
-    ]);
-    // Only the applicant declines an offer.
-    expect(await errorsFor({ ids: [1], kanban_stage: 'Declined' })).toEqual([
-      'kanban_stage',
-    ]);
+    expect(await errorsFor({ ids: [1, 1], kanban_stage: 'Interview' })).toEqual(
+      ['ids'],
+    );
+    // Offers and declines go one at a time, never in bulk.
+    for (const stage of ['Offer', 'Declined']) {
+      expect(await errorsFor({ ids: [1], kanban_stage: stage })).toEqual([
+        'kanban_stage',
+      ]);
+    }
   });
 
   it('moves each one, and reports the ones that could not move', async () => {

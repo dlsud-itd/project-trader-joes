@@ -12,12 +12,14 @@ import {
 import { type KanbanStage } from '../../database/schema.js';
 import { REJECT_REASONS, type RejectReason } from '../reject-reasons.js';
 
-/** No Declined here: staff record a decline one applicant at a time. */
+/**
+ * No Offer or Declined here: offers go out one at a time (after a
+ * recommendation is reviewed), and so are declines.
+ */
 export const BULK_STAGES = [
   'Applied',
   'Screening',
   'Interview',
-  'Offer',
   'Rejected',
 ] as const satisfies readonly KanbanStage[];
 

@@ -31,6 +31,20 @@ describe('BulkBar', () => {
     fixture.detectChanges();
   });
 
+  it('offers no Offer or Declined: those go one at a time', () => {
+    const options = [
+      ...el().querySelectorAll<HTMLOptionElement>('.bar select option'),
+    ]
+      .filter((o) => o.value)
+      .map((o) => o.value);
+    expect(options).toEqual([
+      KanbanStage.APPLIED,
+      KanbanStage.SCREENING,
+      KanbanStage.INTERVIEW,
+      KanbanStage.REJECTED,
+    ]);
+  });
+
   it('asks why before rejecting, and sends the reason', () => {
     let moved: unknown = null;
     fixture.componentInstance.move.subscribe((m) => (moved = m));

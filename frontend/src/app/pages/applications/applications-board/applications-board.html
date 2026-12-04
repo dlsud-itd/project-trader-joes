@@ -80,33 +80,35 @@
                   {{ row.full_name }}
                 </a>
                 <span class="card__sub">{{ row.posting_title }}</span>
-                @if (row.offer_recommendation?.status === 'pending') {
-                  <a
-                    class="card__recommended"
-                    [routerLink]="[profilePath, row.id]"
-                    [state]="{ order: order() }"
-                    [attr.title]="
-                      'Recommended by ' +
-                      staffName(row.offer_recommendation!.recommended_by)
-                    "
-                  >
-                    Recommended for offer
-                    @if (canOffer()) {
-                      <span aria-hidden="true">· Review →</span>
-                    }
-                  </a>
-                }
-                @if (row.offer_response === 'accepted') {
-                  <span class="card__accepted">✓ Offer accepted</span>
-                } @else if (unansweredOffer(row); as wait) {
-                  <span
-                    class="tf-offer-wait"
-                    title="If they said no by phone or email, move them to Declined."
-                    >{{ wait }}</span
-                  >
-                }
               </span>
             </div>
+
+            <!-- Status badges get their own row so they never squeeze the name. -->
+            @if (row.offer_recommendation?.status === 'pending') {
+              <a
+                class="card__recommended"
+                [routerLink]="[profilePath, row.id]"
+                [state]="{ order: order() }"
+                [attr.title]="
+                  'Recommended by ' +
+                  staffName(row.offer_recommendation!.recommended_by)
+                "
+              >
+                Recommended for offer
+                @if (canOffer()) {
+                  <span aria-hidden="true">· Review →</span>
+                }
+              </a>
+            }
+            @if (row.offer_response === 'accepted') {
+              <span class="card__accepted">✓ Offer accepted</span>
+            } @else if (unansweredOffer(row); as wait) {
+              <span
+                class="tf-offer-wait"
+                title="If they said no by phone or email, move them to Declined."
+                >{{ wait }}</span
+              >
+            }
 
             @if (row.kanban_stage === interviewStage) {
               @if (row.next_interview; as i) {
