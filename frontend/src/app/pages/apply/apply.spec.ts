@@ -11,6 +11,7 @@ import { User, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus } from '../../core/job-postings';
+import { ToastService } from '../../shared/toast/toast';
 import { Apply } from './apply';
 
 const API = environment.apiUrl;
@@ -278,11 +279,18 @@ describe('Apply page', () => {
     agreeToPrivacy();
     agreeToPrivacy();
     fixture.detectChanges();
+    const toast = TestBed.inject(ToastService);
     // Unticking doesn't nag; the reminder waits for Submit.
-    expect(text()).not.toContain('Tick the box to agree');
+    expect(toast.message()).toBeNull();
     await submit();
     http.expectNone(`${API}/applications`);
-    expect(text()).toContain('Tick the box to agree to the privacy notice.');
+    expect(toast.message()).toContain('Tick the box to agree');
+    const box = (fixture.nativeElement as HTMLElement).querySelector(
+      'input[formControlName="accepted_privacy"]',
+    ) as HTMLInputElement;
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+    toast.dismiss();
   });
 
   it('shows the API error when the application is refused', async () => {
