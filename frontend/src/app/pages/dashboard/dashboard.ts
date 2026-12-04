@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
+import { autoRefresh } from '../../core/auto-refresh';
 import {
   ApplicantLink,
   applicantLink,
@@ -162,8 +163,28 @@ export class Dashboard implements OnInit {
     ];
   });
 
+  constructor() {
+    autoRefresh(() => this.refresh());
+  }
+
   ngOnInit(): void {
     this.load();
+  }
+
+  /** New numbers in the background, with no loading state. */
+  private refresh(): void {
+    if (this.isLoading()) return;
+    this.dashboardApi
+      .summary()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (summary: DashboardSummary) => {
+          this.summary.set(summary);
+          this.loadError.set(null);
+        },
+        // A failed background check keeps what's showing.
+        error: () => undefined,
+      });
   }
 
   load(): void {

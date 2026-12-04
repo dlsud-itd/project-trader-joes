@@ -11,6 +11,7 @@ import { AppPath } from '../core/app-paths';
 import { ApplicantUpdates } from '../core/applications/applicant-updates';
 import { UserRole } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
+import { autoRefresh } from '../core/auto-refresh';
 
 /**
  * Layout for public pages (careers, apply, my applications): logo, the
@@ -46,6 +47,10 @@ export class PublicShell implements OnInit {
     // Once an applicant is signed in, load what changed for the badge.
     effect(() => {
       if (this.isApplicant()) untracked(() => this.updates.refresh());
+    });
+    // And keep it current while they browse.
+    autoRefresh(() => {
+      if (this.isApplicant()) this.updates.refresh();
     });
   }
 

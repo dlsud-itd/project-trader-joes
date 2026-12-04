@@ -16,6 +16,7 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
+import { autoRefresh } from '../../core/auto-refresh';
 import {
   ACTIVE_COLUMNS,
   ApplicantColumn,
@@ -209,6 +210,9 @@ export class MyApplications implements OnInit {
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.noticeTimer));
+    autoRefresh(() => {
+      if (!this.isLoading()) this.refresh();
+    });
   }
 
   ngOnInit(): void {
@@ -221,7 +225,7 @@ export class MyApplications implements OnInit {
     this.fetch(() => this.isLoading.set(false));
   }
 
-  /** Reloads the list without the loading state, e.g. after a 409. */
+  /** Reloads the list without the loading state: after a 409, or a timed check. */
   private refresh(): void {
     this.fetch();
   }
