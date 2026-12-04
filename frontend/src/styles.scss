@@ -291,8 +291,8 @@ textarea {
 
   /* The applicant accepted: a deeper green than Offer. */
   &--Hired {
-    --c: #fff;
-    --c-soft: var(--tf-success);
+    --c: #146c3b;
+    --c-soft: #cdeedb;
   }
 
   /* The applicant turned the offer down: muted rose, apart from Rejected. */
