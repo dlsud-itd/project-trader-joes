@@ -428,6 +428,18 @@ textarea {
   }
 }
 
+/* Changed since the applicant last looked (My applications cards). */
+.tf-updated {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tf-danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 /* An offer the applicant hasn't answered yet, on board cards. */
 .tf-offer-wait {
   justify-self: start;

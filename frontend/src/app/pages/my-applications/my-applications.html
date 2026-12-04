@@ -108,6 +108,9 @@
                     <span class="avatar" aria-hidden="true">{{
                       initials(app.posting_title)
                     }}</span>
+                    @if (updatedIds().has(app.id)) {
+                      <span class="tf-updated">Updated</span>
+                    }
                     <span
                       [class]="
                         'tf-app-status tf-app-status--' + statusTone(app.status)

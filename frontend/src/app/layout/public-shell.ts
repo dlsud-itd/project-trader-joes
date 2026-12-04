@@ -1,6 +1,14 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  untracked,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AppPath } from '../core/app-paths';
+import { ApplicantUpdates } from '../core/applications/applicant-updates';
 import { UserRole } from '../core/auth/auth.models';
 import { AuthService } from '../core/auth/auth.service';
 
@@ -17,6 +25,7 @@ import { AuthService } from '../core/auth/auth.service';
 })
 export class PublicShell implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly updates = inject(ApplicantUpdates);
   protected readonly UserRole = UserRole;
   protected readonly myApplicationsPath = AppPath.MY_APPLICATIONS;
   protected readonly accountPath = AppPath.ACCOUNT;
@@ -32,6 +41,13 @@ export class PublicShell implements OnInit {
       ? `${u.first_name[0] ?? ''}${u.last_name[0] ?? ''}`.toUpperCase()
       : '';
   });
+
+  constructor() {
+    // Once an applicant is signed in, load what changed for the badge.
+    effect(() => {
+      if (this.isApplicant()) untracked(() => this.updates.refresh());
+    });
+  }
 
   /**
    * Nothing here requires sign-in, so restore the session just to show the
