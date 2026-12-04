@@ -15,7 +15,7 @@ import {
 import { RejectReasonPicker } from '../../../shared/reject-reason';
 
 /**
- * Stages a manager can move several applicants to. No Offer or Declined:
+ * Stages a manager can move several applicants to. No Offer, Hired or Declined:
  * offers go out one at a time, after a recommendation is reviewed.
  */
 export const BULK_STAGES: readonly KanbanStage[] = [

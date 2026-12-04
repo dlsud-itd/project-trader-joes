@@ -56,6 +56,10 @@ export const NOTIFIED_STAGES: readonly KanbanStage[] = [
 export const NO_DECLINE_MESSAGE =
   'Only an applicant at Offer can be marked Declined. Use Rejected instead.';
 
+/** Why staff can't move someone to Hired (managers, only from Offer). */
+export const NO_HIRE_MESSAGE =
+  'Applicants move here when they accept their offer. A recruitment manager can mark someone at Offer as hired.';
+
 /** Moving to Interview from these stages opens the scheduler. */
 const SCHEDULE_FROM: readonly KanbanStage[] = [
   KanbanStage.APPLIED,
@@ -122,12 +126,25 @@ export class ApplicationsBoard {
    */
   protected readonly declinedStage = KanbanStage.DECLINED;
   protected readonly noDeclineMessage = NO_DECLINE_MESSAGE;
+  /**
+   * Hired is the applicant accepting. A manager can record it for someone
+   * at Offer, and only a manager can take someone back out of Hired.
+   */
+  protected readonly hiredStage = KanbanStage.HIRED;
+  protected readonly noHireMessage = NO_HIRE_MESSAGE;
+  /** Recruiters can't drag a hired applicant anywhere. */
+  private readonly canLeave = (drag: CdkDrag<ApplicationRow>) =>
+    drag.data.kanban_stage !== KanbanStage.HIRED || this.canOffer();
   /** Lets the Offer column refuse drops from recruiters. */
   protected readonly canEnterOffer = () => this.canOffer();
-  protected readonly canEnterAny = () => true;
+  protected readonly canEnterAny = (drag: CdkDrag<ApplicationRow>) =>
+    this.canLeave(drag);
   /** Only cards from the Offer column can be dropped into Declined. */
   protected readonly canEnterDeclined = (drag: CdkDrag<ApplicationRow>) =>
     drag.data.kanban_stage === KanbanStage.OFFER;
+  /** Only a manager, and only cards from the Offer column. */
+  protected readonly canEnterHired = (drag: CdkDrag<ApplicationRow>) =>
+    this.canOffer() && drag.data.kanban_stage === KanbanStage.OFFER;
   /** Applicants whose stage change is still saving. */
   readonly moving = input<ReadonlySet<number>>(new Set());
 

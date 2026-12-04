@@ -1,0 +1,1 @@
+ALTER TYPE "public"."kanban_stage" ADD VALUE 'Hired' BEFORE 'Declined';

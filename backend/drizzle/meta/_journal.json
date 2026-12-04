@@ -127,6 +127,13 @@
       "when": 1796357540723,
       "tag": "0017_auth_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796386810791,
+      "tag": "0018_hired_stage",
+      "breakpoints": true
     }
   ]
 }

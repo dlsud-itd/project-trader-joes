@@ -247,6 +247,18 @@ export const DECLINE_ONLY_FROM_OFFER =
 export const DECLINE_RECORDED_DETAIL =
   'Recorded by the team: the applicant turned the offer down outside the app.';
 
+/** Staff can only record an acceptance for someone who has an offer. */
+export const HIRE_ONLY_FROM_OFFER =
+  'Only an applicant at Offer can be marked Hired.';
+
+/** Hiring, or taking someone back out of Hired, is the manager's call. */
+export const HIRED_MANAGER_ONLY =
+  'Only a recruitment manager can move an applicant into or out of Hired.';
+
+/** In the activity log when staff record an acceptance for the applicant. */
+export const ACCEPT_RECORDED_DETAIL =
+  'Recorded by the team: the applicant accepted the offer outside the app.';
+
 /** Applying needs a confirmed email; the apply page shows this. */
 export const EMAIL_NOT_CONFIRMED =
   'Confirm your email before applying. Check your inbox for the link, or ask for a new one.';
@@ -350,7 +362,7 @@ export class ApplicationsService {
 
   /**
    * The applicant accepts or declines their offer. Declining moves the
-   * application to Declined; accepting keeps it at Offer, marked accepted.
+   * application to Declined; accepting moves it to Hired.
    * Only their own application (matched on email, like listMine), and only
    * once while it's at Offer. Emails the applicant and the hiring team.
    */
@@ -361,7 +373,7 @@ export class ApplicationsService {
   ): Promise<MyApplicationItem> {
     const email = await this.ownEmail(applicant);
     const current = await this.findMine(id, email);
-    if (current.offer_response && current.kanban_stage === 'Offer') {
+    if (current.kanban_stage === 'Hired') {
       throw new ConflictException(OFFER_CLOSED_MESSAGES.accepted);
     }
     if (current.kanban_stage === 'Declined') {
@@ -379,13 +391,7 @@ export class ApplicationsService {
           eq(applicantProfiles.application_id, applications.id),
         )
         .innerJoin(jobPostings, eq(jobPostings.id, applications.job_posting_id))
-        .where(
-          and(
-            sentWith(email),
-            eq(applications.kanban_stage, 'Offer'),
-            eq(applications.offer_response, 'accepted'),
-          ),
-        )
+        .where(and(sentWith(email), eq(applications.kanban_stage, 'Hired')))
         .limit(1);
       if (accepted) {
         throw new ConflictException(alreadyAcceptedMessage(accepted.title));
@@ -401,9 +407,7 @@ export class ApplicationsService {
         .set({
           offer_response: response,
           offer_responded_at: now,
-          ...(response === 'declined' && {
-            kanban_stage: 'Declined' as const,
-          }),
+          kanban_stage: response === 'accepted' ? 'Hired' : 'Declined',
         })
         .where(
           and(
@@ -449,7 +453,7 @@ export class ApplicationsService {
       actor: null,
       actorName: 'Applicant',
       fromStage: 'Offer',
-      toStage: response === 'accepted' ? 'Offer' : 'Declined',
+      toStage: response === 'accepted' ? 'Hired' : 'Declined',
     });
     for (const other of declinedOthers) {
       void this.notifications.offerResponded(other.id, 'declined');
@@ -671,16 +675,31 @@ export class ApplicationsService {
     if (recordsDecline && current.kanban_stage !== 'Offer') {
       throw new ForbiddenException(DECLINE_ONLY_FROM_OFFER);
     }
+    // Hired usually comes from the applicant accepting; a manager can record
+    // it when they accepted by phone or email, and can undo it.
+    const recordsAccept = isMove && kanban_stage === 'Hired';
+    if (
+      isMove &&
+      user.role === 'recruiter' &&
+      (kanban_stage === 'Hired' || current.kanban_stage === 'Hired')
+    ) {
+      throw new ForbiddenException(HIRED_MANAGER_ONLY);
+    }
+    if (recordsAccept && current.kanban_stage !== 'Offer') {
+      throw new ForbiddenException(HIRE_ONLY_FROM_OFFER);
+    }
 
     const [updated] = await this.db
       .update(applications)
       // A new stage means any earlier answer to an offer no longer applies,
       // so a reopened offer can be answered again.
       .set(
-        recordsDecline
+        recordsDecline || recordsAccept
           ? {
               kanban_stage,
-              offer_response: 'declined' as const,
+              offer_response: recordsAccept
+                ? ('accepted' as const)
+                : ('declined' as const),
               offer_responded_at: new Date(),
             }
           : isMove
@@ -737,6 +756,18 @@ export class ApplicationsService {
       });
       // The applicant gets it in writing; the rest of the team is told too.
       void this.notifications.offerResponded(id, 'declined', true);
+      return updated;
+    }
+    if (recordsAccept) {
+      await recordEvent(this.db, {
+        applicationId: id,
+        type: 'offer_accepted',
+        actor: user,
+        fromStage: 'Offer',
+        toStage: 'Hired',
+        detail: ACCEPT_RECORDED_DETAIL,
+      });
+      void this.notifications.offerResponded(id, 'accepted', true);
       return updated;
     }
     // Saving the same stage again must not email the applicant twice.
@@ -922,7 +953,7 @@ function toMyApplication({
 }): MyApplicationItem {
   return {
     ...row,
-    status: applicantStatus(kanban_stage, offer_response),
+    status: applicantStatus(kanban_stage),
     can_respond: kanban_stage === 'Offer' && offer_response === null,
     next_interview: null,
   };

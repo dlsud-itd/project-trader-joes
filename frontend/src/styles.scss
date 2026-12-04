@@ -244,7 +244,7 @@ textarea {
   }
 }
 
-/* Pipeline stage: Applied / Screening / Interview / Offer / Declined / Rejected */
+/* Pipeline stage: Applied / Screening / Interview / Offer / Hired / Declined / Rejected */
 .tf-stage {
   --c: var(--tf-accent-strong);
   --c-soft: var(--tf-accent-soft);
@@ -287,6 +287,12 @@ textarea {
   &--Offer {
     --c: var(--tf-success);
     --c-soft: var(--tf-success-soft);
+  }
+
+  /* The applicant accepted: a deeper green than Offer. */
+  &--Hired {
+    --c: #fff;
+    --c-soft: var(--tf-success);
   }
 
   /* The applicant turned the offer down: muted rose, apart from Rejected. */

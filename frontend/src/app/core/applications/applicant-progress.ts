@@ -42,13 +42,20 @@ export type ApplicantColumn = {
   title: string;
   /** A reminder on each card, when there's something to do. */
   note?: string;
+  /** Left off the board while nothing is in it. */
+  hideWhenEmpty?: boolean;
 };
 
 /** Still moving, the furthest along first. */
 export const ACTIVE_COLUMNS: readonly ApplicantColumn[] = [
+  // Only once they've accepted an offer, so it doesn't crowd everyone else.
+  {
+    status: ApplicantStatus.OFFER_ACCEPTED,
+    title: 'Hired',
+    hideWhenEmpty: true,
+  },
   {
     status: ApplicantStatus.OFFER,
-    also: [ApplicantStatus.OFFER_ACCEPTED],
     title: 'Offers',
     note: 'Check your email for the offer details',
   },

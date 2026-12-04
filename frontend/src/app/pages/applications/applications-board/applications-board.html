@@ -30,18 +30,22 @@
         [cdkDropListEnterPredicate]="
           column.stage === declinedStage
             ? canEnterDeclined
-            : column.stage === offerStage
-              ? canEnterOffer
-              : canEnterAny
+            : column.stage === hiredStage
+              ? canEnterHired
+              : column.stage === offerStage
+                ? canEnterOffer
+                : canEnterAny
         "
         [attr.title]="
           !canMove()
             ? null
             : column.stage === declinedStage
               ? noDeclineMessage
-              : column.stage === offerStage && !canOffer()
-                ? noOfferMessage
-                : null
+              : column.stage === hiredStage
+                ? noHireMessage
+                : column.stage === offerStage && !canOffer()
+                  ? noOfferMessage
+                  : null
         "
         (cdkDropListDropped)="drop($event)"
       >
@@ -190,6 +194,10 @@
                           stage !== row.kanban_stage &&
                           ((stage === declinedStage &&
                             row.kanban_stage !== offerStage) ||
+                            (stage === hiredStage &&
+                              (row.kanban_stage !== offerStage ||
+                                !canOffer())) ||
+                            (row.kanban_stage === hiredStage && !canOffer()) ||
                             (stage === offerStage && !canOffer()))
                         "
                       >

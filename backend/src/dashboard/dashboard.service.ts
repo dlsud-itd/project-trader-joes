@@ -17,7 +17,7 @@ import {
   applicationEvents,
   applicationRatings,
   applications,
-  CLOSED_STAGES,
+  FINISHED_STAGES,
   jobPostings,
   offerRecommendations,
   users,
@@ -289,10 +289,10 @@ export class DashboardService {
       .where(
         and(
           where,
-          // Compared as text so this works even before migration 0010
-          // adds 'Declined' to the database's stage list.
+          // Compared as text so this works even before migrations 0010
+          // and 0018 add 'Declined' and 'Hired' to the database's stage list.
           notInArray(sql<string>`${applications.kanban_stage}::text`, [
-            ...CLOSED_STAGES,
+            ...FINISHED_STAGES,
           ]),
           isNull(applicationRatings.id),
         ),

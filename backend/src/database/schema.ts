@@ -161,14 +161,16 @@ export const kanbanStageEnum = pgEnum('kanban_stage', [
   'Screening',
   'Interview',
   'Offer',
+  // The applicant accepted the offer (added in migration 0018).
+  'Hired',
   // The applicant turned the offer down (added in migration 0010).
   'Declined',
   'Rejected',
 ]);
 
 /**
- * The applicant's answer to an offer (migration 0012). Declining also moves
- * the application to Declined; accepting keeps it at Offer.
+ * The applicant's answer to an offer (migration 0012). Accepting moves the
+ * application to Hired; declining moves it to Declined.
  */
 export const offerResponseEnum = pgEnum('offer_response', [
   'accepted',
@@ -296,6 +298,12 @@ export type OfferResponse = (typeof offerResponseEnum.enumValues)[number];
 
 /** Stages that are out of the pipeline: the applicant or the team said no. */
 export const CLOSED_STAGES: readonly KanbanStage[] = ['Declined', 'Rejected'];
+
+/** Stages where the process is over, either way: hired or out. */
+export const FINISHED_STAGES: readonly KanbanStage[] = [
+  'Hired',
+  ...CLOSED_STAGES,
+];
 export type ApplicantProfile = typeof applicantProfiles.$inferSelect;
 export type Resume = typeof resumes.$inferSelect;
 

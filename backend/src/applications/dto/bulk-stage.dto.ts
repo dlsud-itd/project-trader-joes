@@ -13,8 +13,8 @@ import { type KanbanStage } from '../../database/schema.js';
 import { REJECT_REASONS, type RejectReason } from '../reject-reasons.js';
 
 /**
- * No Offer or Declined here: offers go out one at a time (after a
- * recommendation is reviewed), and so are declines.
+ * No Offer, Hired or Declined here: offers go out one at a time (after a
+ * recommendation is reviewed), and so are answers to them.
  */
 export const BULK_STAGES = [
   'Applied',

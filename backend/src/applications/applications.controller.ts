@@ -103,7 +103,7 @@ export class ApplicationsController {
 
   /**
    * POST /api/applications/:id/offer/accept — the applicant takes the
-   * offer. 404 for someone else's application, 409 when there's no open
+   * offer; the application moves to Hired. 404 for someone else's application, 409 when there's no open
    * offer (not at Offer, or already answered).
    */
   @ApiBearerAuth()

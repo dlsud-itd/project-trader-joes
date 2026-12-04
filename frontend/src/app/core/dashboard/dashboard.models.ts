@@ -11,7 +11,7 @@ export type PostingMetrics = {
   department: string;
   status: JobPostingStatus;
   candidates: number;
-  /** Everyone except Declined and Rejected. */
+  /** Everyone except Hired, Declined and Rejected. */
   active: number;
   stages: StageCounts;
 };
@@ -64,7 +64,7 @@ export type DashboardSummary = {
   stuck: number;
   /** Why people were rejected, most common first. */
   reject_reasons: { reason: string; count: number }[];
-  /** Board order: Applied, Screening, Interview, Offer, Declined, Rejected. */
+  /** Board order: Applied, Screening, Interview, Offer, Hired, Declined, Rejected. */
   stages: { stage: KanbanStage; count: number }[];
   /** Open postings first, then the busiest. */
   by_posting: PostingMetrics[];
