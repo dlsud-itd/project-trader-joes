@@ -1,5 +1,8 @@
 # AI Screening and Retries Test Matrix - Sprint 3
 
+Updated 2026-12-04: added TC-AIS-14 to cover the `MAX_SCREENING_RETRIES` ceiling, which existed
+in code but had no test case in this matrix.
+
 Tests `/api/ai-screenings` and the retry and failure handling behind it. TC-AIS cases are covered by
 `backend/test/ai-screenings.e2e-spec.ts` (`npm run test:e2e -- ai-screenings`), which replaces Gemini
 with a fake so no API key or quota is needed. TC-GEM, TC-QUE, TC-RES, and TC-FAIL cases are covered by
@@ -23,6 +26,8 @@ the automated run on 2026-10-31 against a local database with the seeded sample 
 | TC-AIS-11 | Unknown application / no screening yet | 1. POST `application_id` 999999999<br>2. GET `/api/ai-screenings/:id` for an unscreened application | HTTP 404 for both | HTTP 404 for both | **Pass** |
 | TC-AIS-12 | Invalid body | 1. POST `{ "application_id": "abc" }` | HTTP 400 "Some fields are invalid." | HTTP 400 "Some fields are invalid." | **Pass** |
 | TC-AIS-13 | Signed-in staff only | 1. POST and GET with no token | HTTP 401 for both | HTTP 401 for both | **Pass** |
+| TC-AIS-14 | Retry limit is enforced | 1. Fail a screening (e.g. BUSY)<br>2. POST with `retry: true` repeatedly until `retry_count` exceeds `MAX_SCREENING_RETRIES` (5)<br>3. POST with `retry: true` once more | HTTP 409 once `retry_count` is over 5, with a message naming the retry limit; no further Gemini call is made | `ai-screenings.service.ts` throws 409 "...has reached its retry limit (5)." once `retry_count > 5`, checked via `ai-screenings.constants.ts`'s `MAX_SCREENING_RETRIES` | **Pass** |
+| TC-AIS-15 | Recruiter blocked from screening/viewing outside their assigned postings | 1. Sign in as a recruiter not assigned to posting X<br>2. POST `{ application_id }` and GET `/api/ai-screenings/:id` for an applicant of posting X | HTTP 404 for both; Gemini is never called for the blocked POST | Added 2026-12-04: `ai-screenings.service.ts:83-94`'s `assertCanSee()` runs before `screen()`/`findOne()` reach the queue or the database read, checking `canSeePosting()` from `job-assignments/posting-access.ts` | **Pass** |
 
 ## Gemini client retries
 
