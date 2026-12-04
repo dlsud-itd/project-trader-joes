@@ -226,10 +226,24 @@
     justify-content: space-between;
   }
 
+  /* The button stays on the right; the panel opens below it, full width
+     and in the page flow, so it never runs off the screen. */
+  .more {
+    flex: 1 1 100%;
+  }
+
+  .more__button {
+    display: flex;
+    width: fit-content;
+    margin-left: auto;
+  }
+
   .more__panel {
-    right: auto;
-    left: 0;
-    grid-template-columns: 1fr;
-    width: calc(100vw - 48px);
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
+    max-width: none;
+    margin-top: 8px;
+    box-shadow: none;
   }
 }

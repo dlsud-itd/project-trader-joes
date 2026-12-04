@@ -11,6 +11,11 @@
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
 
+  /* Lets the table scroll inside the card instead of widening the page. */
+  > * {
+    min-width: 0;
+  }
+
   h2 {
     font-size: 17px;
   }
@@ -46,6 +51,8 @@
 
 .accounts {
   .table-wrap {
+    /* Keeps hidden labels inside the scroll box, not the page. */
+    position: relative;
     overflow-x: auto;
   }
 
@@ -145,5 +152,97 @@
 @media (max-width: 860px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: each account is a small card instead of a wide table row. */
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
+
+  .accounts {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        'name name name actions'
+        'email email email actions'
+        'role status date date';
+      align-items: center;
+      gap: 6px 10px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--tf-line);
+    }
+
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+
+    td {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    tr.is-new {
+      margin: 0 -10px;
+      padding: 14px 10px;
+      border-radius: var(--tf-radius-sm);
+      background: var(--tf-accent-soft);
+
+      td {
+        background: none;
+      }
+    }
+
+    &__name {
+      grid-area: name;
+    }
+
+    &__email {
+      grid-area: email;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    td:nth-child(3) {
+      grid-area: role;
+    }
+
+    td:nth-child(4) {
+      grid-area: status;
+    }
+
+    td:nth-child(5) {
+      grid-area: date;
+      justify-self: end;
+      color: var(--tf-muted);
+      font-size: 13px;
+    }
+
+    &__actions {
+      grid-area: actions;
+      align-self: start;
+      width: auto;
+      white-space: nowrap;
+    }
+
+    td.empty {
+      grid-column: 1 / -1;
+    }
   }
 }
