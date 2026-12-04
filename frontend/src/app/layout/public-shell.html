@@ -19,8 +19,12 @@
       >
       @if (isApplicant()) {
         <a [routerLink]="myApplicationsPath" routerLinkActive="is-active"
-          >My applications</a
-        >
+          >My applications
+          @if (updates.count(); as n) {
+            <span class="nav__badge" aria-hidden="true">{{ n }}</span>
+            <span class="visually-hidden">({{ n }} new)</span>
+          }
+        </a>
       }
     </nav>
 

@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { User, UserRole } from '../core/auth/auth.models';
+import { ApplicantUpdates } from '../core/applications/applicant-updates';
 import { AuthService } from '../core/auth/auth.service';
 import { PublicShell } from './public-shell';
 
@@ -81,5 +82,35 @@ describe('PublicShell', () => {
       .nativeElement as HTMLAnchorElement;
     expect(account.getAttribute('href')).toBe('/careers/account');
     expect(account.textContent).toContain('Paula Ng');
+  });
+
+  it('shows how many applications have news next to My applications', () => {
+    TestBed.configureTestingModule({
+      imports: [PublicShell],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal({ id: 3, first_name: 'Paula', last_name: 'Ng' }),
+            isAuthenticated: signal(true),
+            hasRole: (...roles: UserRole[]): boolean =>
+              roles.includes(UserRole.APPLICANT),
+            restoreSession: () => of(true),
+            logout: (): void => undefined,
+          },
+        },
+        {
+          provide: ApplicantUpdates,
+          useValue: { count: signal(2), refresh: vi.fn() },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(PublicShell);
+    fixture.detectChanges();
+    const updates = TestBed.inject(ApplicantUpdates);
+    expect(updates.refresh).toHaveBeenCalled();
+    const badge = fixture.nativeElement.querySelector('.nav__badge');
+    expect(badge?.textContent.trim()).toBe('2');
   });
 });

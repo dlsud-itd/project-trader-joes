@@ -8,7 +8,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { ApplicantStatus, MyApplication } from '../../core/applications';
+import {
+  ApplicantStatus,
+  MyApplication,
+  SEEN_STORAGE_PREFIX,
+  updateKey,
+} from '../../core/applications';
 import { User, UserRole } from '../../core/auth/auth.models';
 import { InterviewMode } from '../../core/interviews';
 import { AuthService } from '../../core/auth/auth.service';
@@ -82,7 +87,10 @@ describe('My Applications page', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
 
   const columnTitles = () =>
     fixture.debugElement
@@ -131,6 +139,24 @@ describe('My Applications page', () => {
       status: ApplicantStatus.CLOSED,
     }),
   ];
+
+  it('tags what changed since the last visit, then counts it as seen', async () => {
+    const before = application({ status: ApplicantStatus.SUBMITTED });
+    localStorage.setItem(
+      `${SEEN_STORAGE_PREFIX}${user.id}`,
+      JSON.stringify({ 101: updateKey(before) }),
+    );
+    await reply([application({ status: ApplicantStatus.INTERVIEW })]);
+    expect(
+      fixture.nativeElement.querySelector('.tf-updated')?.textContent,
+    ).toBe('Updated');
+    const seen = JSON.parse(
+      localStorage.getItem(`${SEEN_STORAGE_PREFIX}${user.id}`)!,
+    );
+    expect(seen[101]).toBe(
+      updateKey(application({ status: ApplicantStatus.INTERVIEW })),
+    );
+  });
 
   it('shows active applications in a column per status', async () => {
     await reply(MINE);
