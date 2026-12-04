@@ -48,7 +48,7 @@ jobs:
   deploy-backend:
     name: Deploy backend
     needs: [backend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Render deploy
