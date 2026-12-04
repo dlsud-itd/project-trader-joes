@@ -73,6 +73,18 @@ describe('FitScoreCard', () => {
     expect(runs).toBe(1);
   });
 
+  it('flags a score made before the requirements changed, with Rescore', () => {
+    let runs = 0;
+    fixture.componentInstance.run.subscribe(() => runs++);
+    set({ screening: completed() });
+    expect(text()).not.toContain('Out of date');
+
+    set({ outdated: true });
+    expect(text()).toContain('Out of date.');
+    button('Rescore')?.click();
+    expect(runs).toBe(1);
+  });
+
   it('asks staff to double-check a low-confidence score', () => {
     set({
       screening: completed({

@@ -1,4 +1,4 @@
-import type { KanbanStage } from '../database/schema.js';
+import type { KanbanStage, OfferResponse } from '../database/schema.js';
 
 /**
  * How each pipeline stage is worded for the applicant. Internal stages like
@@ -13,6 +13,20 @@ export const APPLICANT_STATUS_LABELS: Record<KanbanStage, string> = {
   Declined: 'Offer declined',
   Rejected: 'Closed',
 };
+
+/** Shown once the applicant has accepted their offer. */
+export const OFFER_ACCEPTED_LABEL = 'Offer accepted';
+
+/** The status the applicant sees, including whether they took the offer. */
+export function applicantStatus(
+  stage: KanbanStage,
+  offerResponse: OfferResponse | null,
+): string {
+  if (stage === 'Offer' && offerResponse === 'accepted') {
+    return OFFER_ACCEPTED_LABEL;
+  }
+  return APPLICANT_STATUS_LABELS[stage];
+}
 
 /**
  * Moving an application to one of these stages emails the applicant.

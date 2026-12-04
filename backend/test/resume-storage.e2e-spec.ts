@@ -5,9 +5,14 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
-import { signUploadToken } from '../src/common/upload-token/upload-token.js';
 import { DB, type Database } from '../src/database/database.module.js';
-import { applications, jobPostings, resumes } from '../src/database/schema.js';
+import {
+  applicantProfiles,
+  applications,
+  jobPostings,
+  resumes,
+} from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 import { ResumeStorage } from '../src/resumes/resume-storage.js';
 import { ResumeTextService } from '../src/resumes/resume-text.service.js';
 import { FakeResumeStorage } from './fake-resume-storage.js';
@@ -18,6 +23,8 @@ import { buildPdf } from './resume-files.js';
  * Appwrite project is needed. Same API as before: only where the file is
  * kept changes. Runs against the database in backend/.env.
  */
+const APPLICANT_EMAIL = 'e2e.resume-storage@example.com';
+
 describe('Resumes in Appwrite Storage (e2e)', () => {
   let app: INestApplication;
   let db: Database;
@@ -27,14 +34,24 @@ describe('Resumes in Appwrite Storage (e2e)', () => {
 
   const api = () => request(app.getHttpServer());
 
-  const apply = async () => {
+  /**
+   * Creates an application straight in the database for the test
+   * applicant, so these tests don't depend on the applications endpoint.
+   * `token` is that applicant's sign-in, which uploads need.
+   */
+  const apply = async (email = APPLICANT_EMAIL) => {
     const [created] = await db
       .insert(applications)
       .values({ job_posting_id: postingId })
       .returning({ id: applications.id });
+    await db.insert(applicantProfiles).values({
+      application_id: created.id,
+      full_name: 'E2E Applicant',
+      email,
+    });
     return {
       id: created.id,
-      token: signUploadToken(created.id, process.env.JWT_SECRET ?? ''),
+      token: (await applicantAuth(app, email)).Authorization,
     };
   };
 
@@ -42,7 +59,7 @@ describe('Resumes in Appwrite Storage (e2e)', () => {
     api()
       .post('/api/resumes')
       .field('application_id', String(applicationId))
-      .field('upload_token', token)
+      .set({ Authorization: token })
       .attach('file', file, 'Ana Cruz CV.pdf');
 
   const row = async (resumeId: number) => {
@@ -103,6 +120,7 @@ describe('Resumes in Appwrite Storage (e2e)', () => {
         .where(eq(applications.job_posting_id, postingId));
       await db.delete(jobPostings).where(eq(jobPostings.id, postingId));
     }
+    await removeApplicantAccounts(app);
     await app.close();
   });
 

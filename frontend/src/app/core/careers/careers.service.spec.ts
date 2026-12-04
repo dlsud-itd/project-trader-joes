@@ -9,7 +9,6 @@ import { CareersService } from './careers.service';
 import { PublicJobPosting } from './careers.models';
 
 const API = environment.apiUrl;
-const TOKEN = 'a'.repeat(64);
 
 describe('CareersService', () => {
   let service: CareersService;
@@ -47,6 +46,7 @@ describe('CareersService', () => {
       job_posting_id: 7,
       full_name: 'Juan Dela Cruz',
       email: 'juan@example.com',
+      accepted_privacy: true,
     };
     service.apply(body).subscribe();
     const req = http.expectOne(`${API}/applications`);
@@ -55,17 +55,17 @@ describe('CareersService', () => {
     req.flush({});
   });
 
-  it('uploads the resume as multipart form data with the token', () => {
+  it('uploads the resume as multipart form data', () => {
     const file = new File(['%PDF-1.7'], 'Juan CV.pdf', {
       type: 'application/pdf',
     });
-    service.uploadResume(101, TOKEN, file).subscribe();
+    service.uploadResume(101, file).subscribe();
 
     const req = http.expectOne(`${API}/resumes`);
     expect(req.request.method).toBe('POST');
     const form = req.request.body as FormData;
     expect(form.get('application_id')).toBe('101');
-    expect(form.get('upload_token')).toBe(TOKEN);
+    expect(form.has('upload_token')).toBe(false);
     expect((form.get('file') as File).name).toBe('Juan CV.pdf');
     req.flush({});
   });

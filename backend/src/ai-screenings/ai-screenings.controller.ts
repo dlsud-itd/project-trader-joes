@@ -15,6 +15,7 @@ import { Roles } from '../common/decorators/roles.decorator.js';
 import type { AuthUser } from '../common/types/auth-user.js';
 import { AiScreeningsService } from './ai-screenings.service.js';
 import { CreateAiScreeningDto } from './dto/create-ai-screening.dto.js';
+import { RescoreDto } from './dto/rescore.dto.js';
 
 /** A non-numeric id can't match an application, so treat it as not found. */
 const applicationId = () =>
@@ -48,6 +49,26 @@ export class AiScreeningsController {
       user,
     );
     return { message: 'AI screening processed successfully.', screening };
+  }
+
+  /**
+   * POST /api/ai-screenings/rescore — managers score again everyone whose
+   * posting requirements changed since they were scored. Runs in the
+   * background; the answer says how many were queued.
+   */
+  @Roles('manager')
+  @Post('rescore')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async rescore(@Body() { posting_id }: RescoreDto) {
+    const { queued, skipped } =
+      await this.screenings.rescoreOutdated(posting_id);
+    return {
+      message: skipped
+        ? `Rescoring ${queued}. ${skipped} more will need another go once these finish.`
+        : `Rescoring ${queued}.`,
+      queued,
+      skipped,
+    };
   }
 
   /** GET /api/ai-screenings/:applicationId — the saved fit score. */

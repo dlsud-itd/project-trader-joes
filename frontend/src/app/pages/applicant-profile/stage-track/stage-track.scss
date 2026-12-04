@@ -78,4 +78,10 @@
     stroke-width: 1.5;
     stroke-linecap: round;
   }
+
+  &.is-accepted {
+    background: var(--tf-success-soft);
+    color: var(--tf-success);
+    font-weight: 600;
+  }
 }

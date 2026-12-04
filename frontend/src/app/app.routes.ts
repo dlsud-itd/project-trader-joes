@@ -4,6 +4,7 @@ import {
   applicantGuard,
   authGuard,
   guestGuard,
+  homeGuard,
   roleGuard,
   staffGuard,
 } from './core/auth/auth.guards';
@@ -15,6 +16,13 @@ import { BOARD_VIEW_QUERY } from './pages/applications/applications-view';
 const BOARD_VIEW_URL = `${AppPath.APPLICATIONS}?${BOARD_VIEW_QUERY}`;
 
 export const routes: Routes = [
+  {
+    // The bare address: staff to the dashboard, everyone else to careers.
+    path: '',
+    pathMatch: 'full',
+    canActivate: [homeGuard],
+    children: [],
+  },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -43,6 +51,33 @@ export const routes: Routes = [
       ),
   },
   {
+    // For staff and applicants alike; no sign-in needed.
+    path: 'forgot-password',
+    title: 'Forgot password · TalentFlow',
+    loadComponent: () =>
+      import('./pages/password/forgot-password').then((m) => m.ForgotPassword),
+  },
+  {
+    // Opened from the reset email.
+    path: 'reset-password',
+    title: 'Choose a new password · TalentFlow',
+    loadComponent: () =>
+      import('./pages/password/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    // Opened from the confirmation email sent at sign-up.
+    path: 'verify-email',
+    title: 'Confirm your email · TalentFlow',
+    loadComponent: () =>
+      import('./pages/password/confirm-email').then((m) => m.ConfirmEmail),
+  },
+  {
+    path: 'privacy',
+    title: 'Privacy notice · TalentFlow',
+    loadComponent: () =>
+      import('./pages/privacy/privacy').then((m) => m.Privacy),
+  },
+  {
     // Public pages for applicants. No sign-in needed.
     path: 'careers',
     loadComponent: () =>
@@ -65,6 +100,14 @@ export const routes: Routes = [
           ),
       },
       {
+        // The applicant's own account. Also listed before ':id'.
+        path: 'account',
+        canActivate: [applicantGuard],
+        title: 'Your account · TalentFlow',
+        loadComponent: () =>
+          import('./pages/account/account').then((m) => m.Account),
+      },
+      {
         path: ':id',
         title: 'Careers · TalentFlow',
         loadComponent: () =>
@@ -81,7 +124,6 @@ export const routes: Routes = [
     canActivate: [authGuard, staffGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
         title: 'Dashboard · TalentFlow',
@@ -136,10 +178,23 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'account',
+        title: 'Your account · TalentFlow',
+        loadComponent: () =>
+          import('./pages/account/account').then((m) => m.Account),
+      },
+      {
         path: 'team',
         title: 'Team accounts · TalentFlow',
         canActivate: [roleGuard(UserRole.MANAGER)],
         loadComponent: () => import('./pages/team/team').then((m) => m.Team),
+      },
+      {
+        path: 'activity',
+        title: 'Activity log · TalentFlow',
+        canActivate: [roleGuard(UserRole.MANAGER)],
+        loadComponent: () =>
+          import('./pages/audit-log/audit-log').then((m) => m.AuditLog),
       },
     ],
   },
@@ -155,6 +210,7 @@ export const routes: Routes = [
       {
         path: '',
         title: 'Apply · TalentFlow',
+        canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages/apply/apply').then((m) => m.Apply),
       },
     ],

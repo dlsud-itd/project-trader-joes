@@ -76,6 +76,35 @@
     </header>
 
     <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (needsConfirmation()) {
+        <div class="tf-alert tf-alert--info error" role="status">
+          <span>
+            <strong>Confirm your email to apply.</strong>
+            We sent a link to {{ form.controls.email.value }}. Open it, then
+            come back here.
+            @if (confirmNote(); as note) {
+              <br />{{ note }}
+            }
+          </span>
+          <span class="tf-alert__actions">
+            <button
+              class="tf-btn tf-btn--ghost tf-btn--sm"
+              type="button"
+              [disabled]="isResending()"
+              (click)="resendConfirmation()"
+            >
+              {{ isResending() ? 'Sending…' : 'Send a new link' }}
+            </button>
+            <button
+              class="tf-btn tf-btn--ghost tf-btn--sm"
+              type="button"
+              (click)="recheckConfirmation()"
+            >
+              I’ve confirmed it
+            </button>
+          </span>
+        </div>
+      }
       @if (error(); as message) {
         <div class="tf-alert tf-alert--error error" role="alert">
           <span>
@@ -205,6 +234,23 @@
             ></textarea>
           </div>
         </div>
+      </div>
+
+      <div class="tf-consent-row">
+        <label class="tf-consent">
+          <input type="checkbox" formControlName="accepted_privacy" />
+          <span>
+            I have read the
+            <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>
+            and agree to TalentFlow using my details and resume to review this
+            application, including an AI fit score that staff check by hand.
+          </span>
+        </label>
+        @if (hasFieldError('accepted_privacy')) {
+          <span class="tf-error tf-consent__error" role="alert"
+            >Tick the box to agree to the privacy notice.</span
+          >
+        }
       </div>
 
       <!-- What's still needed, and Submit -->

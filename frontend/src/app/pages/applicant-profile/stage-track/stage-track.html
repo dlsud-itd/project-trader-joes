@@ -11,10 +11,17 @@
           !canMove() ||
           busy() ||
           s === stage() ||
+          (s === declinedStage && stage() !== offerStage) ||
           (s === offerStage && !canOffer())
         "
         [attr.title]="
-          s === offerStage && canMove() && !canOffer() ? noOfferMessage : null
+          !canMove() || s === stage()
+            ? null
+            : s === declinedStage && stage() !== offerStage
+              ? noDeclineMessage
+              : s === offerStage && !canOffer()
+                ? noOfferMessage
+                : null
         "
         (click)="pick.emit(s)"
       >
@@ -25,7 +32,15 @@
   }
 </ol>
 
-@if (note(); as text) {
+@if (offerAcceptedAt(); as acceptedAt) {
+  <p class="closed is-accepted">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M3.5 8.5l3 3 6-7" />
+    </svg>
+    The applicant accepted the offer on {{ acceptedAt | date: 'MMM d, y' }}.
+    Email them about their start date and onboarding documents.
+  </p>
+} @else if (note(); as text) {
   <p class="closed">
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <circle cx="8" cy="8" r="6.5" />

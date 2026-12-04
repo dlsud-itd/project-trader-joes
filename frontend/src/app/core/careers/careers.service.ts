@@ -38,14 +38,13 @@ export class CareersService {
     );
   }
 
-  uploadResume(
-    applicationId: number,
-    uploadToken: string,
-    file: File,
-  ): Observable<ResumeResponse> {
+  /**
+   * Adds the resume to one of the signed-in applicant's own applications:
+   * right after applying, or later from My applications.
+   */
+  uploadResume(applicationId: number, file: File): Observable<ResumeResponse> {
     const form = new FormData();
     form.append('application_id', String(applicationId));
-    form.append('upload_token', uploadToken);
     form.append('file', file, file.name);
     return this.http.post<ResumeResponse>(`${this.api}/resumes`, form);
   }

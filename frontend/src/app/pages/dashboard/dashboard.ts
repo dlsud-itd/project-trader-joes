@@ -23,6 +23,9 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { DashboardService, DashboardSummary } from '../../core/dashboard';
 import { PipelineOverview } from './pipeline-overview';
+import { UnansweredOffers } from './unanswered-offers';
+import { WaitingOffers } from './waiting-offers';
+import { PipelineHealth } from './pipeline-health';
 
 /** Hours (24h clock) where the greeting changes. */
 const AFTERNOON_STARTS_AT = 12;
@@ -51,7 +54,15 @@ export type MetricCard = {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, DecimalPipe, RouterLink, PipelineOverview],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    PipelineOverview,
+    WaitingOffers,
+    UnansweredOffers,
+    PipelineHealth,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -85,6 +96,31 @@ export class Dashboard implements OnInit {
   protected readonly hasNoPostings = computed(
     () => this.isScoped() && this.summary()?.postings.total === 0,
   );
+
+  /** The board, showing only applicants waiting 7+ days in one stage. */
+  protected readonly stuckLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ review: 'waiting' }).queryParams,
+      view: 'board',
+    },
+  };
+  /** The board, showing everyone at Offer. */
+  protected readonly offersLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ stage: KanbanStage.OFFER }).queryParams,
+      view: 'board',
+    },
+  };
+  /** The board, showing only applicants recommended for an offer. */
+  protected readonly approvalsLink: ApplicantLink = {
+    path: AppPath.APPLICATIONS,
+    queryParams: {
+      ...applicantLink({ review: 'recommended' }).queryParams,
+      view: 'board',
+    },
+  };
 
   protected readonly cards = computed<MetricCard[]>(() => {
     const s = this.summary();
@@ -150,9 +186,8 @@ export class Dashboard implements OnInit {
       });
   }
 
-  /** Adds "my postings" to every link when the numbers are a recruiter's. */
   private link(filters: ApplicantLinkFilters): ApplicantLink {
-    return applicantLink({ ...filters, mine: this.isScoped() || undefined });
+    return applicantLink(filters);
   }
 
   private stageCount(s: DashboardSummary, stage: KanbanStage): number {

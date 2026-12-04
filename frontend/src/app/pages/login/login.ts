@@ -32,6 +32,7 @@ export class Login implements OnInit {
   /** The account belongs on the other sign-in page. */
   protected readonly isWrongPortal = signal(false);
   protected readonly otherLogin = AppPath.APPLICANT_LOGIN;
+  protected readonly forgotPath = AppPath.FORGOT_PASSWORD;
 
   protected readonly LogoutReason = LogoutReason;
 

@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
-import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { AuthUser } from '../common/types/auth-user.js';
 import { DB, type Database } from '../database/database.module.js';
 import {
@@ -26,7 +26,7 @@ import { SALT_ROUNDS } from './users.constants.js';
 const LAST_MANAGER_MESSAGE =
   'There must be at least one active recruitment manager.';
 
-export type PublicUser = Omit<User, 'password_hash'>;
+export type PublicUser = Omit<User, 'password_hash' | 'token_version'>;
 
 @Injectable()
 export class UsersService {
@@ -36,14 +36,72 @@ export class UsersService {
   ) {}
 
   /** Removes the password hash before a user leaves the API. */
-  static toPublic({ password_hash: _hash, ...user }: User): PublicUser {
+  static toPublic({
+    password_hash: _hash,
+    token_version: _version,
+    ...user
+  }: User): PublicUser {
     return user;
+  }
+
+  /** Saves a new password (hashed). Old reset links stop working. */
+  /**
+   * Sets a new password and bumps the token version, so every sign-in made
+   * before now stops working. Returns the new version. A reset link proves
+   * the person reads that inbox, so `confirmEmail` also marks it confirmed.
+   */
+  async setPassword(
+    id: number,
+    password: string,
+    { confirmEmail = false } = {},
+  ): Promise<number> {
+    const [row] = await this.db
+      .update(users)
+      .set({
+        password_hash: await bcrypt.hash(password, SALT_ROUNDS),
+        token_version: sql`${users.token_version} + 1`,
+        ...(confirmEmail
+          ? {
+              email_verified_at: sql`coalesce(${users.email_verified_at}, now())`,
+            }
+          : {}),
+      })
+      .where(eq(users.id, id))
+      .returning({ token_version: users.token_version });
+    return row.token_version;
+  }
+
+  /** Marks the email confirmed, if it wasn't already. */
+  async confirmEmail(id: number): Promise<void> {
+    await this.db
+      .update(users)
+      .set({ email_verified_at: sql`now()` })
+      .where(and(eq(users.id, id), isNull(users.email_verified_at)));
+  }
+
+  /** The full row, password hash included; for sign-in checks only. */
+  findAuthById(id: number): Promise<User | undefined> {
+    return this.db.query.users.findFirst({ where: eq(users.id, id) });
   }
 
   findByEmail(email: string): Promise<User | undefined> {
     return this.db.query.users.findFirst({
       where: eq(users.email, email.toLowerCase()),
     });
+  }
+
+  /** Changes a user's own name, from their Account page. */
+  async updateName(
+    id: number,
+    name: { first_name: string; last_name: string },
+  ): Promise<PublicUser> {
+    const [row] = await this.db
+      .update(users)
+      .set({ ...name, updated_at: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    if (!row) throw new NotFoundException('User not found.');
+    return UsersService.toPublic(row);
   }
 
   async findById(id: number): Promise<PublicUser> {
@@ -86,6 +144,9 @@ export class UsersService {
         first_name: input.first_name.trim(),
         last_name: input.last_name.trim(),
         role: input.role,
+        // Applicants confirm by email. A manager made staff accounts, so
+        // those count as confirmed.
+        email_verified_at: input.role === 'applicant' ? null : new Date(),
       })
       .returning();
     return UsersService.toPublic(created);
@@ -94,7 +155,8 @@ export class UsersService {
   /**
    * Edits a staff account. Managers can't change their own role or turn
    * themselves off, and the last active manager stays a manager. Turning an
-   * account off also removes it from its postings.
+   * account off, or making a recruiter a manager, also removes it from its
+   * postings (only recruiters are assigned; managers see every posting).
    */
   async update(
     id: number,
@@ -134,13 +196,14 @@ export class UsersService {
         last_name: dto.last_name,
         role: dto.role,
         is_active: dto.is_active,
-        password_hash: dto.password
-          ? await bcrypt.hash(dto.password, SALT_ROUNDS)
-          : undefined,
       })
       .where(eq(users.id, target.id))
       .returning();
-    if (turnsOff) {
+    // Same as a password change: the old password's sign-ins all end, so a
+    // manager can lock someone out of a stolen session by setting a new one.
+    if (dto.password) await this.setPassword(target.id, dto.password);
+    const leavesRecruiting = changesRole && target.role === 'recruiter';
+    if (turnsOff || leavesRecruiting) {
       await this.db
         .delete(jobAssignments)
         .where(eq(jobAssignments.user_id, target.id));

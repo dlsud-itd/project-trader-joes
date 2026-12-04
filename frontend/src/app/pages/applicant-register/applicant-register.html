@@ -8,6 +8,16 @@
     @if (error(); as message) {
       <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
     }
+    @if (notice(); as message) {
+      <div class="tf-alert tf-alert--info" role="status">
+        {{ message }}
+        <a
+          [routerLink]="signInPath"
+          [queryParams]="{ returnUrl: returnUrl() || null }"
+          >Sign in instead</a
+        >
+      </div>
+    }
 
     <div class="row">
       <div class="tf-field">
@@ -81,6 +91,21 @@
         >
       }
     </div>
+
+    <label class="tf-consent">
+      <input type="checkbox" formControlName="accepted_privacy" />
+      <span>
+        I have read the
+        <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>
+        and agree to TalentFlow using my details to manage my account and
+        applications.
+      </span>
+    </label>
+    @if (showError('accepted_privacy')) {
+      <span class="tf-error" role="alert"
+        >Tick the box to agree to the privacy notice.</span
+      >
+    }
 
     <button
       class="tf-btn tf-btn--primary"

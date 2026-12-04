@@ -94,7 +94,12 @@ describe('Dashboard (e2e)', () => {
     const { body } = await api()
       .post('/api/applications')
       .set(await applicantAuth(app, email))
-      .send({ job_posting_id: postingId, full_name: 'E2E Dash', email })
+      .send({
+        job_posting_id: postingId,
+        accepted_privacy: true,
+        full_name: 'E2E Dash',
+        email,
+      })
       .expect(201);
     return body.application.id as number;
   };
@@ -136,6 +141,7 @@ describe('Dashboard (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     applicant = (await signIn(applicantEmail, 'Password123')).header;

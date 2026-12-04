@@ -48,8 +48,6 @@ export class PipelineOverview {
   readonly stages = input.required<{ stage: KanbanStage; count: number }[]>();
   /** Open postings first, then the busiest. */
   readonly postings = input.required<PostingMetrics[]>();
-  /** Recruiter numbers: links add "my postings". */
-  readonly scoped = input(false);
 
   protected readonly selectedStage = signal<KanbanStage | null>(null);
   protected readonly focusedId = signal<number | null>(null);
@@ -155,6 +153,6 @@ export class PipelineOverview {
   }
 
   private link(filters: { stage?: KanbanStage; postingId?: number }) {
-    return applicantLink({ ...filters, mine: this.scoped() || undefined });
+    return applicantLink(filters);
   }
 }

@@ -15,8 +15,24 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, Observable, of } from 'rxjs';
+import {
+  concatMap,
+  finalize,
+  forkJoin,
+  from,
+  map,
+  Observable,
+  of,
+  toArray,
+} from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import {
+  ApplicationRow,
+  ApplicationsService,
+  BulkMoveResult,
+  BulkMoveService,
+  KanbanStage,
+} from '../../core/applications';
 import { User, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -74,6 +90,15 @@ enum AssignmentError {
  * to each (WBS 4.5.2.1). Managers can also create, edit, open or close, and
  * delete postings, and assign recruiters to them here.
  */
+/** Stages that are still waiting on a decision when a posting closes. */
+const STILL_OPEN_STAGES: readonly KanbanStage[] = [
+  KanbanStage.APPLIED,
+  KanbanStage.SCREENING,
+  KanbanStage.INTERVIEW,
+];
+/** The bulk move endpoint takes at most this many at once. */
+const BULK_CHUNK = 100;
+
 @Component({
   selector: 'app-postings',
   imports: [
@@ -90,6 +115,8 @@ export class Postings implements OnInit {
   private readonly postingsApi = inject(JobPostingsService);
   private readonly assignmentsApi = inject(JobAssignmentsService);
   private readonly usersApi = inject(UsersService);
+  private readonly applicationsApi = inject(ApplicationsService);
+  private readonly bulkMove = inject(BulkMoveService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -114,6 +141,13 @@ export class Postings implements OnInit {
   });
   protected readonly pendingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly confirming = signal<JobPosting | null>(null);
+  /**
+   * Applicants still waiting on the posting being closed (Applied,
+   * Screening, Interview); null while loading. They can be rejected with
+   * "Position filled" in the same step, so nobody waits forever.
+   */
+  protected readonly stillOpen = signal<number[] | null>(null);
+  protected readonly rejectStillOpen = signal(false);
   protected readonly deleting = signal<JobPosting | null>(null);
   protected readonly flash = signal<string | null>(null);
   private readonly highlightId = signal<number | null>(null);
@@ -383,6 +417,8 @@ export class Postings implements OnInit {
   protected toggle(posting: JobPosting): void {
     if (posting.status === JobPostingStatus.OPEN) {
       this.confirming.set(posting);
+      this.rejectStillOpen.set(false);
+      this.loadStillOpen(posting);
       this.dialog()?.nativeElement.showModal();
     } else {
       this.setStatus(posting, JobPostingStatus.OPEN);
@@ -391,8 +427,46 @@ export class Postings implements OnInit {
 
   protected confirmClose(): void {
     const posting = this.confirming();
+    const toReject = this.rejectStillOpen() ? (this.stillOpen() ?? []) : [];
     this.cancelClose();
-    if (posting) this.setStatus(posting, JobPostingStatus.CLOSED);
+    if (posting) this.setStatus(posting, JobPostingStatus.CLOSED, toReject);
+  }
+
+  private loadStillOpen(posting: JobPosting): void {
+    this.stillOpen.set((posting.applicant_count ?? 0) > 0 ? null : []);
+    if (this.stillOpen()) return;
+    this.applicationsApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows: ApplicationRow[]) =>
+          this.stillOpen.set(
+            rows
+              .filter(
+                (r) =>
+                  r.job_posting_id === posting.id &&
+                  STILL_OPEN_STAGES.includes(r.kanban_stage),
+              )
+              .map((r) => r.id),
+          ),
+        // Closing still works; it just can't offer to reject them.
+        error: () => this.stillOpen.set([]),
+      });
+  }
+
+  /** Rejects with "Position filled" (and emails), 100 at a time. */
+  private rejectAsFilled(ids: number[]): Observable<number> {
+    const chunks: number[][] = [];
+    for (let i = 0; i < ids.length; i += BULK_CHUNK) {
+      chunks.push(ids.slice(i, i + BULK_CHUNK));
+    }
+    return from(chunks).pipe(
+      concatMap((chunk) =>
+        this.bulkMove.move(chunk, KanbanStage.REJECTED, 'Position filled'),
+      ),
+      toArray(),
+      map((all: BulkMoveResult[][]) => all.flat().filter((r) => r.ok).length),
+    );
   }
 
   protected cancelClose(): void {
@@ -459,11 +533,26 @@ export class Postings implements OnInit {
     });
   }
 
-  private setStatus(posting: JobPosting, status: JobPostingStatus): void {
+  private setStatus(
+    posting: JobPosting,
+    status: JobPostingStatus,
+    toReject: number[] = [],
+  ): void {
     this.startAction(posting);
+    let rejected = 0;
     this.postingsApi
       .setStatus(posting.id, status)
       .pipe(
+        concatMap((res: JobPostingResponse) =>
+          toReject.length
+            ? this.rejectAsFilled(toReject).pipe(
+                map((n: number) => {
+                  rejected = n;
+                  return res;
+                }),
+              )
+            : of(res),
+        ),
         finalize(() => this.endAction(posting)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -476,7 +565,12 @@ export class Postings implements OnInit {
                 : p,
             ),
           );
-          this.flash.set(this.statusMessage(posting.title, status));
+          this.flash.set(
+            this.statusMessage(posting.title, status) +
+              (rejected
+                ? ` ${rejected} ${rejected === 1 ? 'applicant was' : 'applicants were'} told the position is filled.`
+                : ''),
+          );
         },
         error: (err: unknown) =>
           this.actionError.set(

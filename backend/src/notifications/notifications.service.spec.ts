@@ -1,3 +1,4 @@
+import type { ConfigService } from '@nestjs/config';
 import type { Database } from '../database/database.module.js';
 import { EmailClient, EmailError } from './email.client.js';
 import type { EmailContent } from './email-templates.js';
@@ -30,6 +31,7 @@ describe('NotificationsService', () => {
     service = new NotificationsService(
       db as unknown as Database,
       { send } as unknown as EmailClient,
+      { get: () => undefined } as unknown as ConfigService,
     );
   });
 
@@ -43,14 +45,12 @@ describe('NotificationsService', () => {
   });
 
   it('emails the applicant when they move to Interview', async () => {
-    await service.stageChanged(7, 'Interview');
-    expect(sent()[0].email.subject).toBe(
-      'Application update: QA Analyst (Interview)',
-    );
+    await expect(service.stageChanged(7, 'Interview')).resolves.toBe('sent');
+    expect(sent()[0].email.subject).toBe('Interview invitation: QA Analyst');
   });
 
   it('skips stages the applicant is not emailed about', async () => {
-    await service.stageChanged(7, 'Screening');
+    await expect(service.stageChanged(7, 'Screening')).resolves.toBeNull();
     await service.stageChanged(7, 'Applied');
     expect(send).not.toHaveBeenCalled();
     expect(findFirst).not.toHaveBeenCalled();
@@ -58,18 +58,23 @@ describe('NotificationsService', () => {
 
   it('logs and carries on when sending fails', async () => {
     send.mockRejectedValue(new EmailError('Resend returned 500'));
-    await expect(service.stageChanged(7, 'Offer')).resolves.toBeUndefined();
+    await expect(service.stageChanged(7, 'Offer')).resolves.toBe('failed');
   });
 
   it('logs and carries on when the database read fails', async () => {
     findFirst.mockRejectedValue(new Error('connection lost'));
-    await expect(service.applicationReceived(7)).resolves.toBeUndefined();
+    await expect(service.applicationReceived(7)).resolves.toBe('failed');
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it('says "off" when email is turned off', async () => {
+    send.mockResolvedValue(false);
+    await expect(service.applicationReceived(7)).resolves.toBe('off');
   });
 
   it('skips applications that have no applicant profile', async () => {
     findFirst.mockResolvedValue({ ...JUAN, profile: null });
-    await service.applicationReceived(7);
+    await expect(service.applicationReceived(7)).resolves.toBe('off');
     expect(send).not.toHaveBeenCalled();
   });
 });

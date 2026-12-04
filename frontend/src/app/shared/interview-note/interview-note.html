@@ -1,0 +1,14 @@
+@let i = interview();
+<div class="note">
+  <p class="note__when"><strong>Interview:</strong> {{ summary() }}</p>
+  @if (isOnline() && i.meeting_url) {
+    <a class="note__link" [href]="i.meeting_url" target="_blank" rel="noopener"
+      >Join meeting <span aria-hidden="true">↗</span></a
+    >
+  } @else if (i.location) {
+    <p class="note__place">{{ i.location }}</p>
+  }
+  @if (i.notes) {
+    <p class="note__notes">{{ i.notes }}</p>
+  }
+</div>

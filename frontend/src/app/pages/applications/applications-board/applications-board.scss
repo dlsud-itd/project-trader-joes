@@ -134,39 +134,153 @@
     white-space: nowrap;
   }
 
-  &__foot {
+  /* Interview column: when it is, or that it still needs a time. */
+  &__interview {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-amber-soft);
+    color: var(--tf-amber);
+    font-size: 12px;
+    font-weight: 600;
+
+    svg {
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+
+    /* Icon and time on the first line, how it happens under the time. */
+    &.is-set {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 6px;
+      row-gap: 1px;
+      justify-content: start;
+      background: var(--tf-success-soft);
+      color: var(--tf-success);
+    }
+
+    .tf-link-btn {
+      font-size: 12px;
+    }
   }
 
-  &__review {
+  &__interview-how {
+    grid-column: 2;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+
+  &.is-selected {
+    outline: 2px solid var(--tf-accent);
+  }
+
+  &__accepted,
+  &__recommended {
+    justify-self: start;
+    margin-top: 2px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--tf-success-soft);
+    color: var(--tf-success);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  &__recommended {
+    background: var(--tf-accent-soft);
+    color: var(--tf-accent-strong);
+    text-decoration: none;
+  }
+
+  &__foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 12px;
+    gap: 4px 10px;
     font-size: 12.5px;
   }
 
   &__date {
     color: var(--tf-muted);
-    font-size: 12.5px;
     white-space: nowrap;
   }
 
   &__move {
-    height: 30px;
-    padding: 0 8px;
+    height: 24px;
     border: 1px solid var(--tf-line);
     border-radius: var(--tf-radius-sm);
     background: var(--tf-surface);
-    font-size: 12.5px;
-    cursor: pointer;
+    font-size: 12px;
+  }
+}
 
-    &:focus {
-      box-shadow: var(--tf-focus);
-      outline: none;
-    }
+/*
+ * Hover tools: the tick box takes the avatar's spot, the stage menu the
+ * date's. Ticking anyone shows every tick box; touch screens show both.
+ */
+.lead,
+.card__end {
+  display: grid;
+  flex: none;
+  place-items: center end;
+
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+
+.card__end {
+  margin-left: auto;
+}
+
+.lead__pick {
+  margin: 0;
+  accent-color: var(--tf-accent);
+}
+
+.lead__pick,
+.card__move {
+  opacity: 0;
+}
+
+@mixin tools-on {
+  .lead__pick,
+  .card__move {
+    opacity: 1;
+  }
+
+  .lead > :first-child:not(:only-child),
+  .card__end > :first-child:not(:only-child) {
+    visibility: hidden;
+  }
+}
+
+.card:is(:hover, :focus-within) {
+  @include tools-on;
+}
+
+@media (hover: none) {
+  .card {
+    @include tools-on;
+  }
+}
+
+.is-selecting .lead {
+  > :last-child {
+    opacity: 1;
+  }
+
+  > :first-child:not(:only-child) {
+    visibility: hidden;
   }
 }
 
@@ -181,45 +295,9 @@
   opacity: 0.35;
 }
 
+/* The shared avatar, round on cards */
 .avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
   border-radius: 50%;
-  background: var(--tf-accent-soft);
-  color: var(--tf-accent-strong);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-/* "Will be emailed" notice, bottom centre */
-.notice {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  z-index: 10;
-  margin: 0;
-  transform: translateX(-50%);
-
-  &__text {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 999px;
-    background: var(--tf-ink);
-    color: var(--tf-surface);
-    font-size: 13.5px;
-    box-shadow: var(--tf-shadow);
-
-    svg {
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.6;
-    }
-  }
 }
 
 /* Phones scroll the page instead; a fixed-height board would be cramped. */

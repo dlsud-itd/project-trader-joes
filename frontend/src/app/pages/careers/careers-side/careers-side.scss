@@ -121,3 +121,23 @@
     }
   }
 }
+
+.mine__main {
+  display: grid;
+  min-width: 0;
+}
+
+.mine__hint {
+  color: var(--tf-muted);
+  font-size: 12px;
+
+  &.is-offer {
+    color: var(--tf-success);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+.box__offers {
+  color: var(--tf-success);
+}

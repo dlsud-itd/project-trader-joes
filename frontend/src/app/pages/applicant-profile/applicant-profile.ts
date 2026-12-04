@@ -21,10 +21,14 @@ import {
   ApplicationRow,
   ApplicationsService,
   KanbanStage,
+  RejectReason,
   StageUpdate,
+  moveConfirm,
 } from '../../core/applications';
+import { RejectReasonPicker } from '../../shared/reject-reason';
 import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { ScheduleInterviewResponse } from '../../core/interviews';
 import { RatingAverage } from '../../core/reviews';
 import { FitScoreCard } from '../../shared/fit-score-card';
 import { RatingAverageBadge } from '../../shared/rating-average';
@@ -39,7 +43,10 @@ import {
   sortApplications,
 } from '../applications/applicant-search';
 import { initials } from '../applications/initials';
+import { ActivityLog } from './activity-log';
+import { InterviewList } from './interview-list';
 import { NotesAndRating } from './notes-and-rating';
+import { RecommendationCard } from './recommendation-card';
 import { StageTrack } from './stage-track';
 
 const LOAD_FAILED_MESSAGE = 'Could not load this applicant.';
@@ -97,10 +104,14 @@ export function displayUrl(url: string): string {
   host: { '[style.--stuck-bottom.px]': 'stuckBottom()' },
   imports: [
     DatePipe,
+    ActivityLog,
+    InterviewList,
+    RecommendationCard,
     RouterLink,
     FitScoreCard,
     NotesAndRating,
     RatingAverageBadge,
+    RejectReasonPicker,
     ResumeViewer,
     StageTrack,
   ],
@@ -117,7 +128,9 @@ export class ApplicantProfile {
   /** From the route: /applications/:id */
   readonly id = input.required<string>();
 
+  protected readonly KanbanStage = KanbanStage;
   protected readonly application = signal<ApplicationRow | null>(null);
+  private readonly interviewList = viewChild(InterviewList);
   protected readonly isLoading = signal(true);
   /** Set for errors other than "not found"; offers a retry. */
   protected readonly loadError = signal<string | null>(null);
@@ -147,6 +160,14 @@ export class ApplicantProfile {
 
   /** A move that emails the applicant, waiting for the confirm dialog. */
   protected readonly pendingMove = signal<KanbanStage | null>(null);
+  /** Why, while the reject confirm is open. */
+  protected readonly rejectReason = signal<RejectReason | null>(null);
+  /** What the confirm dialog says about the pending move. */
+  protected readonly pendingConfirm = computed(() => {
+    const row = this.application();
+    const stage = this.pendingMove();
+    return row && stage ? moveConfirm(row, stage) : null;
+  });
   private readonly moveDialog =
     viewChild<ElementRef<HTMLDialogElement>>('moveDialog');
   /** Recruiters only open profiles on their own postings, so both can move. */
@@ -230,7 +251,19 @@ export class ApplicantProfile {
   }
   /** Moves that email the applicant ask first; the rest save right away. */
   protected askMove(stage: KanbanStage): void {
-    if (NOTIFIED_STAGES.includes(stage)) {
+    const row = this.application();
+    // Into Interview from earlier stages: pick the time while moving.
+    if (
+      row &&
+      stage === KanbanStage.INTERVIEW &&
+      (row.kanban_stage === KanbanStage.APPLIED ||
+        row.kanban_stage === KanbanStage.SCREENING)
+    ) {
+      this.interviewList()?.openSchedule(true);
+      return;
+    }
+    if (row && moveConfirm(row, stage)) {
+      this.rejectReason.set(null);
       this.pendingMove.set(stage);
       this.moveDialog()?.nativeElement.showModal();
     } else {
@@ -240,8 +273,9 @@ export class ApplicantProfile {
 
   protected confirmMove(): void {
     const stage = this.pendingMove();
+    const reason = this.rejectReason();
     this.cancelMove();
-    if (stage) this.changeStage(stage);
+    if (stage) this.changeStage(stage, reason);
   }
 
   protected cancelMove(): void {
@@ -257,7 +291,10 @@ export class ApplicantProfile {
   }
 
   /** Saves right away; goes back to the old stage if the API says no. */
-  protected changeStage(stage: KanbanStage): void {
+  protected changeStage(
+    stage: KanbanStage,
+    reason: RejectReason | null = null,
+  ): void {
     const row = this.application();
     if (!row || stage === row.kanban_stage || this.isMoving()) return;
     const previous = row.kanban_stage;
@@ -265,7 +302,7 @@ export class ApplicantProfile {
     this.isMoving.set(true);
     this.stageError.set(null);
     this.applicationsApi
-      .updateStage(row.id, stage)
+      .updateStage(row.id, stage, reason)
       .pipe(
         finalize(() => this.isMoving.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -291,10 +328,25 @@ export class ApplicantProfile {
       });
   }
 
+  /** A manager approved (Offer) or rejected from the recommendation card. */
+  protected onRecommendationMoved(stage: KanbanStage): void {
+    this.patch({ kanban_stage: stage });
+  }
+
+  /** Booked from the profile: the API already moved them to Interview. */
+  protected onInterviewScheduled(result: ScheduleInterviewResponse): void {
+    this.patch({ kanban_stage: result.kanban_stage });
+  }
+
   private patch(changes: Partial<ApplicationRow>): void {
     const row = this.application();
     if (row) this.application.set({ ...row, ...changes });
+    // Anything that changed the application may have added to its log.
+    this.activityVersion.update((v: number) => v + 1);
   }
+
+  /** Bumped after changes, so the Activity card reloads. */
+  protected readonly activityVersion = signal(0);
 
   private loadDefaultOrder(): void {
     this.applicationsApi
@@ -335,14 +387,18 @@ export class ApplicantProfile {
     }
     this.isScoring.set(true);
     this.screeningsApi
-      .screenOrRetry(row.id, row.screening !== null)
+      .screenOrRetry(row.id, row.screening !== null, !!row.screening_outdated)
       .pipe(
         finalize(() => this.isScoring.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (screening: AiScreening) =>
-          this.application.set({ ...row, screening }),
+          this.application.set({
+            ...row,
+            screening,
+            screening_outdated: false,
+          }),
         error: (err: unknown) =>
           this.actionError.set(apiErrorMessage(err, SCORE_FAILED_MESSAGE)),
       });

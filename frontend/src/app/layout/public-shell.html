@@ -1,3 +1,7 @@
+<!-- First thing a keyboard reaches: jumps past the navigation. -->
+<button class="tf-skip" type="button" (click)="main.focus()">
+  Skip to content
+</button>
 <header class="bar">
   <div class="bar__inner">
     <a class="logo" routerLink="/careers" aria-label="TalentFlow careers">
@@ -22,14 +26,20 @@
 
     <div class="actions">
       @if (isApplicant()) {
-        <span class="account">
+        <a
+          class="account"
+          [routerLink]="accountPath"
+          routerLinkActive="is-active"
+          title="Your account"
+        >
           <span class="account__avatar" aria-hidden="true">{{
             initials()
           }}</span>
           <span class="account__name"
             >{{ auth.user()?.first_name }} {{ auth.user()?.last_name }}</span
           >
-        </span>
+          <span class="visually-hidden">Your account</span>
+        </a>
         <button
           class="tf-icon-btn"
           type="button"
@@ -57,13 +67,12 @@
   </div>
 </header>
 
-<main class="content">
+<main class="content" #main tabindex="-1">
   <router-outlet />
 </main>
 
 <footer class="foot">
   <div class="foot__inner">
     <p>© {{ year }} Trader Joe’s · TalentFlow</p>
-    <a routerLink="/login">Staff sign in</a>
   </div>
 </footer>

@@ -60,6 +60,12 @@
       @if (showError('password')) {
         <span class="tf-error">Enter your password.</span>
       }
+      <a
+        class="forgot"
+        [routerLink]="forgotPath"
+        [queryParams]="{ email: form.controls.email.value || null }"
+        >Forgot password?</a
+      >
     </div>
 
     <button

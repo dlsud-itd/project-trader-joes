@@ -12,34 +12,55 @@ import {
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import { AppPath } from '../../core/app-paths';
+import { InterviewNote } from '../../shared/interview-note';
 import {
-  ACTIVE_COLUMNS,
   APPLICANT_STEPS,
   ApplicationsService,
   MyApplication,
+  statusNote,
   statusStep,
   statusTone,
 } from '../../core/applications';
 import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { CareersService, PublicJobPosting } from '../../core/careers';
-import { JobPostingStatus, splitRequirements } from '../../core/job-postings';
+import {
+  JobPostingStatus,
+  splitRequirements,
+  formatPay,
+} from '../../core/job-postings';
+
+/** About 160 characters: what search results show under the title. */
+const SUMMARY_MAX = 160;
+
+/** "Junior Developer in Dasmariñas, Cavite. We are looking for…" */
+export function jobSummary(
+  posting: Pick<PublicJobPosting, 'title' | 'location' | 'description'>,
+): string {
+  const text = `${posting.title} in ${posting.location}. ${posting.description}`
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length <= SUMMARY_MAX
+    ? text
+    : `${text.slice(0, SUMMARY_MAX - 1).trimEnd()}…`;
+}
 
 /** Public page for one open role: description, requirements, Apply. */
 @Component({
   selector: 'app-career-detail',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, InterviewNote],
   templateUrl: './career-detail.html',
   styleUrl: './career-detail.scss',
 })
 export class CareerDetail implements OnInit {
   private readonly careers = inject(CareersService);
   private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly applicationsApi = inject(ApplicationsService);
@@ -74,13 +95,18 @@ export class CareerDetail implements OnInit {
   /** "Check your email for the schedule", for offers and interviews. */
   protected readonly nextNote = computed(() => {
     const status = this.myApplication()?.status;
-    return ACTIVE_COLUMNS.find((c) => c.status === status)?.note ?? null;
+    return status ? statusNote(status) : null;
   });
 
   protected readonly isLoading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   protected readonly isUnavailable = signal(false);
   protected readonly posting = signal<PublicJobPosting | null>(null);
+  /** "₱25,000 – ₱35,000 a month"; null when the posting gives no pay. */
+  protected readonly pay = computed(() => {
+    const p = this.posting();
+    return p ? formatPay(p.salary_min, p.salary_max) : null;
+  });
 
   protected readonly requirements = computed(() =>
     splitRequirements(this.posting()?.requirements),
@@ -145,6 +171,18 @@ export class CareerDetail implements OnInit {
           }
           this.posting.set(posting);
           this.title.setTitle(`${posting.title} · Careers · TalentFlow`);
+          // For search engines, which do run the app. Put the site-wide
+          // text back when leaving, so other pages don't keep this job's.
+          const siteWide = this.meta.getTag('name="description"')?.content;
+          if (siteWide) {
+            this.destroyRef.onDestroy(() =>
+              this.meta.updateTag({ name: 'description', content: siteWide }),
+            );
+          }
+          this.meta.updateTag({
+            name: 'description',
+            content: jobSummary(posting),
+          });
         },
         error: (err: unknown) => {
           const isNotFound =

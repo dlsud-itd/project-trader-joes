@@ -9,7 +9,15 @@
       </span>
       <div>
         <h2 id="mine-title">Your applications</h2>
-        <p>{{ apps.length }} sent · {{ atInterview() }} at interview</p>
+        <p>
+          {{ apps.length }} sent · {{ atInterview() }} at interview
+          @if (offersToAnswer(); as n) {
+            ·
+            <strong class="box__offers"
+              >{{ n }} {{ n === 1 ? 'offer' : 'offers' }} to answer</strong
+            >
+          }
+        </p>
       </div>
     </div>
 
@@ -17,9 +25,22 @@
       <ul class="mine">
         @for (app of shown(); track app.id) {
           <li>
-            <a [routerLink]="[paths.CAREERS, app.job_posting_id]">{{
-              app.posting_title
-            }}</a>
+            <span class="mine__main">
+              <a [routerLink]="[paths.CAREERS, app.job_posting_id]">{{
+                app.posting_title
+              }}</a>
+              @if (app.can_respond) {
+                <a
+                  class="mine__hint is-offer"
+                  [routerLink]="paths.MY_APPLICATIONS"
+                  >Answer your offer →</a
+                >
+              } @else if (app.next_interview; as i) {
+                <span class="mine__hint"
+                  >Interview {{ when(i.scheduled_at) }}</span
+                >
+              }
+            </span>
             <span
               [class]="'tf-app-status tf-app-status--' + statusTone(app.status)"
               >{{ app.status }}</span

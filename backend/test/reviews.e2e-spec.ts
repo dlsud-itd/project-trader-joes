@@ -57,6 +57,7 @@ describe('Notes and ratings (e2e)', () => {
       .set(await applicantAuth(app, email))
       .send({
         job_posting_id: postingId,
+        accepted_privacy: true,
         full_name: 'E2E Rated Applicant',
         email,
       })
@@ -93,6 +94,7 @@ describe('Notes and ratings (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     applicant = (await signIn(applicantEmail, 'Password123')).header;

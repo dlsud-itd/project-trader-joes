@@ -61,6 +61,10 @@ const posting = (
 
 const SUMMARY: DashboardSummary = {
   scope: 'all',
+  offers_to_approve: 0,
+  waiting_offers: [],
+  stuck: 0,
+  reject_reasons: [],
   postings: { open: 2, closed: 1, total: 3 },
   candidates: { total: 10, new_this_week: 4, awaiting_your_rating: 3 },
   stages: [
@@ -270,6 +274,96 @@ describe('Dashboard', () => {
     expect(href(line)).toBe('/postings');
   });
 
+  describe('pipeline health', () => {
+    it('shows who has waited too long, and why people were rejected', () => {
+      render();
+      answer({
+        ...SUMMARY,
+        stuck: 3,
+        reject_reasons: [
+          { reason: 'Position filled', count: 4 },
+          { reason: 'Did not show up', count: 1 },
+        ],
+      });
+      expect(text()).toContain('3 applicants have been in the same stage');
+      expect(href(el().querySelector('app-pipeline-health a'))).toContain(
+        'review=waiting',
+      );
+      const reasons = Array.from(el().querySelectorAll('.reasons li')).map(
+        (li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      );
+      expect(reasons).toEqual(['Position filled4', 'Did not show up1']);
+    });
+
+    it('says so when nobody is waiting and no reasons exist yet', () => {
+      render();
+      answer();
+      expect(text()).toContain('Everyone has moved in the last 7 days');
+      expect(text()).toContain('No reasons yet');
+    });
+  });
+
+  describe('offers waiting for approval', () => {
+    const WAITING: DashboardSummary = {
+      ...SUMMARY,
+      offers_to_approve: 7,
+      waiting_offers: [
+        {
+          application_id: 11,
+          full_name: 'Ana Reyes',
+          posting_title: 'QA Analyst',
+          recommended_by: 'Ally Cruz',
+          note: 'Great interview, strong on testing.',
+          recommended_at: '2026-11-18T03:00:00Z',
+        },
+        {
+          application_id: 12,
+          full_name: 'Ben Cruz',
+          posting_title: 'Frontend Developer Intern',
+          recommended_by: null,
+          note: 'Good portfolio.',
+          recommended_at: '2026-11-19T03:00:00Z',
+        },
+      ],
+    };
+    const rows = () => Array.from(el().querySelectorAll('.row'));
+
+    it('lists each one with who recommended them and why', () => {
+      render();
+      answer(WAITING);
+      expect(text()).toContain('Waiting for your approval');
+      expect(rows().length).toBe(2);
+      const first = (rows()[0].textContent ?? '').replace(/\s+/g, ' ');
+      expect(first).toContain('Ana Reyes');
+      expect(first).toContain('QA Analyst');
+      expect(first).toContain('Ally Cruz recommended');
+      expect(first).toContain('Great interview, strong on testing.');
+      expect(rows()[1].textContent).toContain('A recruiter recommended');
+    });
+
+    it('opens each applicant to review, and links to the rest', () => {
+      render();
+      answer(WAITING);
+      expect(href(rows()[0].querySelector('a'))).toBe('/applications/11');
+      const all = el().querySelector('.box__head a');
+      expect(all?.textContent).toContain('See all 7');
+      expect(href(all)).toContain('review=recommended');
+    });
+
+    it('is hidden when nothing is waiting', () => {
+      render();
+      answer();
+      expect(el().querySelector('app-waiting-offers')).toBeNull();
+    });
+
+    it('tells recruiters theirs are waiting for a manager', () => {
+      render(RECRUITER);
+      answer({ ...WAITING, scope: 'assigned' });
+      expect(text()).toContain('Waiting for a manager');
+      expect(rows()[0].querySelector('a')?.textContent).toContain('View');
+    });
+  });
+
   describe('recruiters', () => {
     const SCOPED: DashboardSummary = {
       ...SUMMARY,
@@ -278,15 +372,13 @@ describe('Dashboard', () => {
       by_posting: SUMMARY.by_posting.slice(0, 2),
     };
 
-    it('link to their own postings only', () => {
+    it('link to the Applications page, which only lists their postings', () => {
       render(RECRUITER);
       answer(SCOPED);
-      expect(href(card('candidates'))).toBe('/applications?mine=1');
-      expect(href(card('awaiting'))).toBe(
-        '/applications?review=unrated&mine=1',
-      );
+      expect(href(card('candidates'))).toBe('/applications');
+      expect(href(card('awaiting'))).toBe('/applications?review=unrated');
       click(stageCard('Offer'));
-      expect(href(footLink())).toBe('/applications?stage=Offer&mine=1');
+      expect(href(footLink())).toBe('/applications?stage=Offer');
     });
 
     it('get a friendly note when nothing is assigned yet', () => {

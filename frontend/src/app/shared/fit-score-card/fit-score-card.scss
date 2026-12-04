@@ -8,10 +8,11 @@
   display: grid;
   gap: 20px;
   padding: 20px 22px 18px;
-  border: 1px solid var(--tf-line);
+  /* A parent that is already a card can drop the frame. */
+  border: var(--fit-card-border, 1px solid var(--tf-line));
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
-  box-shadow: var(--tf-shadow);
+  box-shadow: var(--fit-card-shadow, var(--tf-shadow));
 
   &__head {
     display: flex;

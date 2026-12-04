@@ -1,0 +1,259 @@
+@if (isVisible() || isLoading()) {
+  <section class="card" aria-labelledby="rec-title">
+    <h2 id="rec-title">Offer recommendation</h2>
+
+    @if (notice(); as message) {
+      <div class="tf-alert tf-alert--success" role="status">{{ message }}</div>
+    }
+    @if (error() && !dialog()) {
+      <div class="tf-alert tf-alert--error" role="alert">{{ error() }}</div>
+    }
+
+    @if (isLoading()) {
+      <p class="muted">Loading…</p>
+    } @else if (loadError(); as message) {
+      <div class="tf-alert tf-alert--error" role="alert">
+        <span>{{ message }}</span>
+        <button
+          class="tf-btn tf-btn--ghost tf-btn--sm"
+          type="button"
+          (click)="load()"
+        >
+          Try again
+        </button>
+      </div>
+    } @else if (pending(); as p) {
+      <div class="rec is-pending">
+        <p class="rec__who">
+          <strong>{{ staffName(p.recommended_by) }}</strong> recommends an offer
+          <span class="rec__when">· {{ p.created_at | date: 'MMM d' }}</span>
+        </p>
+        <blockquote class="rec__note">{{ p.note }}</blockquote>
+        <p class="muted">{{ applicantName() }} hasn't been told yet.</p>
+      </div>
+      @if (isManager()) {
+        <div class="actions">
+          <button
+            class="tf-btn tf-btn--primary tf-btn--sm"
+            type="button"
+            (click)="open('approve')"
+          >
+            Approve and send offer
+          </button>
+          <button
+            class="tf-btn tf-btn--ghost tf-btn--sm"
+            type="button"
+            (click)="open('decline')"
+          >
+            Don't approve
+          </button>
+        </div>
+      } @else if (isMine()) {
+        <div class="actions">
+          @if (isConfirmingWithdraw()) {
+            <span class="ask">Withdraw it?</span>
+            <button
+              class="tf-btn tf-btn--danger tf-btn--sm"
+              type="button"
+              [disabled]="isSaving()"
+              (click)="withdraw()"
+            >
+              {{ isSaving() ? 'Withdrawing…' : 'Yes, withdraw' }}
+            </button>
+            <button
+              class="tf-btn tf-btn--ghost tf-btn--sm"
+              type="button"
+              [disabled]="isSaving()"
+              (click)="isConfirmingWithdraw.set(false)"
+            >
+              Keep
+            </button>
+          } @else {
+            <span class="muted">Waiting for a manager.</span>
+            <button
+              class="tf-link-btn"
+              type="button"
+              (click)="isConfirmingWithdraw.set(true)"
+            >
+              Withdraw
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="muted">Waiting for a manager.</p>
+      }
+    } @else {
+      @if (rec(); as r) {
+        <p class="rec__past">
+          @switch (r.status) {
+            @case (Status.APPROVED) {
+              Last recommendation by {{ staffName(r.recommended_by) }} was
+              approved{{
+                r.decided_by ? ' by ' + staffName(r.decided_by) : ''
+              }}.
+            }
+            @case (Status.NOT_APPROVED) {
+              Last recommendation by {{ staffName(r.recommended_by) }} wasn't
+              approved{{
+                r.decided_by ? ' by ' + staffName(r.decided_by) : ''
+              }}.
+              @if (r.decision_note) {
+                <span class="rec__reason">“{{ r.decision_note }}”</span>
+              }
+            }
+            @default {
+              The last recommendation by {{ staffName(r.recommended_by) }} was
+              withdrawn.
+            }
+          }
+        </p>
+      }
+      @if (canRecommend()) {
+        <p class="muted">
+          Think {{ applicantName() }} should get an offer? A manager decides,
+          and they aren't told until then.
+        </p>
+        <div class="actions">
+          <button
+            class="tf-btn tf-btn--primary tf-btn--sm"
+            type="button"
+            (click)="open('recommend')"
+          >
+            Recommend for offer
+          </button>
+        </div>
+      }
+    }
+  </section>
+}
+
+<dialog
+  #recDialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="rec-dialog-title"
+  (cancel)="close($event)"
+>
+  @switch (dialog()) {
+    @case ('recommend') {
+      <h2 id="rec-dialog-title">
+        Recommend {{ applicantName() }} for an offer?
+      </h2>
+      <p>
+        The managers will be emailed and decide. {{ applicantName() }} won't be
+        told anything unless a manager approves.
+      </p>
+      <label class="field">
+        <span>Why do you recommend them?</span>
+        <textarea
+          rows="4"
+          [maxlength]="noteMax"
+          [formControl]="noteControl"
+          placeholder="e.g. Strong technical interview, good team fit, can start in January."
+        ></textarea>
+        <span class="count">
+          @if (noteLength() < noteMin) {
+            At least {{ noteMin }} characters ·
+          }
+          {{ noteLength() }} / {{ noteMax }}
+        </span>
+      </label>
+    }
+    @case ('approve') {
+      <h2 id="rec-dialog-title">Approve and send the offer?</h2>
+      <p>
+        {{ applicantName() }} moves to Offer and is emailed an offer for
+        {{ postingTitle() }}. The email goes out right away and can’t be taken
+        back.
+      </p>
+    }
+    @case ('decline') {
+      <h2 id="rec-dialog-title">Don't approve this recommendation?</h2>
+      <p>
+        {{ staffName(pending()?.recommended_by ?? null, 'The recruiter') }} will
+        be emailed your decision.
+      </p>
+      <label class="field">
+        <span>Reason <small>(optional, shared with the recruiter)</small></span>
+        <textarea
+          rows="3"
+          [maxlength]="noteMax"
+          [formControl]="reasonControl"
+          placeholder="e.g. Let’s do a second interview first."
+        ></textarea>
+      </label>
+      <fieldset class="next">
+        <legend>What happens to {{ applicantName() }}?</legend>
+        <label>
+          <input
+            type="radio"
+            [formControl]="nextControl"
+            [value]="Next.INTERVIEW"
+          />
+          <span
+            ><strong>Keep at Interview.</strong> Nothing is sent to them.</span
+          >
+        </label>
+        <label>
+          <input
+            type="radio"
+            [formControl]="nextControl"
+            [value]="Next.REJECTED"
+          />
+          <span
+            ><strong>Move to Rejected.</strong> They're emailed that the team
+            won't move forward.</span
+          >
+        </label>
+      </fieldset>
+    }
+  }
+
+  @if (error(); as message) {
+    <div
+      class="tf-alert tf-alert--error tf-dialog--confirm__others"
+      role="alert"
+    >
+      {{ message }}
+    </div>
+  }
+
+  <div class="tf-dialog--confirm__actions">
+    <button
+      class="tf-btn tf-btn--ghost"
+      type="button"
+      [disabled]="isSaving()"
+      (click)="close()"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      [class]="
+        'tf-btn ' +
+        (dialog() === 'decline' && isRejecting()
+          ? 'tf-btn--danger'
+          : 'tf-btn--primary')
+      "
+      [disabled]="
+        isSaving() || (dialog() === 'recommend' && noteLength() < noteMin)
+      "
+      (click)="submit()"
+    >
+      @if (isSaving()) {
+        Saving…
+      } @else {
+        @switch (dialog()) {
+          @case ('recommend') {
+            Send recommendation
+          }
+          @case ('approve') {
+            Approve and send offer
+          }
+          @default {
+            {{ isRejecting() ? 'Reject and email' : "Don't approve" }}
+          }
+        }
+      }
+    </button>
+  </div>
+</dialog>

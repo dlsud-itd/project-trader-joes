@@ -2,6 +2,23 @@
   <h1>My applications</h1>
 </header>
 
+<!-- Always present so screen readers announce each new notice -->
+<div class="notice" role="status" aria-live="polite">
+  @if (notice(); as message) {
+    <div class="tf-alert tf-alert--success">
+      <span>{{ message }}</span>
+      <button
+        class="notice__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="notice.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>
+
 @if (isLoading()) {
   <p class="state" role="status">Loading your applications…</p>
 } @else if (loadError(); as message) {
@@ -69,34 +86,133 @@
           {{ column.title }}
           <span class="column__count">· {{ column.rows.length }}</span>
         </h2>
+        @if (column.status === OFFER && offers().length >= 2) {
+          <button
+            class="tf-btn tf-btn--ghost tf-btn--sm column__compare"
+            type="button"
+            (click)="openCompare()"
+          >
+            Compare offers
+          </button>
+        }
         <ul class="column__cards">
           @for (app of column.rows; track app.id) {
             <li>
-              <a
-                class="card"
-                [routerLink]="[careersPath, app.job_posting_id]"
-                [queryParams]="{ from: 'applications' }"
-              >
-                <span class="card__top">
-                  <span class="avatar" aria-hidden="true">{{
-                    initials(app.posting_title)
-                  }}</span>
-                  <span
-                    [class]="
-                      'tf-app-status tf-app-status--' + statusTone(app.status)
-                    "
-                    >{{ app.status }}</span
-                  >
-                </span>
-                <span class="card__title">{{ app.posting_title }}</span>
-                <span class="card__meta"
-                  >Applied {{ timeAgo(app.submitted_at) }} ·
-                  {{ app.posting_department }}</span
+              <article class="card" [class.is-open-offer]="app.can_respond">
+                <a
+                  class="card__link"
+                  [routerLink]="[careersPath, app.job_posting_id]"
+                  [queryParams]="{ from: 'applications' }"
                 >
-                @if (column.note) {
+                  <span class="card__top">
+                    <span class="avatar" aria-hidden="true">{{
+                      initials(app.posting_title)
+                    }}</span>
+                    <span
+                      [class]="
+                        'tf-app-status tf-app-status--' + statusTone(app.status)
+                      "
+                      >{{ app.status }}</span
+                    >
+                  </span>
+                  <span class="card__title">{{ app.posting_title }}</span>
+                  <span class="card__meta"
+                    >Applied {{ timeAgo(app.submitted_at) }} ·
+                    {{ app.posting_department }}</span
+                  >
+                </a>
+
+                @if (app.can_respond) {
+                  <div class="offer">
+                    <p class="offer__title">You have an offer!</p>
+                    @if (acceptedOffer(); as accepted) {
+                      <p class="offer__text">
+                        You already accepted
+                        <strong>{{ accepted.posting_title }}</strong
+                        >. To take this one instead, contact that hiring team
+                        first.
+                      </p>
+                    } @else {
+                      <p class="offer__text">
+                        Check your email for the details, then let the team know
+                        your answer.
+                      </p>
+                    }
+                    <div class="offer__actions">
+                      @if (!acceptedOffer()) {
+                        <button
+                          class="tf-btn tf-btn--primary tf-btn--sm"
+                          type="button"
+                          [disabled]="isAnswering()"
+                          (click)="ask(app, OfferResponse.ACCEPTED)"
+                        >
+                          Accept offer
+                        </button>
+                      }
+                      <button
+                        class="tf-btn tf-btn--ghost tf-btn--sm"
+                        type="button"
+                        [disabled]="isAnswering()"
+                        (click)="ask(app, OfferResponse.DECLINED)"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                } @else if (app.status === ACCEPTED) {
+                  <div class="card__note card__note--good">
+                    <strong
+                      >Accepted{{
+                        app.offer_responded_at
+                          ? ' ' + (app.offer_responded_at | date: 'MMM d')
+                          : ''
+                      }}</strong
+                    >
+                    {{ statusNote(app.status) }}
+                  </div>
+                } @else if (app.next_interview; as interview) {
+                  <app-interview-note [interview]="interview" />
+                } @else if (column.note) {
                   <span class="card__note">{{ column.note }}</span>
                 }
-              </a>
+                @if (app.has_resume === false) {
+                  <div class="tf-resume-missing">
+                    <p>
+                      <strong>Your resume didn't upload.</strong> Add it so the
+                      team can review your application.
+                    </p>
+                    @if (resumeErrors()[app.id]; as problem) {
+                      <p class="tf-error" role="alert">{{ problem }}</p>
+                    }
+                    <label
+                      class="tf-btn tf-btn--primary tf-btn--sm"
+                      [class.is-busy]="uploadingId() === app.id"
+                    >
+                      {{
+                        uploadingId() === app.id
+                          ? 'Uploading…'
+                          : 'Add your resume (PDF)'
+                      }}
+                      <input
+                        class="visually-hidden"
+                        type="file"
+                        [accept]="resumeAccept"
+                        [disabled]="uploadingId() !== null"
+                        (change)="addResume(app, $event)"
+                      />
+                    </label>
+                  </div>
+                }
+                @if (canContact(app)) {
+                  <button
+                    class="tf-link-btn card__contact"
+                    type="button"
+                    (click)="openContact(app)"
+                  >
+                    Contact the hiring team
+                  </button>
+                }
+              </article>
             </li>
           } @empty {
             <li class="column__none">None</li>
@@ -106,3 +222,166 @@
     }
   </div>
 }
+
+<dialog
+  #answerDialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="answer-title"
+  (cancel)="cancel($event)"
+>
+  @if (pending(); as p) {
+    @if (p.response === OfferResponse.ACCEPTED) {
+      <h2 id="answer-title">Accept the offer for {{ p.app.posting_title }}?</h2>
+      <p>Here's what happens next:</p>
+      <ul class="tf-dialog--confirm__steps">
+        <li>The hiring team is told right away.</li>
+        <li>
+          They'll email you about your start date and the documents to bring for
+          onboarding.
+        </li>
+        <li>We'll send you a confirmation email too.</li>
+      </ul>
+      @if (otherOpenOffers(p.app); as others) {
+        @if (others.length) {
+          <div class="tf-alert tf-alert--info tf-dialog--confirm__others">
+            <span>
+              You can only accept one offer. Accepting this also declines:
+              <strong>{{ titles(others) }}</strong
+              >. Those teams will be told.
+            </span>
+          </div>
+        }
+      }
+      <p class="tf-dialog--confirm__hint">
+        You can't change your answer here after you accept. If something comes
+        up, use <strong>Contact the hiring team</strong> on this card.
+      </p>
+    } @else {
+      <h2 id="answer-title">
+        Decline the offer for {{ p.app.posting_title }}?
+      </h2>
+      <p>
+        The hiring team will be told, and this application will close. You can't
+        undo this yourself. If you change your mind, use
+        <strong>Contact the hiring team</strong> on this card.
+      </p>
+    }
+
+    @if (answerError(); as message) {
+      <div
+        class="tf-alert tf-alert--error tf-dialog--confirm__error"
+        role="alert"
+      >
+        {{ message }}
+      </div>
+    }
+
+    <div class="tf-dialog--confirm__actions">
+      <button
+        class="tf-btn tf-btn--ghost"
+        type="button"
+        [disabled]="isAnswering()"
+        (click)="cancel()"
+      >
+        {{ isAnswerClosed() ? 'Close' : 'Cancel' }}
+      </button>
+      @if (!isAnswerClosed()) {
+        <button
+          type="button"
+          [class]="
+            'tf-btn ' +
+            (p.response === OfferResponse.ACCEPTED
+              ? 'tf-btn--primary'
+              : 'tf-btn--danger')
+          "
+          [disabled]="isAnswering()"
+          (click)="confirm()"
+        >
+          @if (isAnswering()) {
+            Sending…
+          } @else if (answerError()) {
+            Try again
+          } @else if (p.response === OfferResponse.ACCEPTED) {
+            Accept offer
+          } @else {
+            Decline offer
+          }
+        </button>
+      }
+    </div>
+  }
+</dialog>
+
+<dialog
+  #contactDialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="contact-title"
+  (cancel)="closeContact($event)"
+>
+  @if (contacting(); as app) {
+    <h2 id="contact-title">Contact the hiring team</h2>
+    <p>
+      About <strong>{{ app.posting_title }}</strong
+      >. The team will reply to {{ myEmail() || 'your email' }}.
+    </p>
+    <label class="tf-dialog__message__field">
+      <span class="visually-hidden">Your message</span>
+      <textarea
+        rows="6"
+        [maxlength]="contactMax"
+        [formControl]="contactControl"
+        placeholder="e.g. I accepted the offer, but I need to move my start date."
+      ></textarea>
+    </label>
+    <p class="tf-dialog__message__count" [class.is-short]="isContactTooShort()">
+      @if (isContactTooShort()) {
+        At least {{ contactMin }} characters ·
+      }
+      {{ contactLength() }} / {{ contactMax }}
+    </p>
+
+    @if (contactError(); as message) {
+      <div
+        class="tf-alert tf-alert--error tf-dialog--confirm__error"
+        role="alert"
+      >
+        {{ message }}
+      </div>
+    }
+
+    <div class="tf-dialog--confirm__actions">
+      <button
+        class="tf-btn tf-btn--ghost"
+        type="button"
+        [disabled]="isSendingContact()"
+        (click)="closeContact()"
+      >
+        Cancel
+      </button>
+      <button
+        class="tf-btn tf-btn--primary"
+        type="button"
+        [disabled]="isSendingContact() || isContactTooShort()"
+        (click)="sendContact()"
+      >
+        {{ isSendingContact() ? 'Sending…' : 'Send message' }}
+      </button>
+    </div>
+  }
+</dialog>
+
+<dialog
+  #compareDialog
+  class="tf-dialog tf-dialog--wide"
+  aria-labelledby="compare-title"
+  (cancel)="closeCompare()"
+>
+  @if (isComparing()) {
+    <app-offer-compare
+      [offers]="offers()"
+      [hasAccepted]="acceptedOffer() !== null"
+      (answer)="askFromCompare($event.app, $event.response)"
+      (closed)="closeCompare()"
+    />
+  }
+</dialog>

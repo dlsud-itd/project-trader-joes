@@ -1,0 +1,43 @@
+<section class="box" aria-labelledby="waiting-title">
+  <header class="box__head">
+    <h2 id="waiting-title">
+      {{ isScoped() ? 'Waiting for a manager' : 'Waiting for your approval' }}
+      <span class="box__count">{{ total() }}</span>
+    </h2>
+    <a
+      class="tf-link-btn"
+      [routerLink]="allLink().path"
+      [queryParams]="allLink().queryParams"
+      >{{ more() > 0 ? 'See all ' + total() : 'Open on the board' }}
+      <span aria-hidden="true">→</span></a
+    >
+  </header>
+
+  <ul class="list">
+    @for (o of offers(); track o.application_id) {
+      <li class="row">
+        <span class="avatar" aria-hidden="true">{{
+          initials(o.full_name)
+        }}</span>
+        <div class="row__text">
+          <p class="row__who">
+            <strong>{{ o.full_name }}</strong>
+            <span class="row__job">· {{ o.posting_title }}</span>
+          </p>
+          <p class="row__by">
+            {{ o.recommended_by || 'A recruiter' }} recommended ·
+            {{ o.recommended_at | date: 'MMM d' }}
+          </p>
+          <p class="row__note" [attr.title]="o.note">“{{ o.note }}”</p>
+        </div>
+        <a
+          class="tf-btn tf-btn--ghost tf-btn--sm"
+          [routerLink]="[profilePath, o.application_id]"
+          [attr.aria-label]="(isScoped() ? 'View ' : 'Review ') + o.full_name"
+          >{{ isScoped() ? 'View' : 'Review' }}
+          <span aria-hidden="true">→</span></a
+        >
+      </li>
+    }
+  </ul>
+</section>

@@ -82,11 +82,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 14px;
-  border-left: 1px solid var(--tf-line);
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
   color: var(--tf-ink);
   font-size: 14px;
   font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover,
+  &.is-active {
+    background: var(--tf-accent-soft);
+  }
 
   &__avatar {
     display: grid;
@@ -149,8 +156,7 @@
   }
 
   .account {
-    padding-left: 0;
-    border-left: 0;
+    padding-right: 4px;
   }
 
   .nav a {

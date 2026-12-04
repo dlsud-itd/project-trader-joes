@@ -36,6 +36,20 @@
       </span>
     </p>
 
+    @if (pay() || p.employment_type || p.work_setup) {
+      <p class="tf-job">
+        @if (pay(); as amount) {
+          <span class="tf-job__pay">{{ amount }}</span>
+        }
+        @if (p.employment_type) {
+          <span class="tf-job__chip">{{ p.employment_type }}</span>
+        }
+        @if (p.work_setup) {
+          <span class="tf-job__chip">{{ p.work_setup }}</span>
+        }
+      </p>
+    }
+
     @if (reqs.shown.length) {
       <ul class="reqs" aria-label="Requirements">
         @for (req of reqs.shown; track req) {

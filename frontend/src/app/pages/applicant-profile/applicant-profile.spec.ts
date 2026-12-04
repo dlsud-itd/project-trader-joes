@@ -91,6 +91,12 @@ describe('Applicant profile page', () => {
   afterEach(() => {
     // The Notes and rating card loads on its own; its spec tests it.
     http.match((req) => /\/(notes|rating)$/.test(req.url));
+    // And the Activity card.
+    http.match((req) => req.url.endsWith('/activity'));
+    // So does the Offer recommendation card.
+    http.match((req) => req.url.endsWith('/offer-recommendation'));
+    // So does the Interviews card.
+    http.match((req) => /\/interviews$/.test(req.url));
     // Tests about the header leave the resume file request open.
     http.match((req) => /\/resumes\/\d+\/file$/.test(req.url));
     http.verify();
@@ -287,54 +293,113 @@ describe('Applicant profile page', () => {
 
     it('asks before a move that emails the applicant, then saves it', () => {
       open();
-      click(tile(KanbanStage.INTERVIEW));
+      click(tile(KanbanStage.REJECTED));
       expect(el().querySelector('#move-title')?.textContent).toContain(
-        'Move to Interview?',
+        'Reject',
       );
+      expect(
+        el().querySelector('#move-title')?.closest('dialog')?.textContent,
+      ).toContain('can’t be taken back');
       http.expectNone(`${API}/applications/${WITH_RESUME}/stage`);
 
-      click(
+      // Rejecting needs a reason first.
+      const danger = () =>
         el().querySelector<HTMLButtonElement>(
-          '.confirm__actions .tf-btn--primary',
-        )!,
-      );
+          '.confirm__actions .tf-btn--danger',
+        )!;
+      expect(danger().disabled).toBe(true);
+      const reason = el().querySelector<HTMLSelectElement>(
+        'app-reject-reason select',
+      )!;
+      reason.value = 'Did not show up';
+      reason.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      click(danger());
       const req = http.expectOne(`${API}/applications/${WITH_RESUME}/stage`);
       expect(req.request.method).toBe('PATCH');
-      expect(req.request.body).toEqual({ kanban_stage: 'Interview' });
-      req.flush(savedAs('Interview'));
+      expect(req.request.body).toEqual({
+        kanban_stage: 'Rejected',
+        reason: 'Did not show up',
+      });
+      req.flush(savedAs('Rejected'));
       fixture.detectChanges();
 
-      expect(pill()).toBe('Interview');
-      expect(tile(KanbanStage.INTERVIEW).getAttribute('aria-current')).toBe(
-        'step',
-      );
+      expect(pill()).toBe('Rejected');
       expect(el().querySelector('.tf-toasts')?.textContent).toContain(
-        'will be emailed about the move to Interview.',
+        'will be emailed about the move to Rejected.',
       );
+    });
+
+    it('opens the interview scheduler when moving to Interview', () => {
+      open();
+      click(tile(KanbanStage.INTERVIEW));
+      expect(
+        el().querySelector('#interview-title')?.closest('dialog')?.open,
+      ).toBe(true);
+      expect(el().querySelector('#interview-title')?.textContent).toContain(
+        'Schedule an interview',
+      );
+      // Nothing is saved until a time is picked (or they skip it).
+      http.expectNone(`${API}/applications/${WITH_RESUME}/stage`);
     });
 
     it('moves straight away when no email is sent', () => {
       open();
-      click(tile(KanbanStage.DECLINED));
+      click(tile(KanbanStage.APPLIED));
       http
         .expectOne(`${API}/applications/${WITH_RESUME}/stage`)
-        .flush(savedAs('Declined'));
+        .flush(savedAs('Applied'));
       fixture.detectChanges();
 
-      expect(pill()).toBe('Declined');
-      expect(el().querySelector('.closed')?.textContent).toContain(
-        'declined the offer',
+      expect(pill()).toBe('Applied');
+    });
+
+    it('marks only applicants at Offer as Declined', () => {
+      render(WITH_RESUME, { canMove: true });
+      http
+        .expectOne(`${API}/applications/${WITH_RESUME}`)
+        .flush(
+          structuredClone({ ...byId(WITH_RESUME), kanban_stage: 'Interview' }),
+        );
+      fixture.detectChanges();
+      expect(tile(KanbanStage.DECLINED).disabled).toBe(true);
+      expect(tile(KanbanStage.DECLINED).title).toContain(
+        'Only an applicant at Offer',
       );
-      // From Declined, the main button reopens the application.
-      expect(
-        el().querySelector('.head__actions .tf-btn--primary')?.textContent,
-      ).toContain('Reopen application');
+    });
+
+    it('records a decline the applicant gave by phone or email', () => {
+      render(WITH_RESUME, { canMove: true });
+      http.expectOne(`${API}/applications/${WITH_RESUME}`).flush(
+        structuredClone({
+          ...byId(WITH_RESUME),
+          kanban_stage: 'Offer',
+          offer_response: null,
+        }),
+      );
+      fixture.detectChanges();
+
+      click(tile(KanbanStage.DECLINED));
+      expect(el().querySelector('#move-title')?.textContent).toContain(
+        'declined',
+      );
+      http.expectNone(`${API}/applications/${WITH_RESUME}/stage`);
+      click(
+        el().querySelector<HTMLButtonElement>(
+          '.confirm__actions .tf-btn--danger',
+        )!,
+      );
+      const req = http.expectOne(`${API}/applications/${WITH_RESUME}/stage`);
+      expect(req.request.body).toEqual({ kanban_stage: 'Declined' });
+      req.flush(savedAs('Declined'));
+      fixture.detectChanges();
+      expect(pill()).toBe('Declined');
     });
 
     it('goes back to the old stage when the move fails', () => {
       open();
       const before = byId(WITH_RESUME).kanban_stage;
-      click(tile(KanbanStage.DECLINED));
+      click(tile(KanbanStage.APPLIED));
       http.expectOne(`${API}/applications/${WITH_RESUME}/stage`).flush(
         {
           error:

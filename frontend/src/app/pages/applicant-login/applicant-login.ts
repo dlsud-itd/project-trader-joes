@@ -25,6 +25,7 @@ export class ApplicantLogin implements OnInit {
   /** The account belongs on the other sign-in page. */
   protected readonly isWrongPortal = signal(false);
   protected readonly otherLogin = AppPath.LOGIN;
+  protected readonly forgotPath = AppPath.FORGOT_PASSWORD;
 
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);

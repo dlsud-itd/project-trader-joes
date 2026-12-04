@@ -13,7 +13,7 @@ import { UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus } from '../../core/job-postings';
-import { CareerDetail } from './career-detail';
+import { CareerDetail, jobSummary } from './career-detail';
 
 const API = `${environment.apiUrl}/job-postings`;
 
@@ -24,6 +24,10 @@ const posting: PublicJobPosting = {
   location: 'Cavite',
   description: 'Develop and maintain software applications.',
   requirements: 'JavaScript\nSQL\nGit',
+  salary_min: null,
+  salary_max: null,
+  employment_type: null,
+  work_setup: null,
   status: JobPostingStatus.OPEN,
   created_at: '2026-10-23T00:00:00Z',
 };
@@ -110,8 +114,18 @@ describe('Career detail page', () => {
           job_posting_id: 7,
           posting_title: 'Software Developer',
           posting_department: 'IT',
+          posting_location: 'Manila',
+          posting_description: 'About the role.',
+          posting_requirements: 'Angular\nTypeScript',
+          posting_salary_min: null,
+          posting_salary_max: null,
+          posting_employment_type: null,
+          posting_work_setup: null,
           submitted_at: '2026-11-01T00:00:00Z',
           status: ApplicantStatus.INTERVIEW,
+          can_respond: false,
+          next_interview: null,
+          offer_responded_at: null,
         },
       ],
     });
@@ -141,5 +155,27 @@ describe('Career detail page', () => {
       req.flush({ ...posting, status: JobPostingStatus.CLOSED }),
     );
     expect(text()).toContain('This role is no longer available');
+  });
+});
+
+describe('jobSummary', () => {
+  it('says the role and place, then the start of the description', () => {
+    expect(
+      jobSummary({
+        title: 'QA Analyst',
+        location: 'Makati',
+        description: 'Test  our apps.',
+      }),
+    ).toBe('QA Analyst in Makati. Test our apps.');
+  });
+
+  it('cuts long text to about 160 characters', () => {
+    const summary = jobSummary({
+      title: 'QA Analyst',
+      location: 'Makati',
+      description: 'word '.repeat(100),
+    });
+    expect(summary.length).toBeLessThanOrEqual(160);
+    expect(summary.endsWith('…')).toBe(true);
   });
 });

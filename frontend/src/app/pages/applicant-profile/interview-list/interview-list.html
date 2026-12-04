@@ -1,0 +1,139 @@
+<section class="card" aria-labelledby="interviews-title">
+  <div class="head">
+    <h2 id="interviews-title">Interviews</h2>
+    @if (canSchedule()) {
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        (click)="openSchedule()"
+      >
+        + Schedule
+      </button>
+    }
+  </div>
+
+  @if (notice(); as message) {
+    <div class="tf-alert tf-alert--success" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="notice.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (error(); as message) {
+    <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+  }
+
+  @if (isLoading()) {
+    <p class="muted">Loading interviews…</p>
+  } @else if (loadError(); as message) {
+    <div class="tf-alert tf-alert--error" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (!interviews().length) {
+    <p class="muted">
+      No interview yet.
+      @if (canSchedule()) {
+        Schedule one and {{ applicantName() }} gets the details by email.
+      }
+    </p>
+  } @else {
+    <ul class="list">
+      @for (i of upcoming(); track i.id) {
+        <li class="item is-upcoming">
+          <p class="item__when">{{ when(i.scheduled_at) }}</p>
+          <p class="item__meta">
+            {{ i.duration_minutes }} min · {{ modeLabels[i.mode] }}
+          </p>
+          @if (i.meeting_url) {
+            <a
+              class="item__place"
+              [href]="i.meeting_url"
+              target="_blank"
+              rel="noopener"
+              >{{ i.meeting_url }}</a
+            >
+          } @else if (i.location) {
+            <p class="item__place">{{ i.location }}</p>
+          }
+          @if (i.notes) {
+            <p class="item__notes">{{ i.notes }}</p>
+          }
+          @if (canEdit()) {
+            <div class="item__actions">
+              @if (confirmingCancel() === i.id) {
+                <span class="item__ask">Cancel and email them?</span>
+                <button
+                  class="tf-btn tf-btn--danger tf-btn--sm"
+                  type="button"
+                  [disabled]="cancelling() === i.id"
+                  (click)="cancel(i)"
+                >
+                  {{ cancelling() === i.id ? 'Cancelling…' : 'Yes, cancel' }}
+                </button>
+                <button
+                  class="tf-btn tf-btn--ghost tf-btn--sm"
+                  type="button"
+                  [disabled]="cancelling() === i.id"
+                  (click)="confirmingCancel.set(null)"
+                >
+                  Keep
+                </button>
+              } @else {
+                <button
+                  class="tf-btn tf-btn--ghost tf-btn--sm"
+                  type="button"
+                  (click)="reschedule(i)"
+                >
+                  Reschedule
+                </button>
+                <button
+                  class="tf-link-btn item__cancel"
+                  type="button"
+                  (click)="confirmingCancel.set(i.id)"
+                >
+                  Cancel interview
+                </button>
+              }
+            </div>
+          }
+        </li>
+      }
+      @for (i of earlier(); track i.id) {
+        <li class="item is-past">
+          <p class="item__when">
+            {{ when(i.scheduled_at) }}
+            <span class="item__tag">{{
+              i.cancelled_at ? 'Cancelled' : 'Done'
+            }}</span>
+          </p>
+          <p class="item__meta">
+            {{ i.duration_minutes }} min · {{ modeLabels[i.mode] }}
+          </p>
+        </li>
+      }
+    </ul>
+  }
+  <p class="tz">Times are in PH time.</p>
+</section>
+
+<app-interview-dialog
+  [applicationId]="applicationId()"
+  [applicantName]="applicantName()"
+  [canSkip]="isForMove()"
+  (scheduled)="onScheduled($event)"
+  (updated)="onUpdated($event)"
+  (skipped)="skipped.emit()"
+/>

@@ -3,7 +3,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MyApplication, statusTone } from '../../../core/applications';
 import { PublicJobPosting } from '../../../core/careers';
-import { splitRequirements } from '../../../core/job-postings';
+import { formatPay, splitRequirements } from '../../../core/job-postings';
 
 /** Requirements shown on the card; the rest are on the role page. */
 const PREVIEW_REQUIREMENTS = 2;
@@ -24,6 +24,10 @@ export class RoleCard {
   readonly application = input<MyApplication | null>(null);
 
   protected readonly statusTone = statusTone;
+  /** "₱25,000 – ₱35,000 a month"; null when the posting gives no pay. */
+  protected readonly pay = computed(() =>
+    formatPay(this.posting().salary_min, this.posting().salary_max),
+  );
 
   /** "Junior Frontend Developer" → "JF". */
   protected readonly initials = computed(() =>

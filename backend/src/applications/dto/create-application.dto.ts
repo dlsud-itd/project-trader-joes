@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  Equals,
   IsEmail,
   IsInt,
   IsOptional,
@@ -33,6 +34,15 @@ export class CreateApplicationDto {
   @IsInt({ message: 'Choose a job posting.' })
   @Min(1, { message: 'Choose a job posting.' })
   job_posting_id: number;
+
+  @ApiProperty({
+    example: true,
+    description: 'Ticked "I agree to the privacy notice". Must be true.',
+  })
+  @Equals(true, {
+    message: 'Agree to the privacy notice to continue.',
+  })
+  accepted_privacy: boolean;
 
   @ApiProperty({ example: 'Juan Dela Cruz' })
   @Transform(trim)

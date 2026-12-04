@@ -17,6 +17,7 @@ const TONES: Record<ApplicantStatus, StatusTone> = {
   [ApplicantStatus.UNDER_REVIEW]: 'review',
   [ApplicantStatus.INTERVIEW]: 'interview',
   [ApplicantStatus.OFFER]: 'offer',
+  [ApplicantStatus.OFFER_ACCEPTED]: 'offer',
   [ApplicantStatus.OFFER_DECLINED]: 'closed',
   [ApplicantStatus.CLOSED]: 'closed',
 };
@@ -27,12 +28,17 @@ export function statusTone(status: ApplicantStatus): StatusTone {
 
 /** How far along the steps it is; -1 once it's closed or declined. */
 export function statusStep(status: ApplicantStatus): number {
-  return APPLICANT_STEPS.indexOf(status);
+  // An accepted offer has reached the last step.
+  const step =
+    status === ApplicantStatus.OFFER_ACCEPTED ? ApplicantStatus.OFFER : status;
+  return APPLICANT_STEPS.indexOf(step);
 }
 
 /** One column on the applicant's My applications board. */
 export type ApplicantColumn = {
   status: ApplicantStatus;
+  /** Other statuses shown in the same column. */
+  also?: readonly ApplicantStatus[];
   title: string;
   /** A reminder on each card, when there's something to do. */
   note?: string;
@@ -42,8 +48,9 @@ export type ApplicantColumn = {
 export const ACTIVE_COLUMNS: readonly ApplicantColumn[] = [
   {
     status: ApplicantStatus.OFFER,
+    also: [ApplicantStatus.OFFER_ACCEPTED],
     title: 'Offers',
-    note: 'Check your email for the offer',
+    note: 'Check your email for the offer details',
   },
   {
     status: ApplicantStatus.INTERVIEW,
@@ -59,3 +66,19 @@ export const CLOSED_COLUMNS: readonly ApplicantColumn[] = [
   { status: ApplicantStatus.OFFER_DECLINED, title: 'Offers declined' },
   { status: ApplicantStatus.CLOSED, title: 'Not selected' },
 ];
+
+/** Is this status shown in this column? */
+export function inColumn(
+  column: ApplicantColumn,
+  status: ApplicantStatus,
+): boolean {
+  return column.status === status || (column.also ?? []).includes(status);
+}
+
+/** What to do next for a status, on the card and the role page. */
+export function statusNote(status: ApplicantStatus): string | null {
+  if (status === ApplicantStatus.OFFER_ACCEPTED) {
+    return 'Watch your email for your start date and onboarding documents';
+  }
+  return ACTIVE_COLUMNS.find((c) => c.status === status)?.note ?? null;
+}

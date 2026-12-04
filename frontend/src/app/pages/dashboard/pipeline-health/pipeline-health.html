@@ -1,0 +1,41 @@
+<div class="grid">
+  <section class="box" aria-labelledby="stuck-title">
+    <h2 id="stuck-title">Waiting too long</h2>
+    @if (stuck()) {
+      <p class="big">
+        <strong>{{ stuck() }}</strong>
+        {{ stuck() === 1 ? 'applicant has' : 'applicants have' }} been in the
+        same stage for {{ days }}+ days.
+      </p>
+      <a
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        [routerLink]="stuckLink().path"
+        [queryParams]="stuckLink().queryParams"
+        >Show them <span aria-hidden="true">→</span></a
+      >
+    } @else {
+      <p class="muted">Everyone has moved in the last {{ days }} days. Nice.</p>
+    }
+  </section>
+
+  <section class="box" aria-labelledby="reasons-title">
+    <h2 id="reasons-title">Why applicants were rejected</h2>
+    @if (reasons().length) {
+      <ul class="reasons">
+        @for (r of reasons(); track r.reason) {
+          <li>
+            <span class="reasons__name">{{ r.reason }}</span>
+            <span class="reasons__bar" aria-hidden="true"
+              ><span [style.width.%]="share(r.count)"></span
+            ></span>
+            <span class="reasons__n">{{ r.count }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted">
+        No reasons yet. They show up here once someone is rejected with one.
+      </p>
+    }
+  </section>
+</div>

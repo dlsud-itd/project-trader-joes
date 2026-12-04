@@ -24,6 +24,8 @@ export enum LogoutReason {
   EXPIRED = 'expired',
   /** A manager turned the account off on the Team page. */
   TURNED_OFF = 'turned-off',
+  /** The password was changed or reset, which signs out every device. */
+  PASSWORD_CHANGED = 'password-changed',
 }
 
 export type User = {
@@ -35,6 +37,11 @@ export type User = {
   created_at: string;
   /** False once a manager turns the account off (Team page only). */
   is_active?: boolean;
+  /**
+   * When the email was confirmed from the emailed link; null until then.
+   * Applicants can't apply before it is set.
+   */
+  email_verified_at?: string | null;
 };
 
 /** Which sign-in page is asking; each only lets its own kind of account in. */
@@ -66,6 +73,8 @@ export type RegisterApplicantRequest = {
   password: string;
   first_name: string;
   last_name: string;
+  /** Ticked "I agree to the privacy notice"; the API needs true. */
+  accepted_privacy: boolean;
 };
 
 export type RegisterResponse = {

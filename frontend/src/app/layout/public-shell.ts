@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth/auth.service';
 /**
  * Layout for public pages (careers, apply, my applications): logo, the
  * Open roles / My applications tabs, the applicant's account or sign-in
- * buttons, and a footer with Staff sign in.
+ * buttons, and a footer.
  */
 @Component({
   selector: 'app-public-shell',
@@ -19,6 +19,7 @@ export class PublicShell implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly UserRole = UserRole;
   protected readonly myApplicationsPath = AppPath.MY_APPLICATIONS;
+  protected readonly accountPath = AppPath.ACCOUNT;
   protected readonly year = new Date().getFullYear();
 
   protected readonly isApplicant = computed(() =>

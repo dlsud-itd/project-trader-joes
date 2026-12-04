@@ -1,0 +1,28 @@
+.note {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-amber-soft);
+  color: var(--tf-ink);
+  font-size: 12.5px;
+
+  p {
+    margin: 0;
+  }
+
+  &__when strong {
+    color: var(--tf-amber);
+  }
+
+  &__link {
+    justify-self: start;
+    color: var(--tf-accent);
+    font-weight: 600;
+  }
+
+  &__place,
+  &__notes {
+    color: var(--tf-ink-soft);
+  }
+}

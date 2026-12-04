@@ -1,0 +1,77 @@
+<a class="tf-solo__brand" [routerLink]="careersPath">TalentFlow</a>
+<div class="tf-solo__card">
+  @switch (status()) {
+    @case ('working') {
+      <div class="tf-solo__result" role="status">
+        <span class="tf-solo__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="2.5" />
+            <path d="M3.5 7l8.5 6 8.5-6" />
+          </svg>
+        </span>
+        <h1>Confirming your email…</h1>
+        <p class="tf-solo__sub">This only takes a moment.</p>
+      </div>
+    }
+    @case ('done') {
+      <div class="tf-solo__result" role="status">
+        <span class="tf-solo__icon" data-tone="good" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+        <h1>Email confirmed</h1>
+        <p class="tf-solo__sub">You're all set. You can apply for roles now.</p>
+        <div class="tf-solo__actions">
+          <a class="tf-btn tf-btn--primary" [routerLink]="careersPath">
+            See open roles
+          </a>
+          @if (!isSignedIn()) {
+            <a class="tf-btn tf-btn--ghost" [routerLink]="loginPath">
+              Sign in
+            </a>
+          }
+        </div>
+      </div>
+    }
+    @case ('failed') {
+      <div class="tf-solo__result" role="alert">
+        <span class="tf-solo__icon" data-tone="bad" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5M12 16.5h.01" />
+          </svg>
+        </span>
+        <h1>We couldn't confirm your email</h1>
+        <p class="tf-solo__sub">{{ error() }}</p>
+        <p class="tf-solo__sub">
+          Sign in and use <strong>Send a new link</strong> on any apply page.
+        </p>
+        <div class="tf-solo__actions">
+          <a class="tf-btn tf-btn--primary" [routerLink]="loginPath">Sign in</a>
+        </div>
+      </div>
+    }
+  }
+</div>

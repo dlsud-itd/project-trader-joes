@@ -1,9 +1,14 @@
-import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { ApplicationRow, KanbanStage } from '../../../core/applications';
+import {
+  ApplicationRow,
+  KanbanStage,
+  OfferResponse,
+} from '../../../core/applications';
+import { InterviewMode } from '../../../core/interviews';
 import { TEST_APPLICATIONS } from '../test-applications';
 import {
   ApplicationsBoard,
@@ -28,6 +33,37 @@ describe('ApplicationsBoard', () => {
   let moves: StageMove[] = [];
 
   const el = () => fixture.nativeElement as HTMLElement;
+  /** Presses the confirm dialog's main button, picking a reason if asked. */
+  const confirmMove = () => {
+    fixture.detectChanges();
+    const reason = el().querySelector<HTMLSelectElement>(
+      'dialog app-reject-reason select',
+    );
+    if (reason) {
+      reason.value = 'Position filled';
+      reason.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+    el()
+      .querySelector<HTMLButtonElement>(
+        'dialog .tf-btn--primary, dialog .tf-btn--danger',
+      )!
+      .click();
+    fixture.detectChanges();
+  };
+  const dialogText = () =>
+    (el().querySelector('dialog')?.textContent ?? '').replace(/\s+/g, ' ');
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
   const columns = (): Element[] => Array.from(el().querySelectorAll('.column'));
   const column = (stage: KanbanStage): HTMLElement =>
     columns().find(
@@ -123,7 +159,52 @@ describe('ApplicationsBoard', () => {
     render(true);
     const aisha = byName('Aisha Rahman');
     drop(aisha, KanbanStage.INTERVIEW, KanbanStage.OFFER);
+    fixture.detectChanges();
+    // Offer emails the applicant, so it waits for a yes.
+    expect(moves).toEqual([]);
+    expect(dialogText()).toContain('Make Aisha Rahman an offer?');
+    confirmMove();
     expect(moves).toEqual([{ row: aisha, stage: KanbanStage.OFFER }]);
+  });
+
+  it('moves nothing and resets the menu when the confirm is cancelled', () => {
+    render(true);
+    const select = moveSelect('Jonah Reyes');
+    const before = select.value;
+    select.value = KanbanStage.REJECTED;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(dialogText()).toContain('Reject Jonah Reyes?');
+    expect(el().querySelector('dialog .tf-btn--danger')).not.toBeNull();
+
+    Array.from(el().querySelectorAll<HTMLButtonElement>('dialog button'))
+      .find((b) => b.textContent?.trim() === 'Cancel')!
+      .click();
+    fixture.detectChanges();
+    expect(moves).toEqual([]);
+    expect(select.value).toBe(before);
+  });
+
+  it('warns before undoing an accepted offer', () => {
+    render(true);
+    const aisha = byName('Aisha Rahman');
+    const accepted = {
+      ...aisha,
+      kanban_stage: KanbanStage.OFFER,
+      offer_response: OfferResponse.ACCEPTED,
+      offer_responded_at: '2026-12-03T06:00:00Z',
+    };
+    fixture.componentRef.setInput(
+      'rows',
+      TEST_APPLICATIONS.map((r) => (r.id === aisha.id ? accepted : r)),
+    );
+    fixture.detectChanges();
+    drop(accepted, KanbanStage.OFFER, KanbanStage.SCREENING);
+    fixture.detectChanges();
+    expect(moves).toEqual([]);
+    expect(dialogText()).toContain('already accepted this offer');
+    confirmMove();
+    expect(moves).toEqual([{ row: accepted, stage: KanbanStage.SCREENING }]);
   });
 
   it('ignores a card dropped back in its own column', () => {
@@ -154,6 +235,205 @@ describe('ApplicationsBoard', () => {
     expect(el().querySelector('.card.cdk-drag-disabled')).not.toBeNull();
   });
 
+  it('marks only applicants at Offer as Declined', () => {
+    render(true);
+    const declined = moveSelect(
+      'Daniel Okafor',
+    ).querySelector<HTMLOptionElement>(
+      `option[value="${KanbanStage.DECLINED}"]`,
+    );
+    expect(declined?.disabled).toBe(true);
+    const list = dropLists().find(
+      (l: CdkDropList<KanbanStage>) => l.data === KanbanStage.DECLINED,
+    );
+    const dragOf = (row: ApplicationRow) =>
+      ({ data: row }) as CdkDrag<ApplicationRow>;
+    const daniel = byName('Daniel Okafor');
+    expect(list?.enterPredicate(dragOf(daniel), null!)).toBe(false);
+    const atOffer = { ...daniel, kanban_stage: KanbanStage.OFFER };
+    expect(list?.enterPredicate(dragOf(atOffer), null!)).toBe(true);
+  });
+
+  it('asks before recording a decline, and shows unanswered offers', () => {
+    render(true);
+    const aisha = byName('Aisha Rahman');
+    const offered = {
+      ...aisha,
+      kanban_stage: KanbanStage.OFFER,
+      offer_response: null,
+      stage_since: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+    };
+    fixture.componentRef.setInput(
+      'rows',
+      TEST_APPLICATIONS.map((r) => (r.id === aisha.id ? offered : r)),
+    );
+    fixture.detectChanges();
+    expect(el().querySelector('.tf-offer-wait')?.textContent).toContain(
+      'Waiting for their answer · 3 days',
+    );
+
+    drop(offered, KanbanStage.OFFER, KanbanStage.DECLINED);
+    fixture.detectChanges();
+    expect(moves).toEqual([]);
+    expect(dialogText()).toContain('declined');
+    confirmMove();
+    expect(moves).toEqual([{ row: offered, stage: KanbanStage.DECLINED }]);
+  });
+
+  it('opens the interview scheduler when moving to Interview', () => {
+    render(true);
+    const select = moveSelect('Jonah Reyes');
+    const before = select.value;
+    select.value = KanbanStage.INTERVIEW;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    const dialog = el().querySelector('#interview-title')?.closest('dialog');
+    expect(dialog?.open).toBe(true);
+    expect(dialog?.textContent).toContain('Move without a time');
+    expect(moves).toEqual([]);
+
+    // Closing it moves nothing and puts the menu back.
+    Array.from(dialog!.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Cancel')!
+      .click();
+    fixture.detectChanges();
+    expect(moves).toEqual([]);
+    expect(select.value).toBe(before);
+  });
+
+  it('can move to Interview without a time', () => {
+    render(true);
+    const select = moveSelect('Jonah Reyes');
+    select.value = KanbanStage.INTERVIEW;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    Array.from(el().querySelectorAll<HTMLButtonElement>('dialog button'))
+      .find((b) => b.textContent?.trim() === 'Move without a time')!
+      .click();
+    expect(moves).toEqual([
+      { row: byName('Jonah Reyes'), stage: KanbanStage.INTERVIEW },
+    ]);
+  });
+
+  it('says whether an Interview card has a time yet', () => {
+    const aisha = byName('Aisha Rahman');
+    const scheduled = {
+      ...aisha,
+      next_interview: {
+        id: 1,
+        scheduled_at: '2026-12-09T06:00:00.000Z',
+        duration_minutes: 60,
+        mode: InterviewMode.ONLINE,
+        location: null,
+        meeting_url: 'https://meet.google.com/x',
+        notes: null,
+      },
+    };
+    render(true, [scheduled]);
+    const set = column(KanbanStage.INTERVIEW).querySelector('.is-set');
+    expect(set?.querySelector('.card__interview-when')?.textContent).toContain(
+      'Wed, Dec 9 · 2:00 PM',
+    );
+    expect(set?.querySelector('.card__interview-how')?.textContent).toContain(
+      'Online',
+    );
+
+    fixture.componentRef.setInput('rows', [aisha]);
+    fixture.detectChanges();
+    const col = column(KanbanStage.INTERVIEW);
+    expect(col.textContent).toContain('No interview time yet');
+    Array.from(col.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.trim() === 'Schedule')!
+      .click();
+    fixture.detectChanges();
+    const dialog = el().querySelector('#interview-title')?.closest('dialog');
+    expect(dialog?.open).toBe(true);
+    // Already at Interview: nothing to "move without a time".
+    expect(dialog?.textContent).not.toContain('Move without a time');
+  });
+
+  describe('bulk move (managers)', () => {
+    const pick = (name: string) =>
+      el().querySelector<HTMLInputElement>(
+        `input[aria-label="Select ${name}"]`,
+      );
+
+    it('has no checkboxes unless bulk moves are allowed', () => {
+      render(true);
+      expect(pick('Jonah Reyes')).toBeNull();
+    });
+
+    it('moves the ticked applicants after a confirm that names them', () => {
+      render(true);
+      fixture.componentRef.setInput('canBulk', true);
+      fixture.detectChanges();
+      let bulk: { rows: ApplicationRow[]; stage: KanbanStage } | undefined;
+      fixture.componentInstance.bulkMove.subscribe((b) => (bulk = b));
+
+      pick('Jonah Reyes')!.click();
+      pick('Daniel Okafor')!.click();
+      fixture.detectChanges();
+      expect(el().querySelector('app-bulk-bar')?.textContent).toContain(
+        '2 selected',
+      );
+
+      const menu = el().querySelector<HTMLSelectElement>(
+        'app-bulk-bar select',
+      )!;
+      menu.value = KanbanStage.SCREENING;
+      menu.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      Array.from(
+        el().querySelectorAll<HTMLButtonElement>('app-bulk-bar .bar button'),
+      )
+        .find((b) => b.textContent?.trim().startsWith('Move'))!
+        .click();
+      fixture.detectChanges();
+      const dialog = el().querySelector('#bulk-title')!.closest('dialog')!;
+      expect(dialog.open).toBe(true);
+      expect(dialog.textContent).toContain('Jonah Reyes');
+      // Screening emails nobody, so no warning.
+      expect(dialog.textContent).not.toContain('will be emailed');
+
+      dialog.querySelector<HTMLButtonElement>('.tf-btn--primary')!.click();
+      fixture.detectChanges();
+      expect(bulk?.stage).toBe(KanbanStage.SCREENING);
+      expect(bulk?.rows.map((r) => r.full_name).sort()).toEqual([
+        'Daniel Okafor',
+        'Jonah Reyes',
+      ]);
+      // The selection clears once the move is sent.
+      expect(el().querySelector('app-bulk-bar')).toBeNull();
+    });
+
+    it('warns when the move emails everyone, in red for Rejected', () => {
+      render(true);
+      fixture.componentRef.setInput('canBulk', true);
+      fixture.detectChanges();
+      pick('Jonah Reyes')!.click();
+      fixture.detectChanges();
+      const menu = el().querySelector<HTMLSelectElement>(
+        'app-bulk-bar select',
+      )!;
+      menu.value = KanbanStage.REJECTED;
+      menu.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      Array.from(
+        el().querySelectorAll<HTMLButtonElement>('app-bulk-bar .bar button'),
+      )
+        .find((b) => b.textContent?.trim().startsWith('Move'))!
+        .click();
+      fixture.detectChanges();
+      const dialog = el().querySelector('#bulk-title')!.closest('dialog')!;
+      expect(dialog.textContent).toContain('will be emailed');
+      expect(dialog.querySelector('.tf-btn--danger')?.textContent).toContain(
+        'Move 1 and email',
+      );
+      // Declined is never offered.
+      expect(menu.textContent).not.toContain('Declined');
+    });
+  });
+
   it('locks a card while its move is saving', () => {
     render(true);
     const aisha = byName('Aisha Rahman');
@@ -168,7 +448,7 @@ describe('ApplicationsBoard', () => {
 
   describe('email notice', () => {
     const noticeText = (): string | undefined =>
-      textOf(el().querySelector('.notice'));
+      textOf(el().querySelector('.tf-float-notice'));
 
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
@@ -177,7 +457,7 @@ describe('ApplicationsBoard', () => {
       render(true);
       const aisha = byName('Aisha Rahman');
       drop(aisha, KanbanStage.INTERVIEW, KanbanStage.OFFER);
-      fixture.detectChanges();
+      confirmMove();
 
       expect(noticeText()).toBe(
         emailNotice({ row: aisha, stage: KanbanStage.OFFER }),
@@ -190,11 +470,14 @@ describe('ApplicationsBoard', () => {
 
     it('shows for each emailed stage, including from the menu', () => {
       render(true);
-      for (const stage of NOTIFIED_STAGES) {
+      // Interview opens the scheduler instead; tested on its own.
+      for (const stage of NOTIFIED_STAGES.filter(
+        (s) => s !== KanbanStage.INTERVIEW,
+      )) {
         const select = moveSelect('Jonah Reyes');
         select.value = stage;
         select.dispatchEvent(new Event('change'));
-        fixture.detectChanges();
+        confirmMove();
         expect(noticeText()).toContain(`move to ${stage}`);
       }
     });
@@ -213,9 +496,11 @@ describe('ApplicationsBoard', () => {
     it('replaces the notice and restarts its timer on a newer move', () => {
       render(true);
       drop(byName('Aisha Rahman'), KanbanStage.INTERVIEW, KanbanStage.OFFER);
+      confirmMove();
       vi.advanceTimersByTime(NOTICE_MS - 1_000);
       const daniel = byName('Daniel Okafor');
       drop(daniel, KanbanStage.REJECTED, KanbanStage.INTERVIEW);
+      confirmMove();
       vi.advanceTimersByTime(NOTICE_MS - 1_000);
       fixture.detectChanges();
 

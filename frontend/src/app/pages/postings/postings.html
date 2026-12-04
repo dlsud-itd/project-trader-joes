@@ -272,9 +272,32 @@
   @if (confirming(); as posting) {
     <h2 id="confirm-title">Close “{{ posting.title }}”?</h2>
     <p>
-      It disappears from the careers page and stops accepting applications.
-      Applicants already in the pipeline stay there. You can reopen it any time.
+      It disappears from the careers page and stops accepting applications. You
+      can reopen it any time.
     </p>
+    @if (stillOpen(); as ids) {
+      @if (ids.length) {
+        <label class="tf-consent confirm__reject">
+          <input
+            type="checkbox"
+            [checked]="rejectStillOpen()"
+            (change)="rejectStillOpen.set(!rejectStillOpen())"
+          />
+          <span>
+            Also reject the
+            <strong
+              >{{ ids.length }}
+              {{ ids.length === 1 ? 'applicant' : 'applicants' }}</strong
+            >
+            still waiting (Applied, Screening or Interview) with the reason
+            <strong>Position filled</strong>. Each gets an email, and their
+            upcoming interviews are cancelled.
+          </span>
+        </label>
+      }
+    } @else {
+      <p class="confirm__loading">Checking for applicants still waiting…</p>
+    }
     <div class="confirm__actions">
       <button
         class="tf-btn tf-btn--ghost"
@@ -286,9 +309,10 @@
       <button
         class="tf-btn tf-btn--primary confirm__close"
         type="button"
+        [disabled]="stillOpen() === null"
         (click)="confirmClose()"
       >
-        Close posting
+        {{ rejectStillOpen() ? 'Close and reject' : 'Close posting' }}
       </button>
     </div>
   }

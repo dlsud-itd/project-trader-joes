@@ -1,0 +1,278 @@
+@if (user(); as u) {
+  <header class="hero">
+    <span class="hero__avatar" aria-hidden="true">{{ initials() }}</span>
+    <div class="hero__text">
+      <p class="hero__kicker">Your account</p>
+      <h1>{{ u.first_name }} {{ u.last_name }}</h1>
+      <p class="hero__meta">
+        <span>{{ u.email }}</span>
+        @if (isStaff()) {
+          <span class="pill pill--role">{{ roleLabel() }}</span>
+        } @else if (auth.isEmailConfirmed()) {
+          <span class="pill pill--good">Email confirmed</span>
+        } @else {
+          <span class="pill pill--warn">Email not confirmed</span>
+        }
+        @if (u.created_at) {
+          <span class="hero__since"
+            >Member since {{ u.created_at | date: 'MMMM y' }}</span
+          >
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (!isStaff() && !auth.isEmailConfirmed()) {
+    <div class="tf-alert tf-alert--info confirm" role="status">
+      <span>
+        Confirm your email to apply for roles. We sent a link to
+        <strong>{{ u.email }}</strong
+        >.
+        @if (confirmNote(); as note) {
+          <br />{{ note }}
+        }
+      </span>
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        [disabled]="isResending()"
+        (click)="resendConfirmation()"
+      >
+        {{ isResending() ? 'Sending…' : 'Send a new link' }}
+      </button>
+    </div>
+  }
+
+  <div class="grid">
+    <section class="card" aria-labelledby="details-title">
+      <div class="card__head">
+        <h2 id="details-title">Your details</h2>
+        <p>
+          @if (isStaff()) {
+            How you show to your team and in the activity log.
+          } @else {
+            Used for new applications and emails. Applications you already sent
+            keep the name you used on them.
+          }
+        </p>
+      </div>
+      <form [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+        @if (nameError(); as message) {
+          <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+        }
+        <div class="row">
+          <div class="tf-field">
+            <label for="first_name">First name</label>
+            <input
+              id="first_name"
+              autocomplete="given-name"
+              formControlName="first_name"
+              [class.is-invalid]="nameInvalid('first_name')"
+              [attr.aria-invalid]="nameInvalid('first_name')"
+            />
+            @if (nameInvalid('first_name')) {
+              <span class="tf-error">Enter a first name.</span>
+            }
+          </div>
+          <div class="tf-field">
+            <label for="last_name">Last name</label>
+            <input
+              id="last_name"
+              autocomplete="family-name"
+              formControlName="last_name"
+              [class.is-invalid]="nameInvalid('last_name')"
+              [attr.aria-invalid]="nameInvalid('last_name')"
+            />
+            @if (nameInvalid('last_name')) {
+              <span class="tf-error">Enter a last name.</span>
+            }
+          </div>
+        </div>
+        <div class="tf-field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            [value]="u.email"
+            readonly
+            aria-describedby="email-hint"
+          />
+          <span id="email-hint" class="tf-hint">
+            @if (isManager()) {
+              You sign in with this. Change it from Team accounts.
+            } @else if (isStaff()) {
+              You sign in with this. A manager can change it.
+            } @else {
+              You sign in with this. It can't be changed here.
+            }
+          </span>
+        </div>
+        <div class="card__foot">
+          <span class="saved" role="status">{{ nameNote() }}</span>
+          @if (nameForm.dirty) {
+            <button
+              class="tf-btn tf-btn--ghost"
+              type="button"
+              [disabled]="isSavingName()"
+              (click)="resetName()"
+            >
+              Cancel
+            </button>
+          }
+          <button
+            class="tf-btn tf-btn--primary"
+            type="submit"
+            [disabled]="isSavingName() || !nameForm.dirty"
+          >
+            {{ isSavingName() ? 'Saving…' : 'Save name' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="password-title">
+      <div class="card__head">
+        <h2 id="password-title">Password</h2>
+        <p>Changing it signs you out on your other devices.</p>
+      </div>
+      <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
+        @if (passwordError(); as message) {
+          <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+        }
+        <div class="tf-field">
+          <label for="current-password">Current password</label>
+          <input
+            id="current-password"
+            [type]="showPasswords() ? 'text' : 'password'"
+            autocomplete="current-password"
+            formControlName="current"
+            [class.is-invalid]="passwordInvalid('current')"
+            [attr.aria-invalid]="passwordInvalid('current')"
+          />
+          @if (passwordInvalid('current')) {
+            <span class="tf-error">Enter your current password.</span>
+          }
+        </div>
+        <div class="tf-field">
+          <label for="new-password">New password</label>
+          <input
+            id="new-password"
+            [type]="showPasswords() ? 'text' : 'password'"
+            autocomplete="new-password"
+            formControlName="next"
+            [class.is-invalid]="passwordInvalid('next')"
+            [attr.aria-invalid]="passwordInvalid('next')"
+            aria-describedby="new-password-hint"
+          />
+          <span
+            id="new-password-hint"
+            [class]="passwordInvalid('next') ? 'tf-error' : 'tf-hint'"
+            >{{ hint }}</span
+          >
+        </div>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="showPasswords()"
+            (change)="showPasswords.set(!showPasswords())"
+          />
+          Show passwords
+        </label>
+        <div class="card__foot">
+          <a
+            class="forgot"
+            [routerLink]="paths.FORGOT_PASSWORD"
+            [queryParams]="{ email: u.email }"
+            >Forgot your current password?</a
+          >
+          <button
+            class="tf-btn tf-btn--primary"
+            type="submit"
+            [disabled]="isSavingPassword()"
+          >
+            {{ isSavingPassword() ? 'Saving…' : 'Change password' }}
+          </button>
+        </div>
+        <span class="saved saved--block" role="status">{{
+          passwordNote()
+        }}</span>
+      </form>
+    </section>
+
+    @if (isStaff()) {
+      <section class="card card--wide" aria-labelledby="access-title">
+        <div class="card__head">
+          <h2 id="access-title">Your access</h2>
+          <p>What you can do as a {{ roleLabel() }}.</p>
+        </div>
+        <ul class="access">
+          @for (line of access(); track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+        @if (isManager()) {
+          <ul class="links">
+            <li>
+              <a [routerLink]="paths.TEAM">
+                <strong>Team accounts</strong>
+                <span>Add staff, change roles, or turn an account off.</span>
+              </a>
+            </li>
+            <li>
+              <a [routerLink]="paths.ACTIVITY">
+                <strong>Activity log</strong>
+                <span>Who did what, and when.</span>
+              </a>
+            </li>
+          </ul>
+        } @else {
+          <p class="fine">
+            Need more access or a posting assigned? Ask a Recruitment Manager.
+          </p>
+        }
+        <div class="card__foot card__foot--start">
+          <button
+            class="tf-btn tf-btn--ghost"
+            type="button"
+            (click)="auth.logout()"
+          >
+            Sign out
+          </button>
+        </div>
+      </section>
+    } @else {
+      <section class="card card--wide" aria-labelledby="data-title">
+        <div class="card__head">
+          <h2 id="data-title">Your data</h2>
+          <p>What we keep, and how to ask about it.</p>
+        </div>
+        <ul class="links">
+          <li>
+            <a [routerLink]="paths.MY_APPLICATIONS">
+              <strong>My applications</strong>
+              <span>Every role you applied for, and where each one is.</span>
+            </a>
+          </li>
+          <li>
+            <a [routerLink]="paths.PRIVACY">
+              <strong>Privacy notice</strong>
+              <span>What we collect, why, and how long we keep it.</span>
+            </a>
+          </li>
+        </ul>
+        <p class="fine">
+          To get a copy of your data or have it deleted, use
+          <strong>Contact the hiring team</strong> on any of your applications.
+        </p>
+        <div class="card__foot card__foot--start">
+          <button
+            class="tf-btn tf-btn--ghost"
+            type="button"
+            (click)="auth.logout()"
+          >
+            Sign out
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+}

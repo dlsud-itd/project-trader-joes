@@ -16,7 +16,6 @@ import { Applications, moveFailedMessage } from './applications';
 import { TEST_APPLICATIONS } from './test-applications';
 
 const LIST_URL = `${environment.apiUrl}/applications`;
-const ASSIGNMENTS_URL = `${environment.apiUrl}/job-assignments`;
 const stageUrl = (id: number) => `${LIST_URL}/${id}/stage`;
 
 const byName = (name: string): ApplicationRow =>
@@ -61,11 +60,7 @@ describe('Applications board view', () => {
       n.textContent?.trim(),
     );
 
-  async function open(
-    url: string,
-    isManager: boolean = true,
-    assignments: unknown[] = [],
-  ) {
+  async function open(url: string, isManager: boolean = true) {
     const role = isManager ? UserRole.MANAGER : UserRole.RECRUITER;
     TestBed.configureTestingModule({
       providers: [
@@ -89,46 +84,72 @@ describe('Applications board view', () => {
     router = TestBed.inject(Router);
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url);
-    // Recruiters also load their assignments, for the "My postings" filter.
-    if (!isManager) http.expectOne(ASSIGNMENTS_URL).flush(assignments);
     http.expectOne(LIST_URL).flush(structuredClone(TEST_APPLICATIONS));
     await harness.fixture.whenStable();
     harness.detectChanges();
   }
 
   /** Picks a new stage from the card's menu, as a manager would. */
+  /** Picks a stage from the card's menu, saying yes to any confirm step. */
   function moveWithMenu(name: string, stage: KanbanStage) {
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
     const select = moveSelect(name);
     select.value = stage;
     select.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    el()
+      .querySelector<HTMLButtonElement>(
+        'dialog[open] .tf-btn--primary, dialog[open] .tf-btn--danger',
+      )
+      ?.click();
     harness.detectChanges();
   }
 
   afterEach(() => http.verify());
 
+  it('says what each view is for', async () => {
+    await open('/applications?view=board');
+    expect(el().querySelector('app-view-purpose')?.textContent).toContain(
+      'Stage board: Move applicants through hiring stages',
+    );
+    viewButton('Review list').click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(el().querySelector('app-view-purpose')?.textContent).toContain(
+      'Review list: Read resumes and AI fit scores',
+    );
+  });
+
   it('opens the board from ?view=board', async () => {
     await open('/applications?view=board');
     expect(el().querySelectorAll('.column').length).toBe(6);
     expect(el().querySelector('.list__head')).toBeNull();
-    expect(viewButton('Board').getAttribute('aria-pressed')).toBe('true');
+    expect(viewButton('Stage board').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('shows the list when there is no view in the URL', async () => {
     await open('/applications');
     expect(el().querySelector('.list__head')).not.toBeNull();
     expect(el().querySelector('.column')).toBeNull();
-    expect(viewButton('List').getAttribute('aria-pressed')).toBe('true');
+    expect(viewButton('Review list').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('switches views and keeps the choice in the URL', async () => {
     await open('/applications');
-    viewButton('Board').click();
+    viewButton('Stage board').click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(router.url).toBe('/applications?view=board');
     expect(el().querySelectorAll('.column').length).toBe(6);
 
-    viewButton('List').click();
+    viewButton('Review list').click();
     await harness.fixture.whenStable();
     harness.detectChanges();
     expect(router.url).toBe('/applications');
@@ -227,6 +248,50 @@ describe('Applications board view', () => {
     expect(offer.every((o) => o.disabled)).toBe(true);
   });
 
+  it('after a bulk move to Interview, schedules each one in turn', async () => {
+    await open('/applications?view=board');
+    const names = ['Jonah Reyes', 'Hana Kim'];
+    for (const name of names) {
+      el()
+        .querySelector<HTMLInputElement>(
+          `.lead__pick[aria-label="Select ${name}"]`,
+        )!
+        .click();
+      harness.detectChanges();
+    }
+    const stageMenu = el().querySelector<HTMLSelectElement>('.bar select')!;
+    stageMenu.value = KanbanStage.INTERVIEW;
+    stageMenu.dispatchEvent(new Event('change'));
+    harness.detectChanges();
+    el().querySelector<HTMLButtonElement>('.bar .tf-btn--primary')!.click();
+    harness.detectChanges();
+    el()
+      .querySelector<HTMLButtonElement>('dialog[open] .tf-btn--primary')!
+      .click();
+    harness.detectChanges();
+
+    http.expectOne(`${LIST_URL}/bulk-stage`).flush({
+      message: 'Moved 2 of 2 applicants.',
+      results: names.map((n) => ({
+        id: byName(n).id,
+        ok: true,
+        kanban_stage: KanbanStage.INTERVIEW,
+      })),
+    });
+    harness.detectChanges();
+
+    const walk = () =>
+      el().querySelector('app-schedule-queue dialog[open]') as HTMLElement;
+    expect(walk().querySelector('h2')?.textContent).toContain('1 of 2');
+    Array.from(walk().querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Stop')!
+      .click();
+    harness.detectChanges();
+    expect(el().querySelector('.bulk-notice')?.textContent).toContain(
+      '0 scheduled; 2 still need a time',
+    );
+  });
+
   it('sends /pipeline to the board view', async () => {
     await open('/pipeline');
     expect(router.url).toBe('/applications?view=board');
@@ -253,27 +318,9 @@ describe('Applications board view', () => {
       expect(listNames()).toEqual(['Sofia Alvarez']);
     });
 
-    it('narrows to a recruiter’s own postings with mine=1', async () => {
-      await open('/applications?mine=1', false, [
-        { id: 9, job_posting_id: 2, user_id: 2, assigned_at: '2026-11-01' },
-      ]);
-      expect(listNames().sort()).toEqual([
-        'Daniel Okafor',
-        'Kenji Watanabe',
-        'Sofia Alvarez',
-      ]);
-      const toggle = el().querySelector<HTMLInputElement>(
-        'input[formControlName=assignedOnly]',
-      );
-      expect(toggle?.checked).toBe(true);
-    });
-
-    it('has no "My postings" filter for managers', async () => {
-      await open('/applications?mine=1');
-      expect(
-        el().querySelector('input[formControlName=assignedOnly]'),
-      ).toBeNull();
-      expect(listNames()).toHaveLength(TEST_APPLICATIONS.length);
+    it('has no "My postings" filter', async () => {
+      await open('/applications', false);
+      expect(el().textContent).not.toContain('My postings');
     });
 
     it('keeps your own changes when you switch views', async () => {
@@ -284,7 +331,7 @@ describe('Applications board view', () => {
         )
         ?.click();
       harness.detectChanges();
-      viewButton('Board').click();
+      viewButton('Stage board').click();
       await harness.fixture.whenStable();
       harness.detectChanges();
       expect(cardNames(el())).toHaveLength(TEST_APPLICATIONS.length);

@@ -6,7 +6,13 @@ import { type UserRole, users } from '../database/schema.js';
 /** How long a looked-up account stays cached before it is read again. */
 const CACHE_MS = 30_000;
 
-export type AccountStatus = { role: UserRole; is_active: boolean };
+export type AccountStatus = {
+  /** The current email; a manager may have changed it since sign-in. */
+  email: string;
+  role: UserRole;
+  is_active: boolean;
+  token_version: number;
+};
 
 /**
  * Whether a signed-in account is still on, and its current role. Tokens last
@@ -30,7 +36,12 @@ export class AccountStatusService {
 
     const row = await this.db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { role: true, is_active: true },
+      columns: {
+        email: true,
+        role: true,
+        is_active: true,
+        token_version: true,
+      },
     });
     const status = row ?? null;
     this.cache.set(userId, { status, at: Date.now() });

@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+.card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  h2 {
+    font-size: 16px;
+  }
+}
+
+.muted {
+  margin: 0;
+  color: var(--tf-muted);
+  font-size: 13px;
+}
+
+/* A thin timeline: a dot per event on a line. */
+.log {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--tf-line);
+  list-style: none;
+
+  &__item {
+    position: relative;
+    display: grid;
+    gap: 2px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: -22px;
+      width: 10px;
+      height: 10px;
+      border: 2px solid var(--tf-surface);
+      border-radius: 50%;
+      background: var(--dot, var(--tf-muted));
+    }
+
+    &.is-stage_changed,
+    &.is-applied {
+      --dot: var(--tf-accent);
+    }
+
+    &.is-interview_scheduled,
+    &.is-interview_rescheduled {
+      --dot: var(--tf-amber);
+    }
+
+    &.is-offer_accepted,
+    &.is-recommendation_approved {
+      --dot: var(--tf-success);
+    }
+
+    &.is-offer_declined,
+    &.is-interview_cancelled,
+    &.is-recommendation_not_approved {
+      --dot: var(--tf-danger);
+    }
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &__what {
+    font-size: 13.5px;
+  }
+
+  &__detail {
+    overflow-wrap: anywhere;
+    color: var(--tf-ink-soft);
+    font-size: 12.5px;
+    white-space: pre-line;
+  }
+
+  &__when {
+    color: var(--tf-muted);
+    font-size: 12px;
+  }
+}
+
+.more {
+  justify-self: start;
+  font-size: 13px;
+}

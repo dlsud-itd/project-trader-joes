@@ -14,7 +14,10 @@ import {
   jobPostings,
   users,
 } from '../database/schema.js';
-import type { CreateJobPostingDto } from './dto/create-job-posting.dto.js';
+import {
+  type CreateJobPostingDto,
+  SALARY_RANGE_MESSAGE,
+} from './dto/create-job-posting.dto.js';
 import type { ListJobPostingsQuery } from './dto/list-job-postings.query.js';
 import type { UpdateJobPostingDto } from './dto/update-job-posting.dto.js';
 
@@ -51,6 +54,14 @@ function isForeignKeyViolation(err: unknown): boolean {
     (c: unknown) => typeof c === 'string' && REFERENCED_ROW_CODES.has(c),
   );
 }
+
+/** Posting fields that may be sent as null to empty them. */
+const CLEARABLE = new Set([
+  'salary_min',
+  'salary_max',
+  'employment_type',
+  'work_setup',
+]);
 
 /** Escapes LIKE wildcards so a search for "50%" matches literally. */
 const likePattern = (term: string) => `%${term.replace(/[\\%_]/g, '\\$&')}%`;
@@ -151,9 +162,10 @@ export class JobPostingsService {
   }
 
   async update(id: number, dto: UpdateJobPostingDto): Promise<JobPosting> {
-    // Optional fields skip validation when null, but every column is required.
+    // Optional fields skip validation when null; only the pay and job type
+    // columns may actually be emptied.
     const cleared = Object.entries(dto)
-      .filter(([, value]) => value === null)
+      .filter(([key, value]) => value === null && !CLEARABLE.has(key))
       .map(([key]) => key);
     if (cleared.length) {
       throw new BadRequestException(
@@ -162,6 +174,17 @@ export class JobPostingsService {
     }
     if (Object.keys(dto).length === 0) {
       return this.getRow(id);
+    }
+    // One end of the pay may change alone; check it against the other.
+    if (dto.salary_min !== undefined || dto.salary_max !== undefined) {
+      const before = await this.getRow(id);
+      const min =
+        dto.salary_min !== undefined ? dto.salary_min : before.salary_min;
+      const max =
+        dto.salary_max !== undefined ? dto.salary_max : before.salary_max;
+      if (min !== null && max !== null && max < min) {
+        throw new BadRequestException(SALARY_RANGE_MESSAGE);
+      }
     }
     const [updated] = await this.db
       .update(jobPostings)

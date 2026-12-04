@@ -105,5 +105,50 @@ describe('buildSummary', () => {
     expect(summary.candidates.total).toBe(0);
     expect(summary.stages.map((s) => s.count)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(summary.by_posting).toEqual([]);
+    expect(summary.offers_to_approve).toBe(0);
+    expect(summary.waiting_offers).toEqual([]);
+    expect(summary.offers_unanswered).toBe(0);
+    expect(summary.unanswered_offers).toEqual([]);
+  });
+
+  it('passes the offers waiting on the applicant through', () => {
+    const unanswered = {
+      application_id: 9,
+      full_name: 'Ana Cruz',
+      posting_title: 'QA Analyst',
+      offered_at: new Date('2026-11-20T00:00:00Z'),
+    };
+    const summary = buildSummary({
+      scope: 'all',
+      postings: [],
+      stageRows: [],
+      awaitingYourRating: 0,
+      offersUnanswered: 3,
+      unansweredOffers: [unanswered],
+    });
+    expect(summary.offers_unanswered).toBe(3);
+    expect(summary.unanswered_offers).toEqual([unanswered]);
+  });
+
+  it('passes the waiting offer recommendations through', () => {
+    const waiting = {
+      application_id: 11,
+      full_name: 'Ana Reyes',
+      posting_title: 'QA Analyst',
+      recommended_by: 'Ally Cruz',
+      note: 'Strong in the interview.',
+      recommended_at: NOW,
+    };
+    const summary = buildSummary({
+      scope: 'all',
+      postings: POSTINGS,
+      stageRows: [],
+      awaitingYourRating: 0,
+      offersToApprove: 7,
+      waitingOffers: [waiting],
+    });
+
+    expect(summary.offers_to_approve).toBe(7);
+    expect(summary.waiting_offers).toEqual([waiting]);
   });
 });

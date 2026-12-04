@@ -67,4 +67,22 @@ describe('Pager', () => {
     expect(text()).toContain('Showing 21–25 of 25');
     expect(button('Next').disabled).toBe(true);
   });
+
+  it('scrolls back up to the list when it is out of view', () => {
+    render(1, 25);
+    const section = fixture.nativeElement.parentElement as HTMLElement;
+    const scroll = vi.fn();
+    section.scrollIntoView = scroll;
+    let top = -400;
+    section.getBoundingClientRect = () => ({ top }) as DOMRect;
+
+    button('Next').click();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.calls[0][0]).toMatchObject({ block: 'start' });
+
+    // Already in view: leave the scroll alone.
+    top = 120;
+    button('3').click();
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
 });

@@ -16,6 +16,27 @@ export type PostingMetrics = {
   stages: StageCounts;
 };
 
+/** An offer recommendation still waiting for a manager. */
+export type WaitingOffer = {
+  application_id: number;
+  full_name: string;
+  posting_title: string;
+  /** The recruiter; null if their account was deleted. */
+  recommended_by: string | null;
+  /** Why they recommend them. */
+  note: string;
+  recommended_at: string;
+};
+
+/** An offer the applicant hasn't accepted or declined yet. */
+export type UnansweredOffer = {
+  application_id: number;
+  full_name: string;
+  posting_title: string;
+  /** When they were moved to Offer. */
+  offered_at: string;
+};
+
 /** GET /api/dashboard. */
 export type DashboardSummary = {
   /** `all` for managers; `assigned` when it covers a recruiter's postings. */
@@ -28,6 +49,21 @@ export type DashboardSummary = {
     /** Not rejected, and not rated by you yet. */
     awaiting_your_rating: number;
   };
+  /**
+   * Offer recommendations waiting for a manager: managers approve them;
+   * recruiters see how many are waiting.
+   */
+  offers_to_approve: number;
+  /** The longest-waiting of those, oldest first, up to 5. */
+  waiting_offers: WaitingOffer[];
+  /** Offers the applicant hasn't answered yet. */
+  offers_unanswered?: number;
+  /** The longest-waiting of those, oldest first, up to 5. */
+  unanswered_offers?: UnansweredOffer[];
+  /** Still in the running but in the same stage for 7+ days. */
+  stuck: number;
+  /** Why people were rejected, most common first. */
+  reject_reasons: { reason: string; count: number }[];
   /** Board order: Applied, Screening, Interview, Offer, Declined, Rejected. */
   stages: { stage: KanbanStage; count: number }[];
   /** Open postings first, then the busiest. */

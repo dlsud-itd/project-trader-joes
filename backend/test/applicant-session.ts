@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { DB, type Database } from '../src/database/database.module.js';
 import { users } from '../src/database/schema.js';
@@ -11,8 +11,9 @@ const created = new Set<string>();
 
 /**
  * Signs in as an applicant with this email, making the account the first
- * time. Applying (POST /api/applications) needs a signed-in applicant, and
- * the application uses the account's email.
+ * time, with the email marked confirmed. Applying (POST /api/applications)
+ * needs a signed-in applicant with a confirmed email, and the application
+ * uses the account's email.
  */
 export async function applicantAuth(
   app: INestApplication,
@@ -27,10 +28,17 @@ export async function applicantAuth(
         password: PASSWORD,
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       // 409: left over from an interrupted run; signing in still works.
       .expect((res) => expect([201, 409]).toContain(res.status));
     created.add(email);
+    // Applying needs a confirmed email; the tests can't click the link.
+    await app
+      .get<Database>(DB)
+      .update(users)
+      .set({ email_verified_at: new Date() })
+      .where(eq(users.email, email));
   }
   const { body } = await api()
     .post('/api/auth/login')

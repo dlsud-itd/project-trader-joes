@@ -24,6 +24,19 @@ export class AiScreeningsService {
     return this.http.post<AiScreeningResponse>(this.api, body);
   }
 
+  /**
+   * Managers: score again everyone whose posting requirements changed since
+   * they were scored (one posting, or all). Runs in the background.
+   */
+  rescoreOutdated(
+    postingId?: number,
+  ): Observable<{ message: string; queued: number; skipped: number }> {
+    return this.http.post<{ message: string; queued: number; skipped: number }>(
+      `${this.api}/rescore`,
+      postingId ? { posting_id: postingId } : {},
+    );
+  }
+
   /** Retry analysis trigger: screens the resume again. */
   retry(applicationId: number): Observable<AiScreeningResponse> {
     const body: AiScreeningInput = {
@@ -41,10 +54,14 @@ export class AiScreeningsService {
   screenOrRetry(
     applicationId: number,
     hasScreening: boolean,
+    isOutdated = false,
   ): Observable<AiScreening> {
-    const request = hasScreening
-      ? this.retry(applicationId)
-      : this.screen(applicationId);
+    // An outdated score is redone by a plain request, which doesn't count
+    // against the retry limit.
+    const request =
+      hasScreening && !isOutdated
+        ? this.retry(applicationId)
+        : this.screen(applicationId);
     return request.pipe(
       map((res: AiScreeningResponse) => res.screening),
       catchError((err: unknown) =>

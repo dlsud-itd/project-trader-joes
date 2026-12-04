@@ -97,6 +97,79 @@
         </div>
       </div>
 
+      <fieldset class="pay">
+        <legend>Pay and job type <span class="optional">Optional</span></legend>
+        <p class="tf-hint">
+          Shown on the careers page, and when applicants compare offers.
+        </p>
+        <div class="row">
+          <div class="tf-field">
+            <label for="salary_min">Lowest monthly pay (₱)</label>
+            <input
+              id="salary_min"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1000"
+              formControlName="salary_min"
+              placeholder="e.g. 25000"
+              [class.is-invalid]="hasFieldError('salary_min')"
+            />
+            @if (hasFieldError('salary_min')) {
+              <span class="tf-error"
+                >Enter whole pesos from 0 to
+                {{ salaryLimit.toLocaleString('en-PH') }}.</span
+              >
+            }
+          </div>
+          <div class="tf-field">
+            <label for="salary_max">Highest monthly pay (₱)</label>
+            <input
+              id="salary_max"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1000"
+              formControlName="salary_max"
+              placeholder="e.g. 35000"
+              [class.is-invalid]="
+                hasFieldError('salary_max') || hasPayRangeError()
+              "
+            />
+            @if (hasFieldError('salary_max')) {
+              <span class="tf-error"
+                >Enter whole pesos from 0 to
+                {{ salaryLimit.toLocaleString('en-PH') }}.</span
+              >
+            } @else if (hasPayRangeError()) {
+              <span class="tf-error"
+                >This must be the same as or more than the lowest pay.</span
+              >
+            }
+          </div>
+        </div>
+        <div class="row">
+          <div class="tf-field">
+            <label for="employment_type">Job type</label>
+            <select id="employment_type" formControlName="employment_type">
+              <option [ngValue]="null">Not specified</option>
+              @for (type of employmentTypes; track type) {
+                <option [ngValue]="type">{{ type }}</option>
+              }
+            </select>
+          </div>
+          <div class="tf-field">
+            <label for="work_setup">Work setup</label>
+            <select id="work_setup" formControlName="work_setup">
+              <option [ngValue]="null">Not specified</option>
+              @for (setup of workSetups; track setup) {
+                <option [ngValue]="setup">{{ setup }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
       <div class="tf-field">
         <label for="description">Description</label>
         <textarea
@@ -207,6 +280,21 @@
           <span aria-hidden="true">·</span>
           <span>{{ preview().location.trim() || 'Location' }}</span>
         </p>
+        @if (
+          preview().pay || preview().employment_type || preview().work_setup
+        ) {
+          <p class="tf-job">
+            @if (preview().pay; as pay) {
+              <span class="tf-job__pay">{{ pay }}</span>
+            }
+            @if (preview().employment_type; as type) {
+              <span class="tf-job__chip">{{ type }}</span>
+            }
+            @if (preview().work_setup; as setup) {
+              <span class="tf-job__chip">{{ setup }}</span>
+            }
+          </p>
+        }
         <p
           class="preview__desc"
           [class.is-empty]="!preview().description.trim()"

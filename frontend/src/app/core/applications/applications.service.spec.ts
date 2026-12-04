@@ -26,6 +26,8 @@ const row: ApplicationRow = {
   portfolio_url: null,
   cover_note: null,
   kanban_stage: KanbanStage.SCREENING,
+  offer_response: null,
+  offer_responded_at: null,
   submitted_at: '2026-10-21T02:10:00Z',
   resume: null,
   screening: null,
@@ -65,8 +67,18 @@ describe('ApplicationsService', () => {
       job_posting_id: 1,
       posting_title: 'Frontend Developer Intern',
       posting_department: 'IT',
+      posting_location: 'Manila',
+      posting_description: 'About the role.',
+      posting_requirements: 'Angular\nTypeScript',
+      posting_salary_min: null,
+      posting_salary_max: null,
+      posting_employment_type: null,
+      posting_work_setup: null,
       submitted_at: '2026-10-21T02:10:00Z',
       status: ApplicantStatus.UNDER_REVIEW,
+      can_respond: false,
+      next_interview: null,
+      offer_responded_at: null,
     };
     let result: MyApplication[] = [];
     service.getMine().subscribe((list: MyApplication[]) => (result = list));

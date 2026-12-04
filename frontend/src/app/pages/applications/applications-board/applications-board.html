@@ -1,4 +1,17 @@
-<div class="board" cdkDropListGroup>
+@if (canBulk() && selectedRows().length) {
+  <app-bulk-bar
+    [rows]="selectedRows()"
+    [busy]="bulkBusy()"
+    (move)="moveSelected($event)"
+    (clear)="clearSelection()"
+  />
+}
+
+<div
+  class="board"
+  cdkDropListGroup
+  [class.is-selecting]="selectedRows().length > 0"
+>
   @for (column of columns(); track column.stage) {
     <section class="column" [attr.aria-label]="column.stage">
       <header class="column__head">
@@ -15,12 +28,20 @@
         [cdkDropListData]="column.stage"
         [cdkDropListDisabled]="!canMove()"
         [cdkDropListEnterPredicate]="
-          column.stage === offerStage ? canEnterOffer : canEnterAny
+          column.stage === declinedStage
+            ? canEnterDeclined
+            : column.stage === offerStage
+              ? canEnterOffer
+              : canEnterAny
         "
         [attr.title]="
-          column.stage === offerStage && canMove() && !canOffer()
-            ? noOfferMessage
-            : null
+          !canMove()
+            ? null
+            : column.stage === declinedStage
+              ? noDeclineMessage
+              : column.stage === offerStage && !canOffer()
+                ? noOfferMessage
+                : null
         "
         (cdkDropListDropped)="drop($event)"
       >
@@ -31,11 +52,25 @@
             [cdkDragData]="row"
             [cdkDragDisabled]="!canMove() || isMoving(row.id)"
             [class.is-moving]="isMoving(row.id)"
+            [class.is-selected]="isSelected(row.id)"
           >
             <div class="card__who">
-              <span class="avatar" aria-hidden="true">{{
-                initials(row.full_name)
-              }}</span>
+              <!-- The tick box takes the avatar's place on hover. -->
+              <span class="lead">
+                <span class="avatar" aria-hidden="true">{{
+                  initials(row.full_name)
+                }}</span>
+                @if (canBulk()) {
+                  <input
+                    class="lead__pick"
+                    type="checkbox"
+                    [checked]="isSelected(row.id)"
+                    [disabled]="isMoving(row.id) || bulkBusy()"
+                    [attr.aria-label]="'Select ' + row.full_name"
+                    (change)="toggleSelect(row.id)"
+                  />
+                }
+              </span>
               <span class="card__text">
                 <a
                   class="card__name"
@@ -45,16 +80,68 @@
                   {{ row.full_name }}
                 </a>
                 <span class="card__sub">{{ row.posting_title }}</span>
+                @if (row.offer_recommendation?.status === 'pending') {
+                  <a
+                    class="card__recommended"
+                    [routerLink]="[profilePath, row.id]"
+                    [state]="{ order: order() }"
+                    [attr.title]="
+                      'Recommended by ' +
+                      staffName(row.offer_recommendation!.recommended_by)
+                    "
+                  >
+                    Recommended for offer
+                    @if (canOffer()) {
+                      <span aria-hidden="true">· Review →</span>
+                    }
+                  </a>
+                }
+                @if (row.offer_response === 'accepted') {
+                  <span class="card__accepted">✓ Offer accepted</span>
+                } @else if (unansweredOffer(row); as wait) {
+                  <span
+                    class="tf-offer-wait"
+                    title="If they said no by phone or email, move them to Declined."
+                    >{{ wait }}</span
+                  >
+                }
               </span>
             </div>
 
-            @if (row.rating.average !== null || row.note_count) {
-              <div class="card__review">
-                @if (row.rating.average !== null) {
-                  <app-rating-average [rating]="row.rating" />
-                }
-                <app-note-count [count]="row.note_count" />
-              </div>
+            @if (row.kanban_stage === interviewStage) {
+              @if (row.next_interview; as i) {
+                <p class="card__interview is-set">
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="13"
+                    height="13"
+                    aria-hidden="true"
+                  >
+                    <rect x="2.5" y="3.5" width="11" height="10" rx="1.5" />
+                    <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" />
+                  </svg>
+                  <span class="card__interview-when">{{
+                    interviewWhen(i.scheduled_at)
+                  }}</span>
+                  <span class="card__interview-how">{{
+                    modeLabels[i.mode]
+                  }}</span>
+                </p>
+              } @else {
+                <p class="card__interview">
+                  <span>No interview time yet</span>
+                  @if (canMove()) {
+                    <button
+                      class="tf-link-btn"
+                      type="button"
+                      [disabled]="isMoving(row.id)"
+                      (click)="scheduleFor(row)"
+                    >
+                      Schedule
+                    </button>
+                  }
+                </p>
+              }
             }
 
             <div class="card__foot">
@@ -63,35 +150,60 @@
                 [score]="row.screening?.fit_score"
                 [status]="row.screening?.status"
               />
-              <span class="card__date">{{
-                row.submitted_at | date: dateFormat
-              }}</span>
-            </div>
-
-            @if (canMove()) {
-              <!-- Keyboard and touch alternative to dragging -->
-              <select
-                #stageMenu
-                class="card__move"
-                [attr.aria-label]="'Stage for ' + row.full_name"
-                [disabled]="isMoving(row.id)"
-                (change)="pickStage(row, stageMenu.value)"
-              >
-                @for (stage of stages; track stage) {
-                  <option
-                    [value]="stage"
-                    [selected]="stage === row.kanban_stage"
-                    [disabled]="
-                      stage === offerStage &&
-                      !canOffer() &&
-                      stage !== row.kanban_stage
+              @if (row.rating.average !== null) {
+                <app-rating-average [rating]="row.rating" />
+              }
+              <app-note-count [count]="row.note_count" />
+              <!-- An unanswered offer already says how long it has waited. -->
+              @if (!unansweredOffer(row)) {
+                @if (waitingDays(row); as days) {
+                  <span
+                    class="tf-status tf-status--waiting"
+                    [attr.title]="
+                      'In ' + row.kanban_stage + ' for ' + days + ' days'
                     "
+                    >{{ days }}d waiting</span
                   >
-                    {{ stage }}
-                  </option>
                 }
-              </select>
-            }
+              }
+              <!-- The stage menu takes the date's place on hover. -->
+              <span class="card__end">
+                <span class="card__date">{{
+                  row.submitted_at | date: dateFormat
+                }}</span>
+                @if (canMove()) {
+                  <!-- Keyboard and touch alternative to dragging -->
+                  <select
+                    #stageMenu
+                    class="card__move"
+                    [attr.aria-label]="'Stage for ' + row.full_name"
+                    [disabled]="isMoving(row.id)"
+                    (change)="pickStage(row, stageMenu)"
+                  >
+                    @for (stage of stages; track stage) {
+                      <option
+                        [value]="stage"
+                        [selected]="stage === row.kanban_stage"
+                        [disabled]="
+                          stage !== row.kanban_stage &&
+                          ((stage === declinedStage &&
+                            row.kanban_stage !== offerStage) ||
+                            (stage === offerStage && !canOffer()))
+                        "
+                      >
+                        {{
+                          stage === declinedStage
+                            ? 'Declined by applicant'
+                            : stage === row.kanban_stage
+                              ? 'Move…'
+                              : stage
+                        }}
+                      </option>
+                    }
+                  </select>
+                }
+              </span>
+            </div>
           </article>
         } @empty {
           <p class="column__empty">No applicants</p>
@@ -101,10 +213,60 @@
   }
 </div>
 
+<!-- "Are you sure" before a move that emails the applicant. -->
+<dialog
+  #confirmDialog
+  class="tf-dialog tf-dialog--confirm"
+  aria-labelledby="board-move-title"
+  (cancel)="cancelMove()"
+>
+  @if (pending(); as p) {
+    <h2 id="board-move-title">{{ p.confirm.title }}</h2>
+    @if (p.confirm.warning) {
+      <div
+        class="tf-alert tf-alert--error tf-dialog--confirm__others"
+        role="alert"
+      >
+        {{ p.confirm.warning }}
+      </div>
+    }
+    <p>{{ p.confirm.body }}</p>
+    @if (p.stage === rejectedStage) {
+      <app-reject-reason [(reason)]="reason" />
+    }
+    <div class="tf-dialog--confirm__actions">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="cancelMove()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        [class]="
+          'tf-btn ' +
+          (p.confirm.isDanger ? 'tf-btn--danger' : 'tf-btn--primary')
+        "
+        [disabled]="p.stage === rejectedStage && !reason()"
+        (click)="confirmMove()"
+      >
+        {{ p.confirm.confirmLabel }}
+      </button>
+    </div>
+  }
+</dialog>
+
+<!-- Moving to Interview: pick the time, or move without one. -->
+<app-interview-dialog
+  [applicationId]="interviewFor()?.row?.id ?? 0"
+  [applicantName]="interviewFor()?.row?.full_name ?? ''"
+  [canSkip]="canSkipTime()"
+  (scheduled)="interviewScheduled($event)"
+  (skipped)="interviewSkipped()"
+  (closed)="interviewClosed()"
+/>
+
 <!-- Always present so screen readers announce each new notice -->
-<p class="notice" role="status" aria-live="polite">
+<p class="tf-float-notice" role="status" aria-live="polite">
   @if (notice(); as message) {
-    <span class="notice__text">
+    <span class="tf-float-notice__text">
       <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
         <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
         <path d="M3 5.5l7 5.5 7-5.5" />

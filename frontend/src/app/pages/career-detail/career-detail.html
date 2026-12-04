@@ -57,6 +57,19 @@
           Posted {{ p.created_at | date: 'MMM d, y' }}
         </span>
       </p>
+      @if (pay() || p.employment_type || p.work_setup) {
+        <p class="tf-job">
+          @if (pay(); as amount) {
+            <span class="tf-job__pay">{{ amount }}</span>
+          }
+          @if (p.employment_type) {
+            <span class="tf-job__chip">{{ p.employment_type }}</span>
+          }
+          @if (p.work_setup) {
+            <span class="tf-job__chip">{{ p.work_setup }}</span>
+          }
+        </p>
+      }
     </div>
     <div class="head__actions">
       <button class="tf-btn tf-btn--ghost" type="button" (click)="copyLink()">
@@ -121,7 +134,9 @@
               }
             </ol>
           }
-          @if (nextNote(); as note) {
+          @if (mine.next_interview; as interview) {
+            <app-interview-note [interview]="interview" />
+          } @else if (nextNote(); as note) {
             <p class="side__note">{{ note }}</p>
           }
         </section>

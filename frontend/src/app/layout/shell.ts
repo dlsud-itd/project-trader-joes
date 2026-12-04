@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { filter } from 'rxjs';
 import { ROLE_LABELS, UserRole } from '../core/auth/auth.models';
+import { AppPath } from '../core/app-paths';
 import { AuthService } from '../core/auth/auth.service';
 
 /**
@@ -31,6 +32,7 @@ export class Shell {
   protected readonly auth = inject(AuthService);
 
   protected readonly UserRole = UserRole;
+  protected readonly accountPath = AppPath.STAFF_ACCOUNT;
 
   /** Drawer state on small screens. */
   protected readonly isMenuOpen = signal(false);

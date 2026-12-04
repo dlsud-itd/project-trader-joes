@@ -68,6 +68,22 @@
       >
     </section>
   } @else {
+    @if (s.offers_to_approve) {
+      <app-waiting-offers
+        [offers]="s.waiting_offers"
+        [total]="s.offers_to_approve"
+        [isScoped]="isScoped()"
+        [allLink]="approvalsLink"
+      />
+    }
+    @if (s.offers_unanswered) {
+      <app-unanswered-offers
+        [offers]="s.unanswered_offers ?? []"
+        [total]="s.offers_unanswered"
+        [allLink]="offersLink"
+      />
+    }
+
     <section class="cards" aria-label="Summary">
       @for (card of cards(); track card.id) {
         <a
@@ -120,10 +136,11 @@
     </section>
 
     <!-- Stages on the left, postings on the right; picking one filters the other -->
-    <app-pipeline-overview
-      [stages]="s.stages"
-      [postings]="s.by_posting"
-      [scoped]="isScoped()"
+    <app-pipeline-overview [stages]="s.stages" [postings]="s.by_posting" />
+    <app-pipeline-health
+      [stuck]="s.stuck"
+      [reasons]="s.reject_reasons"
+      [stuckLink]="stuckLink"
     />
   }
 }

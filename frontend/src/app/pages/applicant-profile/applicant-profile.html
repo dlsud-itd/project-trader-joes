@@ -104,6 +104,9 @@
 
     <app-stage-track
       [stage]="a.kanban_stage"
+      [offerAcceptedAt]="
+        a.offer_response === 'accepted' ? a.offer_responded_at : null
+      "
       [canMove]="canMove()"
       [canOffer]="canOffer()"
       [busy]="isMoving()"
@@ -122,12 +125,29 @@
       @if (actionError(); as message) {
         <p class="tf-alert tf-alert--error" role="alert">{{ message }}</p>
       }
+      <app-recommendation-card
+        [applicationId]="a.id"
+        [applicantName]="a.full_name"
+        [postingTitle]="a.posting_title"
+        [stage]="a.kanban_stage"
+        (stageChanged)="onRecommendationMoved($event)"
+      />
+      <app-interview-list
+        [applicationId]="a.id"
+        [applicantName]="a.full_name"
+        [stage]="a.kanban_stage"
+        [canEdit]="canMove()"
+        (scheduled)="onInterviewScheduled($event)"
+        (skipped)="changeStage(KanbanStage.INTERVIEW)"
+      />
       <app-fit-score-card
         [screening]="a.screening"
+        [outdated]="!!a.screening_outdated"
         [busy]="isScoring()"
         (run)="score()"
         (retry)="score()"
       />
+      <app-activity-log [applicationId]="a.id" [version]="activityVersion()" />
 
       <section class="card" aria-labelledby="contact-title">
         <h2 id="contact-title">Contact</h2>
@@ -210,22 +230,30 @@
   aria-labelledby="move-title"
   (cancel)="cancelMove()"
 >
-  @if (pendingMove(); as stage) {
-    <h2 id="move-title">Move to {{ stage }}?</h2>
-    <p>
-      {{ application()?.full_name }} will be emailed about the move to
-      {{ stage }}.
-    </p>
+  @if (pendingConfirm(); as c) {
+    <h2 id="move-title">{{ c.title }}</h2>
+    @if (c.warning) {
+      <div class="tf-alert tf-alert--error confirm__warning" role="alert">
+        {{ c.warning }}
+      </div>
+    }
+    <p>{{ c.body }}</p>
+    @if (pendingMove() === KanbanStage.REJECTED) {
+      <app-reject-reason [(reason)]="rejectReason" />
+    }
     <div class="confirm__actions">
       <button class="tf-btn tf-btn--ghost" type="button" (click)="cancelMove()">
         Cancel
       </button>
       <button
-        class="tf-btn tf-btn--primary"
         type="button"
+        [class]="
+          'tf-btn ' + (c.isDanger ? 'tf-btn--danger' : 'tf-btn--primary')
+        "
+        [disabled]="pendingMove() === KanbanStage.REJECTED && !rejectReason()"
         (click)="confirmMove()"
       >
-        Move to {{ stage }}
+        {{ c.confirmLabel }}
       </button>
     </div>
   }

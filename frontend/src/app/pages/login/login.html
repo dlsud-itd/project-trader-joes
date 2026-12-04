@@ -23,6 +23,12 @@
         This account is turned off. Ask a recruitment manager.
       </div>
     }
+    @if (reason() === LogoutReason.PASSWORD_CHANGED) {
+      <div class="tf-alert tf-alert--info" role="status">
+        Your password was changed, so you were signed out. Sign in with the new
+        password.
+      </div>
+    }
     @if (reason() === LogoutReason.EXPIRED) {
       <div class="tf-alert tf-alert--info" role="status">
         Your session expired. Sign in again to continue.
@@ -91,6 +97,15 @@
       } @else if (isCapsLockOn()) {
         <span class="caps" role="status">Caps Lock is on</span>
       }
+      <a
+        class="forgot"
+        [routerLink]="forgotPath"
+        [queryParams]="{
+          email: form.controls.email.value || null,
+          from: 'staff',
+        }"
+        >Forgot password?</a
+      >
     </div>
 
     <button

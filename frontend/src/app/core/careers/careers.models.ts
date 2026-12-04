@@ -9,6 +9,10 @@ export type PublicJobPosting = Pick<
   | 'location'
   | 'description'
   | 'requirements'
+  | 'salary_min'
+  | 'salary_max'
+  | 'employment_type'
+  | 'work_setup'
   | 'status'
   | 'created_at'
 >;
@@ -36,6 +40,8 @@ export type ApplicationInput = {
   phone?: string;
   portfolio_url?: string;
   cover_note?: string;
+  /** Ticked "I agree to the privacy notice"; the API needs true. */
+  accepted_privacy: boolean;
 };
 
 export type ApplicationResponse = {
@@ -47,7 +53,6 @@ export type ApplicationResponse = {
     submitted_at: string;
   };
   /** Proves the resume upload comes from the same applicant. */
-  upload_token: string;
 };
 
 export type ResumeResponse = {

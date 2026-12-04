@@ -1,9 +1,11 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import {
   CLOSED_STAGES,
   KANBAN_STAGES,
   KanbanStage,
 } from '../../../core/applications';
+import { NO_DECLINE_MESSAGE } from '../../applications/applications-board/applications-board';
 
 /** The note under the tiles once an application is out of the pipeline. */
 const CLOSED_NOTES: Partial<Record<KanbanStage, string>> = {
@@ -19,11 +21,14 @@ const CLOSED_NOTES: Partial<Record<KanbanStage, string>> = {
  */
 @Component({
   selector: 'app-stage-track',
+  imports: [DatePipe],
   templateUrl: './stage-track.html',
   styleUrl: './stage-track.scss',
 })
 export class StageTrack {
   readonly stage = input.required<KanbanStage>();
+  /** When the applicant accepted their offer; null until they do. */
+  readonly offerAcceptedAt = input<string | null>(null);
   /** Managers and assigned recruiters; everyone else just sees the track. */
   readonly canMove = input(false);
   /** True while a move is saving. */
@@ -33,7 +38,10 @@ export class StageTrack {
 
   protected readonly offerStage = KanbanStage.OFFER;
   protected readonly noOfferMessage =
-    'Only a recruitment manager can make an offer.';
+    'Only a recruitment manager can make an offer. Use Recommend for offer instead.';
+  /** Staff can mark Declined only for someone at Offer. */
+  protected readonly declinedStage = KanbanStage.DECLINED;
+  protected readonly noDeclineMessage = NO_DECLINE_MESSAGE;
 
   readonly pick = output<KanbanStage>();
 
