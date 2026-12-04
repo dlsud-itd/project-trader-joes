@@ -133,28 +133,30 @@ export class Dashboard implements OnInit {
     return [
       {
         id: 'postings',
-        label: 'Open postings',
+        label: 'Open job postings',
         value: s.postings.open,
-        hint: `${s.postings.closed} closed`,
+        hint: `${s.postings.closed} closed ${s.postings.closed === 1 ? 'posting' : 'postings'}`,
         link: { path: AppPath.POSTINGS, queryParams: {} },
       },
       {
         id: 'candidates',
-        label: 'Total candidates',
+        label: 'All applicants',
         value: s.candidates.total,
-        hint: `${active} still in the running`,
+        hint: `${active} still in progress, ${closed} closed`,
         link: this.link({}),
       },
       {
         id: 'new',
-        label: 'New this week',
+        label: 'New applicants',
         value: s.candidates.new_this_week,
+        hint: 'Applied in the last 7 days',
         link: this.link({ appliedWithinDays: 7 }),
       },
       {
         id: 'awaiting',
-        label: 'Awaiting your rating',
+        label: 'Need your rating',
         value: s.candidates.awaiting_your_rating,
+        hint: "Applicants you haven't rated yet",
         link: this.link({ review: 'unrated' }),
       },
     ];
