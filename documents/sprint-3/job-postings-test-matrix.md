@@ -6,6 +6,11 @@ Tests `/api/job-postings` (list, view, create, edit, open/close, delete). TC-JOB
 They can also be run by hand at `http://localhost:3000/api/docs`. Results below are from the
 automated run on 2026-10-31 against a local database with the seeded sample accounts.
 
+**Updated 2026-12-04**: added TC-JOB-14 to close a coverage gap — this matrix never had a case
+for a signed-in *applicant* specifically, only "recruiter" (staff) and "no token" (visitor). That
+gap mattered because it's exactly the scenario a real bug lived in until the Sprint 7 security
+audit fixed it.
+
 | Case ID | Test Case Description | Steps | Expected Result | Actual Result | Pass/Fail |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | TC-JOB-01 | Manager creates a posting; requirements are cleaned | 1. Sign in as `manager@talentflow.dev`<br>2. POST a posting with requirements `- JavaScript\n\nSQL\nsql\nGit` | HTTP 201 "Job posting created successfully."; requirements saved as `JavaScript\nSQL\nGit`; `status` defaults to `open` | HTTP 201; requirements `JavaScript\nSQL\nGit`; status `open` | **Pass** |
@@ -32,3 +37,4 @@ automated run on 2026-10-31 against a local database with the seeded sample acco
 | TC-DTO-09 | Missing required fields | 1. Send `{}` | Errors on title, department, location, description, requirements | Errors on all five | **Pass** |
 | TC-DTO-10 | Edit sends only changed fields | 1. Send `{ "location": "Makati" }` to the update DTO<br>2. Send `{ "title": "x" }` | 1. No errors<br>2. Error on `title` | 1. No errors<br>2. Error on `title` | **Pass** |
 | TC-DTO-11 | Status change needs a value | 1. Send `{ "status": "closed" }`<br>2. Send `{}` | 1. No errors<br>2. Error on `status` | 1. No errors<br>2. Error on `status` | **Pass** |
+| TC-JOB-14 | Signed-in applicant gets the careers view, not the staff view | 1. Sign in as an applicant<br>2. GET `/api/job-postings?status=closed`<br>3. GET a closed posting directly by id | Closed posting not listed; direct GET 404; no `created_by`/`author` on any response — same as a signed-out visitor, not the staff view | Added 2026-12-04: `job-postings.service.ts`'s `findAll`/`findOne` give the staff view only to `manager`/`recruiter`; any other signed-in role (including `applicant`) gets the public view. This closes a real gap — TC-JOB-07 above only ever tested "recruiter" and "no token," never "signed-in applicant," which was specifically the bug fixed in the Sprint 7 security audit (finding #2): "a signed-in applicant got the staff view... because 'staff' meant 'has any token.'" | **Pass** |
