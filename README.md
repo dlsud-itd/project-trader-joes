@@ -161,14 +161,14 @@ Errors always look like `{ "error": "message", "details": ["..."] }`.
 ## Deployment setup (for reference)
 
 1. **Database (Neon):** Singapore region. The connection string is stored only in Render's environment variables.
-2. **API (Render):** web service from the `dev` branch.
+2. **API (Render):** web service from the `main` branch.
    - Root directory: `backend/`
    - Build command: `npm ci && npm run build`
    - Start command: `npm run start:prod` (runs migrations, then starts the API)
    - Health check path: `/api/health`
-   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d` (applicants), `STAFF_JWT_EXPIRES_IN=8h` (staff), `API_DOCS` (leave unset to hide `/api/docs`), `CORS_ORIGINS`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `EMAIL_FROM` (see [Applicant emails](#applicant-emails)), and the `APPWRITE_*` keys
-   - Auto-deploy is off; GitHub Actions triggers deploys with the `RENDER_DEPLOY_HOOK` secret.
-3. **Web app (Appwrite Sites):** site connected to the `dev` branch.
+   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d` (applicants), `STAFF_JWT_EXPIRES_IN=8h` (staff), `API_DOCS` (leave unset to hide `/api/docs`), `CORS_ORIGINS`, `GEMINI_API_KEY`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `EMAIL_FROM` (see [Applicant emails](#applicant-emails)), and the `APPWRITE_*` keys
+   - Auto-deploy is off; GitHub Actions triggers a deploy with the `RENDER_DEPLOY_HOOK` secret after each push to `main`.
+3. **Web app (Appwrite Sites):** site connected to the `main` branch.
    - Root directory: `frontend`
    - Install command: `npm install`
    - Build command: `npm run build`
@@ -181,7 +181,7 @@ Errors always look like `{ "error": "message", "details": ["..."] }`.
 feature branch ──PR──▶ dev ──PR at end of sprint──▶ main
 ```
 
-- `dev` is where finished work is combined. `main` holds each sprint's release.
+- `dev` is where finished work is combined. `main` holds each sprint's release and is what goes live.
 - Never push directly to `dev` or `main`. Both are protected: each PR needs 1 approval and passing CI.
 - Start every branch from an up-to-date `dev`:
   ```bash
