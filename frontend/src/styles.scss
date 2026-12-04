@@ -408,6 +408,26 @@ textarea {
 
 /* Hidden on screen, still read by screen readers. */
 /* My applications: a card whose resume upload never finished. */
+/*
+ * iPhone Safari gives date and time fields a fixed minimum width, so they
+ * spill out of narrow columns (e.g. the Activity log filters). The feature
+ * query only matches iOS, so desktop pickers keep their calendar icon.
+ */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'] {
+    min-width: 0;
+    max-width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 /* An offer the applicant hasn't answered yet, on board cards. */
 .tf-offer-wait {
   justify-self: start;
