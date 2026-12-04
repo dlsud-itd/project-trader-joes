@@ -266,6 +266,41 @@
       </div>
     </form>
 
+    <dialog
+      #publishDialog
+      class="tf-dialog tf-dialog--confirm"
+      aria-labelledby="publish-title"
+      (cancel)="cancelPublish()"
+    >
+      <h2 id="publish-title">
+        {{ isEditing() ? 'Open this posting?' : 'Publish this posting?' }}
+      </h2>
+      <p>
+        <strong>{{ preview().title.trim() }}</strong> will be listed on the
+        careers page right away, and applicants can start applying.
+      </p>
+      <p>
+        Check the requirements: the AI scores every applicant against them. You
+        can still edit or close the posting later.
+      </p>
+      <div class="tf-dialog--confirm__actions">
+        <button
+          class="tf-btn tf-btn--ghost"
+          type="button"
+          (click)="cancelPublish()"
+        >
+          Keep editing
+        </button>
+        <button
+          class="tf-btn tf-btn--primary"
+          type="button"
+          (click)="confirmPublish()"
+        >
+          {{ isEditing() ? 'Open posting' : 'Publish posting' }}
+        </button>
+      </div>
+    </dialog>
+
     <aside class="preview" aria-label="Preview">
       <p class="preview__label">Preview</p>
       <article class="card preview__card">

@@ -8,6 +8,7 @@ import {
   input,
   OnInit,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -206,7 +207,20 @@ export class PostingForm implements OnInit {
     read: ElementRef<HTMLElement>,
   });
 
+  private readonly publishDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('publishDialog');
+
   private isSaved = false;
+
+  /**
+   * Saving puts the posting on the careers page: a new open posting, or a
+   * closed one being opened. Asked first, since applicants see it at once.
+   */
+  protected readonly goesLive = computed(
+    () =>
+      this.value().status === JobPostingStatus.OPEN &&
+      this.original()?.status !== JobPostingStatus.OPEN,
+  );
 
   ngOnInit(): void {
     this.loadDepartments();
@@ -251,7 +265,24 @@ export class PostingForm implements OnInit {
       this.focusFirstInvalid();
       return;
     }
+    if (this.goesLive()) {
+      this.publishDialog()?.nativeElement.showModal();
+      return;
+    }
+    this.save();
+  }
 
+  /** "Publish" in the confirm dialog. */
+  protected confirmPublish(): void {
+    this.publishDialog()?.nativeElement.close();
+    this.save();
+  }
+
+  protected cancelPublish(): void {
+    this.publishDialog()?.nativeElement.close();
+  }
+
+  private save(): void {
     this.isSaving.set(true);
     this.error.set(null);
     const body = this.payload();
