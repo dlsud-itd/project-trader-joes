@@ -373,8 +373,8 @@ describe('My Applications page', () => {
 
       expect(dialog().open).toBe(false);
       expect(button('Accept offer')).toBeUndefined();
-      expect(column('Offers').textContent).toContain('Offer accepted');
-      expect(column('Offers').textContent).toContain('start date');
+      expect(column('Hired').textContent).toContain('Offer accepted');
+      expect(column('Hired').textContent).toContain('start date');
       expect(text()).toContain('You accepted the offer for HR Associate.');
     });
 
@@ -442,7 +442,7 @@ describe('My Applications page', () => {
           next_interview: null,
         },
       ]);
-      expect(column('Offers').textContent).toContain('Offer accepted');
+      expect(column('Hired').textContent).toContain('Offer accepted');
     });
   });
 

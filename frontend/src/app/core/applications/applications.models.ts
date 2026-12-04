@@ -10,6 +10,8 @@ export enum KanbanStage {
   SCREENING = 'Screening',
   INTERVIEW = 'Interview',
   OFFER = 'Offer',
+  /** The applicant accepted the offer. */
+  HIRED = 'Hired',
   REJECTED = 'Rejected',
   /** The applicant turned the offer down. */
   DECLINED = 'Declined',
@@ -22,6 +24,12 @@ export const KANBAN_STAGES: readonly KanbanStage[] = Object.values(KanbanStage);
 export const CLOSED_STAGES: readonly KanbanStage[] = [
   KanbanStage.DECLINED,
   KanbanStage.REJECTED,
+];
+
+/** The process is over, either way: hired or out. */
+export const FINISHED_STAGES: readonly KanbanStage[] = [
+  KanbanStage.HIRED,
+  ...CLOSED_STAGES,
 ];
 
 /** The saved stage from PATCH /api/applications/:id/stage. */

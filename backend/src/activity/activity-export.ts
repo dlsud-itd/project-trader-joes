@@ -49,7 +49,9 @@ export function toneOf(row: Pick<ActivityRow, 'type' | 'to_stage'>): CellStyle {
       if (row.to_stage === 'Rejected' || row.to_stage === 'Declined') {
         return CellStyle.bad;
       }
-      return row.to_stage === 'Offer' ? CellStyle.good : CellStyle.plain;
+      return row.to_stage === 'Offer' || row.to_stage === 'Hired'
+        ? CellStyle.good
+        : CellStyle.plain;
     case 'offer_accepted':
     case 'recommendation_approved':
       return CellStyle.good;

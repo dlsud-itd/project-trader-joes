@@ -438,7 +438,7 @@ describe('Applicant profile page', () => {
       const tiles = Array.from(
         el().querySelectorAll<HTMLButtonElement>('.tile'),
       );
-      expect(tiles).toHaveLength(6);
+      expect(tiles).toHaveLength(7);
       expect(tiles.every((b) => b.disabled)).toBe(true);
       expect(el().querySelector('.head__actions .tf-btn--primary')).toBeNull();
     });

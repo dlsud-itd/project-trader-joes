@@ -12,6 +12,8 @@
           busy() ||
           s === stage() ||
           (s === declinedStage && stage() !== offerStage) ||
+          (s === hiredStage && (stage() !== offerStage || !canOffer())) ||
+          (stage() === hiredStage && !canOffer()) ||
           (s === offerStage && !canOffer())
         "
         [attr.title]="
@@ -19,9 +21,13 @@
             ? null
             : s === declinedStage && stage() !== offerStage
               ? noDeclineMessage
-              : s === offerStage && !canOffer()
-                ? noOfferMessage
-                : null
+              : s === hiredStage && (stage() !== offerStage || !canOffer())
+                ? noHireMessage
+                : stage() === hiredStage && !canOffer()
+                  ? hiredManagerOnly
+                  : s === offerStage && !canOffer()
+                    ? noOfferMessage
+                    : null
         "
         (click)="pick.emit(s)"
       >

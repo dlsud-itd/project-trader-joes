@@ -125,6 +125,7 @@ describe('ApplicationsBoard', () => {
       ['Screening', '3'],
       ['Interview', '1'],
       ['Offer', '0'],
+      ['Hired', '0'],
       ['Rejected', '1'],
       ['Declined', '0'],
     ]);
@@ -190,7 +191,7 @@ describe('ApplicationsBoard', () => {
     const aisha = byName('Aisha Rahman');
     const accepted = {
       ...aisha,
-      kanban_stage: KanbanStage.OFFER,
+      kanban_stage: KanbanStage.HIRED,
       offer_response: OfferResponse.ACCEPTED,
       offer_responded_at: '2026-12-03T06:00:00Z',
     };
@@ -199,7 +200,7 @@ describe('ApplicationsBoard', () => {
       TEST_APPLICATIONS.map((r) => (r.id === aisha.id ? accepted : r)),
     );
     fixture.detectChanges();
-    drop(accepted, KanbanStage.OFFER, KanbanStage.SCREENING);
+    drop(accepted, KanbanStage.HIRED, KanbanStage.SCREENING);
     fixture.detectChanges();
     expect(moves).toEqual([]);
     expect(dialogText()).toContain('already accepted this offer');
@@ -252,6 +253,55 @@ describe('ApplicationsBoard', () => {
     expect(list?.enterPredicate(dragOf(daniel), null!)).toBe(false);
     const atOffer = { ...daniel, kanban_stage: KanbanStage.OFFER };
     expect(list?.enterPredicate(dragOf(atOffer), null!)).toBe(true);
+  });
+
+  it('lets only managers mark applicants at Offer as Hired', () => {
+    render(true);
+    const hired = moveSelect('Daniel Okafor').querySelector<HTMLOptionElement>(
+      `option[value="${KanbanStage.HIRED}"]`,
+    );
+    expect(hired?.disabled).toBe(true);
+    const list = dropLists().find(
+      (l: CdkDropList<KanbanStage>) => l.data === KanbanStage.HIRED,
+    );
+    const dragOf = (row: ApplicationRow) =>
+      ({ data: row }) as CdkDrag<ApplicationRow>;
+    const daniel = byName('Daniel Okafor');
+    const atOffer = { ...daniel, kanban_stage: KanbanStage.OFFER };
+    expect(list?.enterPredicate(dragOf(daniel), null!)).toBe(false);
+    expect(list?.enterPredicate(dragOf(atOffer), null!)).toBe(true);
+
+    // Recruiters can't hire, or move a hired applicant anywhere else.
+    fixture.componentRef.setInput('canOffer', false);
+    fixture.detectChanges();
+    expect(list?.enterPredicate(dragOf(atOffer), null!)).toBe(false);
+    const screening = dropLists().find(
+      (l: CdkDropList<KanbanStage>) => l.data === KanbanStage.SCREENING,
+    );
+    const atHired = { ...daniel, kanban_stage: KanbanStage.HIRED };
+    expect(screening?.enterPredicate(dragOf(atHired), null!)).toBe(false);
+    expect(screening?.enterPredicate(dragOf(daniel), null!)).toBe(true);
+  });
+
+  it('asks before recording an acceptance', () => {
+    render(true);
+    const aisha = byName('Aisha Rahman');
+    const offered = {
+      ...aisha,
+      kanban_stage: KanbanStage.OFFER,
+      offer_response: null,
+    };
+    fixture.componentRef.setInput(
+      'rows',
+      TEST_APPLICATIONS.map((r) => (r.id === aisha.id ? offered : r)),
+    );
+    fixture.detectChanges();
+    drop(offered, KanbanStage.OFFER, KanbanStage.HIRED);
+    fixture.detectChanges();
+    expect(moves).toEqual([]);
+    expect(dialogText()).toContain('accepted');
+    confirmMove();
+    expect(moves).toEqual([{ row: offered, stage: KanbanStage.HIRED }]);
   });
 
   it('asks before recording a decline, and shows unanswered offers', () => {

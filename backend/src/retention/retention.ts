@@ -3,7 +3,7 @@ import type { KanbanStage } from '../database/schema.js';
 /** How long we keep an application after we said no (privacy notice). */
 export const KEEP_MONTHS = 12;
 
-/** Final "no" stages. Hired (Offer) applications are kept. */
+/** Final "no" stages. Hired applications are kept. */
 export const ENDED_STAGES: KanbanStage[] = ['Rejected', 'Declined'];
 
 /** How often the job runs, and how long after start-up it first runs. */

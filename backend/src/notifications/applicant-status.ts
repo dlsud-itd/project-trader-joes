@@ -1,4 +1,4 @@
-import type { KanbanStage, OfferResponse } from '../database/schema.js';
+import type { KanbanStage } from '../database/schema.js';
 
 /**
  * How each pipeline stage is worded for the applicant. Internal stages like
@@ -10,27 +10,23 @@ export const APPLICANT_STATUS_LABELS: Record<KanbanStage, string> = {
   Screening: 'Under review',
   Interview: 'Interview',
   Offer: 'Offer',
+  Hired: 'Offer accepted',
   Declined: 'Offer declined',
   Rejected: 'Closed',
 };
 
 /** Shown once the applicant has accepted their offer. */
-export const OFFER_ACCEPTED_LABEL = 'Offer accepted';
+export const OFFER_ACCEPTED_LABEL = APPLICANT_STATUS_LABELS.Hired;
 
-/** The status the applicant sees, including whether they took the offer. */
-export function applicantStatus(
-  stage: KanbanStage,
-  offerResponse: OfferResponse | null,
-): string {
-  if (stage === 'Offer' && offerResponse === 'accepted') {
-    return OFFER_ACCEPTED_LABEL;
-  }
+/** The status the applicant sees for their application's stage. */
+export function applicantStatus(stage: KanbanStage): string {
   return APPLICANT_STATUS_LABELS[stage];
 }
 
 /**
  * Moving an application to one of these stages emails the applicant.
- * Declined isn't here: the applicant made that choice themselves.
+ * Hired and Declined aren't here: those are the applicant's own answer,
+ * which sends its own email.
  */
 export const NOTIFIED_STAGES: readonly KanbanStage[] = [
   'Interview',
