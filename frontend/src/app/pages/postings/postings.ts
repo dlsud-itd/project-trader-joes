@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
@@ -14,8 +15,24 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import {
+  concatMap,
+  finalize,
+  forkJoin,
+  from,
+  map,
+  Observable,
+  of,
+  toArray,
+} from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
+import {
+  ApplicationRow,
+  ApplicationsService,
+  BulkMoveResult,
+  BulkMoveService,
+  KanbanStage,
+} from '../../core/applications';
 import { User, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import {
@@ -34,7 +51,7 @@ import {
 } from '../../core/job-postings';
 import { UsersService } from '../../core/users';
 import { Pager, pageOf } from '../../shared/pager';
-import { PostingAssignments } from './posting-assignments';
+import { AssignmentChanges, PostingAssignments } from './posting-assignments';
 
 /** Status tabs above the list. Values match JobPostingStatus. */
 enum PostingFilter {
@@ -52,6 +69,9 @@ type PostingCard = {
   wasUpdated: boolean;
 };
 
+/** How long a success toast stays before it hides itself. */
+const TOAST_MS = 5000;
+
 /** Cards per page: three full rows of the 3-column grid. */
 const PAGE_SIZE = 9;
 
@@ -59,7 +79,7 @@ const NO_ASSIGNMENTS: JobAssignmentWithUser[] = [];
 
 /** Shown when the API gives no reason of its own. */
 enum AssignmentError {
-  ASSIGN = 'Could not assign the recruiter.',
+  ASSIGN = 'Could not update the recruiters.',
   REMOVE = 'Could not remove the recruiter.',
   LOAD_ASSIGNMENTS = 'Could not load recruiter assignments.',
   LOAD_RECRUITERS = 'Could not load the recruiters.',
@@ -70,6 +90,15 @@ enum AssignmentError {
  * to each (WBS 4.5.2.1). Managers can also create, edit, open or close, and
  * delete postings, and assign recruiters to them here.
  */
+/** Stages that are still waiting on a decision when a posting closes. */
+const STILL_OPEN_STAGES: readonly KanbanStage[] = [
+  KanbanStage.APPLIED,
+  KanbanStage.SCREENING,
+  KanbanStage.INTERVIEW,
+];
+/** The bulk move endpoint takes at most this many at once. */
+const BULK_CHUNK = 100;
+
 @Component({
   selector: 'app-postings',
   imports: [
@@ -86,6 +115,8 @@ export class Postings implements OnInit {
   private readonly postingsApi = inject(JobPostingsService);
   private readonly assignmentsApi = inject(JobAssignmentsService);
   private readonly usersApi = inject(UsersService);
+  private readonly applicationsApi = inject(ApplicationsService);
+  private readonly bulkMove = inject(BulkMoveService);
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -110,6 +141,13 @@ export class Postings implements OnInit {
   });
   protected readonly pendingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly confirming = signal<JobPosting | null>(null);
+  /**
+   * Applicants still waiting on the posting being closed (Applied,
+   * Screening, Interview); null while loading. They can be rejected with
+   * "Position filled" in the same step, so nobody waits forever.
+   */
+  protected readonly stillOpen = signal<number[] | null>(null);
+  protected readonly rejectStillOpen = signal(false);
   protected readonly deleting = signal<JobPosting | null>(null);
   protected readonly flash = signal<string | null>(null);
   private readonly highlightId = signal<number | null>(null);
@@ -192,6 +230,15 @@ export class Postings implements OnInit {
     { key: PostingFilter.CLOSED, label: 'Closed' },
   ];
 
+  constructor() {
+    // Success toasts hide on their own; errors stay until dismissed.
+    effect((onCleanup) => {
+      if (!this.flash()) return;
+      const timer = setTimeout(() => this.flash.set(null), TOAST_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
   ngOnInit(): void {
     const savedId = Number(this.saved());
     if (savedId) {
@@ -228,28 +275,54 @@ export class Postings implements OnInit {
     return this.assignmentsByPosting().get(posting.id) ?? NO_ASSIGNMENTS;
   }
 
-  protected assign(posting: JobPosting, userId: number): void {
-    const recruiter = this.recruiters().find((r: User) => r.id === userId);
-    if (!recruiter) return;
+  /** Saves the ticks from the Assign dialog: adds and removals together. */
+  protected saveAssignments(
+    posting: JobPosting,
+    { add, remove }: AssignmentChanges,
+  ): void {
+    const byId = new Map(this.recruiters().map((r: User) => [r.id, r]));
+    const added = add.filter((id: number) => byId.has(id));
+    const all = <T>(calls: Observable<T>[]): Observable<T[]> =>
+      calls.length ? forkJoin(calls) : of([]);
+
     this.startAction(posting);
-    this.assignmentsApi
-      .assign(posting.id, userId)
+    forkJoin({
+      created: all(
+        added.map((id: number) => this.assignmentsApi.assign(posting.id, id)),
+      ),
+      removed: all(
+        remove.map((a: JobAssignmentWithUser) =>
+          this.assignmentsApi.remove(a.id),
+        ),
+      ),
+    })
       .pipe(
         finalize(() => this.endAction(posting)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (created: JobAssignment) => {
+        next: ({ created }: { created: JobAssignment[] }) => {
+          const gone = new Set(remove.map((a: JobAssignmentWithUser) => a.id));
           this.assignments.update((list: JobAssignmentWithUser[]) => [
-            ...list,
-            { ...created, user: recruiter },
+            ...list.filter((a: JobAssignmentWithUser) => !gone.has(a.id)),
+            ...created.map((a: JobAssignment): JobAssignmentWithUser => ({
+              ...a,
+              user: byId.get(a.user_id) as User,
+            })),
           ]);
           this.flash.set(
-            `${fullName(recruiter)} was assigned to “${posting.title}”.`,
+            assignmentMessage(
+              posting.title,
+              added.map((id: number) => fullName(byId.get(id) as User)),
+              remove.map((a: JobAssignmentWithUser) => fullName(a.user)),
+            ),
           );
         },
-        error: (err: unknown) =>
-          this.actionError.set(apiErrorMessage(err, AssignmentError.ASSIGN)),
+        error: (err: unknown) => {
+          this.actionError.set(apiErrorMessage(err, AssignmentError.ASSIGN));
+          // Some calls may have gone through; show what was actually saved.
+          this.reloadAssignments();
+        },
       });
   }
 
@@ -281,6 +354,27 @@ export class Postings implements OnInit {
 
   /** Assignments for every staff member; recruiters to pick for managers. */
   private loadAssignments(): void {
+    this.reloadAssignments();
+    if (!this.canManage()) return;
+    this.usersApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list: User[]) =>
+          this.recruiters.set(
+            list.filter(
+              (u: User) =>
+                u.role === UserRole.RECRUITER && u.is_active !== false,
+            ),
+          ),
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, AssignmentError.LOAD_RECRUITERS),
+          ),
+      });
+  }
+
+  private reloadAssignments(): void {
     this.assignmentsApi
       .list()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -289,20 +383,6 @@ export class Postings implements OnInit {
         error: (err: unknown) =>
           this.actionError.set(
             apiErrorMessage(err, AssignmentError.LOAD_ASSIGNMENTS),
-          ),
-      });
-    if (!this.canManage()) return;
-    this.usersApi
-      .list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (list: User[]) =>
-          this.recruiters.set(
-            list.filter((u: User) => u.role === UserRole.RECRUITER),
-          ),
-        error: (err: unknown) =>
-          this.actionError.set(
-            apiErrorMessage(err, AssignmentError.LOAD_RECRUITERS),
           ),
       });
   }
@@ -337,6 +417,8 @@ export class Postings implements OnInit {
   protected toggle(posting: JobPosting): void {
     if (posting.status === JobPostingStatus.OPEN) {
       this.confirming.set(posting);
+      this.rejectStillOpen.set(false);
+      this.loadStillOpen(posting);
       this.dialog()?.nativeElement.showModal();
     } else {
       this.setStatus(posting, JobPostingStatus.OPEN);
@@ -345,8 +427,46 @@ export class Postings implements OnInit {
 
   protected confirmClose(): void {
     const posting = this.confirming();
+    const toReject = this.rejectStillOpen() ? (this.stillOpen() ?? []) : [];
     this.cancelClose();
-    if (posting) this.setStatus(posting, JobPostingStatus.CLOSED);
+    if (posting) this.setStatus(posting, JobPostingStatus.CLOSED, toReject);
+  }
+
+  private loadStillOpen(posting: JobPosting): void {
+    this.stillOpen.set((posting.applicant_count ?? 0) > 0 ? null : []);
+    if (this.stillOpen()) return;
+    this.applicationsApi
+      .list()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows: ApplicationRow[]) =>
+          this.stillOpen.set(
+            rows
+              .filter(
+                (r) =>
+                  r.job_posting_id === posting.id &&
+                  STILL_OPEN_STAGES.includes(r.kanban_stage),
+              )
+              .map((r) => r.id),
+          ),
+        // Closing still works; it just can't offer to reject them.
+        error: () => this.stillOpen.set([]),
+      });
+  }
+
+  /** Rejects with "Position filled" (and emails), 100 at a time. */
+  private rejectAsFilled(ids: number[]): Observable<number> {
+    const chunks: number[][] = [];
+    for (let i = 0; i < ids.length; i += BULK_CHUNK) {
+      chunks.push(ids.slice(i, i + BULK_CHUNK));
+    }
+    return from(chunks).pipe(
+      concatMap((chunk) =>
+        this.bulkMove.move(chunk, KanbanStage.REJECTED, 'Position filled'),
+      ),
+      toArray(),
+      map((all: BulkMoveResult[][]) => all.flat().filter((r) => r.ok).length),
+    );
   }
 
   protected cancelClose(): void {
@@ -354,8 +474,14 @@ export class Postings implements OnInit {
     this.confirming.set(null);
   }
 
+  /** Applications keep their posting, so those can only be closed. */
+  protected hasApplicants(posting: JobPosting): boolean {
+    return (posting.applicant_count ?? 0) > 0;
+  }
+
   /** Deleting can't be undone, so it always asks first. */
   protected askDelete(posting: JobPosting): void {
+    if (this.hasApplicants(posting)) return;
     this.deleting.set(posting);
     this.deleteDialog()?.nativeElement.showModal();
   }
@@ -407,11 +533,26 @@ export class Postings implements OnInit {
     });
   }
 
-  private setStatus(posting: JobPosting, status: JobPostingStatus): void {
+  private setStatus(
+    posting: JobPosting,
+    status: JobPostingStatus,
+    toReject: number[] = [],
+  ): void {
     this.startAction(posting);
+    let rejected = 0;
     this.postingsApi
       .setStatus(posting.id, status)
       .pipe(
+        concatMap((res: JobPostingResponse) =>
+          toReject.length
+            ? this.rejectAsFilled(toReject).pipe(
+                map((n: number) => {
+                  rejected = n;
+                  return res;
+                }),
+              )
+            : of(res),
+        ),
         finalize(() => this.endAction(posting)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -424,7 +565,12 @@ export class Postings implements OnInit {
                 : p,
             ),
           );
-          this.flash.set(this.statusMessage(posting.title, status));
+          this.flash.set(
+            this.statusMessage(posting.title, status) +
+              (rejected
+                ? ` ${rejected} ${rejected === 1 ? 'applicant was' : 'applicants were'} told the position is filled.`
+                : ''),
+          );
         },
         error: (err: unknown) =>
           this.actionError.set(
@@ -438,6 +584,29 @@ export class Postings implements OnInit {
       ? `“${title}” is open and back on the careers page.`
       : `“${title}” is closed and no longer accepts applications.`;
   }
+}
+
+/** "Ana Lim", "Ana Lim and Rey Cruz", "Ana Lim, Rey Cruz and Jo Tan". */
+function listNames(names: string[]): string {
+  return names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** The flash after saving the Assign dialog. */
+function assignmentMessage(
+  title: string,
+  added: string[],
+  removed: string[],
+): string {
+  const verb = (names: string[]) => (names.length === 1 ? 'was' : 'were');
+  if (added.length && removed.length) {
+    return `Recruiters for “${title}” were updated.`;
+  }
+  if (added.length) {
+    return `${listNames(added)} ${verb(added)} assigned to “${title}”.`;
+  }
+  return `${listNames(removed)} ${verb(removed)} removed from “${title}”.`;
 }
 
 /** True when both ISO times fall on the same calendar day here. */

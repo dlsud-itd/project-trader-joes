@@ -128,3 +128,57 @@ describe('UpdateJobPostingStatusDto', () => {
     expect(await errorsFor(UpdateJobPostingStatusDto, {})).toEqual(['status']);
   });
 });
+
+describe('pay and job type on a posting', () => {
+  it('accepts a pay range, job type, and work setup', async () => {
+    expect(
+      await errorsFor(CreateJobPostingDto, {
+        ...valid,
+        salary_min: 25000,
+        salary_max: 35000,
+        employment_type: 'Full-time',
+        work_setup: 'Hybrid',
+      }),
+    ).toEqual([]);
+  });
+
+  it('leaves them all optional, and lets null clear them', async () => {
+    expect(await errorsFor(CreateJobPostingDto, valid)).toEqual([]);
+    expect(
+      await errorsFor(UpdateJobPostingDto, {
+        salary_min: null,
+        salary_max: null,
+        employment_type: null,
+        work_setup: null,
+      }),
+    ).toEqual([]);
+  });
+
+  it('refuses a top of the range below the bottom', async () => {
+    expect(
+      await errorsFor(CreateJobPostingDto, {
+        ...valid,
+        salary_min: 40000,
+        salary_max: 30000,
+      }),
+    ).toEqual(['salary_max']);
+  });
+
+  it('refuses negative, fractional, huge, or unknown values', async () => {
+    expect(
+      await errorsFor(CreateJobPostingDto, {
+        ...valid,
+        salary_min: -1,
+        salary_max: 25000.5,
+        employment_type: 'Freelance',
+        work_setup: 'Moon',
+      }),
+    ).toEqual(['salary_min', 'salary_max', 'employment_type', 'work_setup']);
+    expect(
+      await errorsFor(CreateJobPostingDto, {
+        ...valid,
+        salary_min: 99_000_000,
+      }),
+    ).toEqual(['salary_min']);
+  });
+});

@@ -9,6 +9,7 @@ import {
 import { eq } from 'drizzle-orm';
 import type { AuthUser } from '../common/types/auth-user.js';
 import { DB, type Database } from '../database/database.module.js';
+import { confirmedEmail } from '../applications/confirmed-email.js';
 import { canSeePosting } from '../job-assignments/posting-access.js';
 import { applications, resumes } from '../database/schema.js';
 import {
@@ -18,6 +19,7 @@ import {
   RESUME_MIME_TYPE,
   type UploadedResumeFile,
 } from './resume-file.js';
+import { ResumeEvents } from './resume-events.js';
 import { ResumeStorage } from './resume-storage.js';
 import { ResumeTextService } from './resume-text.service.js';
 
@@ -40,14 +42,20 @@ export class ResumesService {
     @Inject(DB) private readonly db: Database,
     private readonly resumeText: ResumeTextService,
     private readonly storage: ResumeStorage,
+    private readonly events: ResumeEvents,
   ) {}
 
   /**
    * Checks the file, stores it, then reads its text for AI screening.
-   * Each application has one resume. The PDF goes to Appwrite when it is
+   * Each application has one resume, added by the applicant who sent it
+   * (matched on their account email). The PDF goes to Appwrite when it is
    * set up, otherwise into the database.
    */
-  async upload(applicationId: number, file: UploadedResumeFile | undefined) {
+  async upload(
+    applicationId: number,
+    file: UploadedResumeFile | undefined,
+    owner: AuthUser,
+  ) {
     if (!file || file.size === 0) {
       throw new BadRequestException('Invalid or missing resume document.');
     }
@@ -61,9 +69,20 @@ export class ResumesService {
     const application = await this.db.query.applications.findFirst({
       where: eq(applications.id, applicationId),
       columns: { id: true },
-      with: { resume: { columns: { id: true } } },
+      with: {
+        resume: { columns: { id: true } },
+        profile: { columns: { email: true } },
+      },
     });
-    if (!application) throw new NotFoundException('Application not found.');
+    // Someone else's application looks the same as a missing one, and so
+    // does every application until the owner confirms their email.
+    const ownerEmail = await confirmedEmail(this.db, owner);
+    const isOwner =
+      !!ownerEmail &&
+      application?.profile?.email.toLowerCase() === ownerEmail.toLowerCase();
+    if (!application || !isOwner) {
+      throw new NotFoundException('Application not found.');
+    }
     if (application.resume) {
       throw new ConflictException(
         'A resume was already uploaded for this application.',
@@ -109,6 +128,8 @@ export class ResumesService {
       .catch((err: unknown) =>
         this.logger.error(`Resume ${saved.id}: text not saved`, err),
       );
+    // Starts AI screening in the background; the upload doesn't wait.
+    this.events.uploaded(applicationId);
     return saved;
   }
 

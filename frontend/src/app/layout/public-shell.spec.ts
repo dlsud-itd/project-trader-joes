@@ -25,11 +25,8 @@ describe('PublicShell', () => {
     expect(logo.textContent).toContain('TalentFlow');
   });
 
-  it('has a staff sign-in link', () => {
-    const staff = render().debugElement.query(By.css('a.staff'))
-      .nativeElement as HTMLAnchorElement;
-    expect(staff.getAttribute('href')).toBe('/login');
-    expect(staff.textContent).toContain('Staff sign in');
+  it('keeps the footer free of a staff sign-in link', () => {
+    expect(render().debugElement.query(By.css('footer a'))).toBeNull();
   });
 
   it('shows the current year in the footer', () => {
@@ -76,7 +73,13 @@ describe('PublicShell', () => {
     const link = fixture.debugElement
       .queryAll(By.css('a'))
       .map((el) => el.nativeElement as HTMLAnchorElement)
-      .find((a) => a.textContent?.trim() === 'My Applications');
+      .find((a) => a.textContent?.trim() === 'My applications');
     expect(link?.getAttribute('href')).toBe('/careers/applications');
+
+    // Their name opens their account page.
+    const account = fixture.debugElement.query(By.css('a.account'))
+      .nativeElement as HTMLAnchorElement;
+    expect(account.getAttribute('href')).toBe('/careers/account');
+    expect(account.textContent).toContain('Paula Ng');
   });
 });

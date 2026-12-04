@@ -1,6 +1,8 @@
+/* Sits in the list's side panel, which is the card; parts are split by lines. */
 :host {
   display: grid;
-  gap: 16px;
+  --fit-card-border: 0;
+  --fit-card-shadow: none;
 }
 
 .profile {
@@ -9,10 +11,7 @@
   gap: 12px 14px;
   align-items: center;
   padding: 18px 20px;
-  border: 1px solid var(--tf-line);
-  border-radius: var(--tf-radius);
-  background: var(--tf-surface);
-  box-shadow: var(--tf-shadow);
+  border-bottom: 1px solid var(--tf-line);
 
   &__text {
     min-width: 0;

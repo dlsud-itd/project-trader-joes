@@ -1,108 +1,129 @@
-<main class="login">
-  <section class="brand" aria-hidden="true">
-    <div class="brand__logo">
-      <img class="logo__mark" src="logo.svg" alt="" width="30" height="30" />
-      <span>TalentFlow</span>
-    </div>
+<app-login-showcase />
 
-    <div class="brand__copy">
-      <h1>Screen applicants faster. Decide as a team.</h1>
-      <p>
-        AI fit scores, a shared pipeline, and notes your whole hiring team can
-        see.
-      </p>
-    </div>
+<main class="tf-auth__side">
+  <a class="tf-auth__corner" routerLink="/careers"
+    >Browse open roles <span aria-hidden="true">→</span></a
+  >
 
-    <div class="pipeline">
-      <span class="pipeline__label">Example pipeline</span>
-      <ol class="pipeline__stages">
-        @for (stage of stages; track stage.name) {
-          <li>
-            <span class="pipeline__count">{{ stage.count }}</span>
-            <span class="pipeline__name">{{ stage.name }}</span>
-          </li>
-        }
-      </ol>
-    </div>
-  </section>
+  <form
+    class="tf-auth__form form"
+    [class.is-shaking]="isShaking()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    (animationend)="isShaking.set(false)"
+    novalidate
+  >
+    <h1>Welcome back</h1>
+    <p class="tf-auth__sub">
+      Sign in to review applicants and manage postings.
+    </p>
 
-  <section class="panel">
-    <form class="form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <div class="form__head">
-        <h2>Sign in</h2>
-        <p>For recruitment managers and recruiters.</p>
+    @if (reason() === LogoutReason.TURNED_OFF) {
+      <div class="tf-alert tf-alert--error" role="alert">
+        This account is turned off. Ask a recruitment manager.
       </div>
-
-      @if (reason() === LogoutReason.EXPIRED) {
-        <div class="tf-alert tf-alert--info" role="status">
-          Your session expired. Sign in again to continue.
-        </div>
-      }
-
-      @if (errorMessage(); as message) {
-        <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
-      }
-
-      <div class="tf-field">
-        <label for="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          autocomplete="email"
-          formControlName="email"
-          placeholder="you@company.com"
-          [class.is-invalid]="shouldShowError('email')"
-          [attr.aria-invalid]="shouldShowError('email')"
-        />
-        @if (shouldShowError('email')) {
-          <span class="tf-error">Enter a valid email address.</span>
-        }
+    }
+    @if (reason() === LogoutReason.PASSWORD_CHANGED) {
+      <div class="tf-alert tf-alert--info" role="status">
+        Your password was changed, so you were signed out. Sign in with the new
+        password.
       </div>
+    }
+    @if (reason() === LogoutReason.EXPIRED) {
+      <div class="tf-alert tf-alert--info" role="status">
+        Your session expired. Sign in again to continue.
+      </div>
+    }
 
-      <div class="tf-field">
-        <label for="password">Password</label>
-        <div class="password">
-          <input
-            id="password"
-            [type]="isPasswordVisible() ? 'text' : 'password'"
-            autocomplete="current-password"
-            formControlName="password"
-            [class.is-invalid]="shouldShowError('password')"
-            [attr.aria-invalid]="shouldShowError('password')"
-          />
-          <button
-            type="button"
-            class="password__toggle"
-            (click)="isPasswordVisible.set(!isPasswordVisible())"
-            [attr.aria-label]="
-              isPasswordVisible() ? 'Hide password' : 'Show password'
-            "
+    @if (isWrongPortal()) {
+      <div class="tf-alert tf-alert--info" role="alert">
+        <span>
+          This is the staff sign-in.
+          <a
+            [routerLink]="otherLogin"
+            [queryParams]="{ email: form.controls.email.value }"
+            >Applicants sign in here →</a
           >
-            {{ isPasswordVisible() ? 'Hide' : 'Show' }}
-          </button>
-        </div>
-        @if (shouldShowError('password')) {
-          <span class="tf-error">Enter your password.</span>
-        }
+        </span>
       </div>
+    }
+    @if (errorMessage(); as message) {
+      <div class="tf-alert tf-alert--error" role="alert">{{ message }}</div>
+    }
 
-      <button
-        class="tf-btn tf-btn--primary form__submit"
-        type="submit"
-        [disabled]="isSubmitting()"
+    <div class="tf-field">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        autocomplete="email"
+        formControlName="email"
+        placeholder="you@company.com"
+        [class.is-invalid]="shouldShowError('email')"
+        [attr.aria-invalid]="shouldShowError('email')"
+      />
+      @if (shouldShowError('email')) {
+        <span class="tf-error">Enter a valid email address.</span>
+      }
+    </div>
+
+    <div class="tf-field">
+      <label for="password">Password</label>
+      <div class="password">
+        <input
+          id="password"
+          [type]="isPasswordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="password"
+          [class.is-invalid]="shouldShowError('password')"
+          [attr.aria-invalid]="shouldShowError('password')"
+          (keydown)="checkCapsLock($event)"
+          (keyup)="checkCapsLock($event)"
+          (blur)="isCapsLockOn.set(false)"
+        />
+        <button
+          type="button"
+          class="password__toggle"
+          (click)="isPasswordVisible.set(!isPasswordVisible())"
+          [attr.aria-label]="
+            isPasswordVisible() ? 'Hide password' : 'Show password'
+          "
+        >
+          {{ isPasswordVisible() ? 'Hide' : 'Show' }}
+        </button>
+      </div>
+      @if (shouldShowError('password')) {
+        <span class="tf-error">Enter your password.</span>
+      } @else if (isCapsLockOn()) {
+        <span class="caps" role="status">Caps Lock is on</span>
+      }
+      <a
+        class="forgot"
+        [routerLink]="forgotPath"
+        [queryParams]="{
+          email: form.controls.email.value || null,
+          from: 'staff',
+        }"
+        >Forgot password?</a
       >
-        @if (isSubmitting()) {
-          <span class="tf-spinner" aria-hidden="true"></span>
-          Signing in…
-        } @else {
-          Sign in
-        }
-      </button>
+    </div>
 
-      <p class="form__note">Accounts are created by a recruitment manager.</p>
-      <p class="form__note">
-        Looking for a job? <a routerLink="/careers">See open roles</a>
-      </p>
-    </form>
-  </section>
+    <button
+      class="tf-btn tf-btn--primary form__submit"
+      type="submit"
+      [disabled]="isSubmitting()"
+    >
+      @if (isSubmitting()) {
+        <span class="tf-spinner" aria-hidden="true"></span>
+        Signing in…
+      } @else {
+        Sign in <span aria-hidden="true">→</span>
+      }
+    </button>
+
+    <p class="tf-auth__foot">
+      Looking for a job?
+      <a routerLink="/careers/login">Applicant sign in</a>
+    </p>
+  </form>
 </main>

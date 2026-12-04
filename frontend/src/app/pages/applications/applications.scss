@@ -3,15 +3,14 @@
   gap: 16px;
 }
 
-.head {
-  h1 {
-    font-size: var(--tf-title);
-  }
+/* Extra room so the detail panel ends just above the floating compare bar. */
+:host(.has-picks) {
+  --picks: 20px;
+}
 
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
+/* The sticky wrapper's own bottom margin would double the grid gap. */
+.stuck {
+  margin-bottom: 0;
 }
 
 .tf-alert {
@@ -91,10 +90,9 @@
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
   box-shadow: var(--tf-shadow);
-}
-
-.list {
-  overflow: hidden;
+  /* clip (not hidden) keeps the rounded corners without stopping the
+     column row from sticking. */
+  overflow: clip;
 
   &__pager {
     display: block;
@@ -102,6 +100,10 @@
   }
 
   &__head {
+    position: sticky;
+    top: var(--stuck-bottom);
+    z-index: 2;
+    background: var(--tf-surface);
     display: grid;
     grid-template-columns: var(--cols);
     gap: 12px;
@@ -129,36 +131,6 @@
   margin: 0;
   accent-color: var(--tf-accent);
   cursor: pointer;
-}
-
-.picks {
-  position: sticky;
-  bottom: 16px;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--tf-radius);
-  background: var(--tf-ink);
-  color: #fff;
-  font-size: 13.5px;
-  box-shadow: var(--tf-shadow);
-
-  span {
-    flex: 1;
-  }
-
-  /* The light ghost button would be dark text on the dark bar */
-  .tf-btn--ghost {
-    border-color: rgb(255 255 255 / 35%);
-    color: #fff;
-
-    &:hover:not(:disabled) {
-      border-color: #fff;
-    }
-  }
 }
 
 .row {
@@ -273,10 +245,24 @@
 
 /* ------------------------------------------------------------ detail */
 
+/* Follows the list; scrolls on its own when taller than the space left. */
 .detail {
   position: sticky;
-  top: 24px;
-  scroll-margin-top: 72px;
+  top: calc(var(--stuck-bottom) + 16px);
+  /* Ends above the page's 64px bottom padding, so it never adds scroll. */
+  max-height: calc(100vh - var(--stuck-bottom) - 80px - var(--picks, 0px));
+  overflow-y: auto;
+  scroll-margin-top: calc(var(--stuck-bottom) + 16px);
+  /* The panel is the card, so scrolled content is cut inside its rounded frame. */
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  /* No applicant picked: no empty frame. */
+  &:empty {
+    display: none;
+  }
 }
 
 .empty {
@@ -296,10 +282,16 @@
 
   .detail {
     position: static;
+    max-height: none;
   }
 }
 
 @media (max-width: 640px) {
+  /* Too tall to pin on a phone. */
+  .stuck {
+    position: static;
+  }
+
   .list__head {
     display: none;
   }

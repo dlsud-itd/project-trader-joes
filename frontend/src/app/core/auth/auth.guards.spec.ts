@@ -12,6 +12,7 @@ import {
   applicantGuard,
   authGuard,
   guestGuard,
+  homeGuard,
   roleGuard,
   staffGuard,
 } from './auth.guards';
@@ -182,5 +183,22 @@ describe('applicantGuard', () => {
     const result = await runGuard(applicantGuard, MY_APPLICATIONS_URL);
 
     expect(urlOf(result)).toBe('/dashboard');
+  });
+});
+
+describe('homeGuard', () => {
+  it('sends a signed-out visitor to the careers site', async () => {
+    signedInAs(null);
+    expect(urlOf(await runGuard(homeGuard, '/'))).toBe('/careers');
+  });
+
+  it('sends a signed-in applicant to the careers site', async () => {
+    signedInAs(UserRole.APPLICANT);
+    expect(urlOf(await runGuard(homeGuard, '/'))).toBe('/careers');
+  });
+
+  it('sends signed-in staff to the dashboard', async () => {
+    signedInAs(UserRole.RECRUITER);
+    expect(urlOf(await runGuard(homeGuard, '/'))).toBe('/dashboard');
   });
 });

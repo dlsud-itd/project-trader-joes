@@ -1,16 +1,20 @@
-<a class="back" routerLink="/careers"
-  ><span aria-hidden="true">←</span> All open roles</a
->
+<!-- Back to where they came from: My applications or the open roles. -->
+<nav class="crumbs" aria-label="Breadcrumb">
+  <a [routerLink]="back().path">{{ back().label }}</a>
+  @if (posting(); as p) {
+    <span aria-hidden="true">›</span>
+    <span class="crumbs__here" aria-current="page">{{ p.title }}</span>
+  }
+</nav>
 
 @if (isLoading()) {
   <div class="skeleton" aria-busy="true" aria-label="Loading role"></div>
 } @else if (isUnavailable()) {
   <section class="empty">
     <h1>This role is no longer available</h1>
-    <p>
-      It may have been filled or closed. Take a look at our other open roles.
-    </p>
-    <a class="tf-btn tf-btn--primary" routerLink="/careers">See open roles</a>
+    <a class="tf-btn tf-btn--primary" [routerLink]="back().path"
+      >Back to {{ back().label.toLowerCase() }}</a
+    >
   </section>
 } @else if (loadError(); as message) {
   <div class="tf-alert tf-alert--error" role="alert">
@@ -24,41 +28,160 @@
     </button>
   </div>
 } @else if (posting(); as p) {
-  <div class="layout">
-    <article class="main">
-      <header class="head">
-        <h1>{{ p.title }}</h1>
-        <p class="meta">
-          {{ p.department }} <span aria-hidden="true">·</span> {{ p.location }}
-          <span aria-hidden="true">·</span> Posted
-          {{ p.created_at | date: 'mediumDate' }}
-        </p>
-      </header>
-
-      <section>
-        <h2>About the role</h2>
-        <p class="description">{{ p.description }}</p>
-      </section>
-
-      <section>
-        <h2>What we’re looking for</h2>
-        <ul class="requirements">
-          @for (req of requirements(); track req) {
-            <li>{{ req }}</li>
+  <header class="head">
+    <div class="head__text">
+      <span class="open">Accepting applications</span>
+      <h1>{{ p.title }}</h1>
+      <p class="meta">
+        <span>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2.5" y="4.5" width="11" height="9" rx="1.5" />
+            <path d="M6 4.5V3h4v1.5" />
+          </svg>
+          {{ p.department }}
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 14s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.8 8 14 8 14z"
+            />
+            <circle cx="8" cy="6.5" r="1.6" />
+          </svg>
+          {{ p.location }}
+        </span>
+        <span>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5" />
+            <path d="M8 5v3l2 1.5" />
+          </svg>
+          Posted {{ p.created_at | date: 'MMM d, y' }}
+        </span>
+      </p>
+      @if (pay() || p.employment_type || p.work_setup) {
+        <p class="tf-job">
+          @if (pay(); as amount) {
+            <span class="tf-job__pay">{{ amount }}</span>
           }
-        </ul>
-      </section>
+          @if (p.employment_type) {
+            <span class="tf-job__chip">{{ p.employment_type }}</span>
+          }
+          @if (p.work_setup) {
+            <span class="tf-job__chip">{{ p.work_setup }}</span>
+          }
+        </p>
+      }
+    </div>
+    <div class="head__actions">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="copyLink()">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M9 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"
+          />
+        </svg>
+        {{ isCopied() ? 'Copied' : 'Copy link' }}
+      </button>
+      @if (!myApplication()) {
+        <a
+          class="tf-btn tf-btn--primary"
+          [routerLink]="['/careers', p.id, 'apply']"
+          [queryParams]="fromParams()"
+          >{{ isApplicant() ? 'Apply now' : 'Sign in to apply' }}
+          <span aria-hidden="true">→</span></a
+        >
+      }
+    </div>
+  </header>
+
+  <div class="layout">
+    <article class="card about">
+      <h2>About the role</h2>
+      <p class="description">{{ p.description }}</p>
+
+      <h2>What we’re looking for</h2>
+      <ul class="requirements">
+        @for (req of requirements(); track req) {
+          <li>{{ req }}</li>
+        }
+      </ul>
     </article>
 
-    <aside class="apply">
-      <h2>Interested?</h2>
-      <p>Send your details and resume. It takes about 3 minutes.</p>
-      <a
-        class="tf-btn tf-btn--primary"
-        [routerLink]="['/careers', p.id, 'apply']"
-        >Apply now</a
-      >
-      <p class="apply__note">PDF resume, up to 5 MB.</p>
+    <aside class="side">
+      @if (myApplication(); as mine) {
+        <!-- Already applied: where it stands, instead of Apply. -->
+        @let step = statusStep(mine.status);
+        <section class="card" aria-labelledby="mine-title">
+          <div class="side__top">
+            <h2 id="mine-title">Your application</h2>
+            <span
+              [class]="
+                'tf-app-status tf-app-status--' + statusTone(mine.status)
+              "
+              >{{ mine.status }}</span
+            >
+          </div>
+          <p class="side__sub">
+            Applied {{ mine.submitted_at | date: 'MMM d, y' }}
+          </p>
+          @if (step !== -1) {
+            <ol class="progress" aria-label="Progress">
+              @for (name of steps; track name; let i = $index) {
+                <li
+                  [class.is-done]="i <= step"
+                  [attr.aria-current]="i === step ? 'step' : null"
+                >
+                  {{ name }}
+                </li>
+              }
+            </ol>
+          }
+          @if (mine.next_interview; as interview) {
+            <app-interview-note [interview]="interview" />
+          } @else if (nextNote(); as note) {
+            <p class="side__note">{{ note }}</p>
+          }
+        </section>
+      } @else {
+        <section class="card" aria-labelledby="ready-title">
+          <h2 id="ready-title">Ready to apply?</h2>
+          <p class="side__sub">Here’s what you’ll be asked for.</p>
+          <ol class="asks">
+            <li>
+              <strong>Your resume</strong>
+              <span>PDF, up to 5 MB</span>
+            </li>
+            <li>
+              <strong>Contact details</strong>
+              <span>Email required. Phone and portfolio optional.</span>
+            </li>
+            <li>
+              <strong>A short cover note</strong>
+              <span>Optional</span>
+            </li>
+          </ol>
+          <a
+            class="tf-btn tf-btn--primary"
+            [routerLink]="['/careers', p.id, 'apply']"
+            [queryParams]="fromParams()"
+            >{{ isApplicant() ? 'Apply now' : 'Sign in to apply' }}
+            <span aria-hidden="true">→</span></a
+          >
+        </section>
+      }
+
+      <dl class="card facts">
+        <div>
+          <dt>Department</dt>
+          <dd>{{ p.department }}</dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>{{ p.location }}</dd>
+        </div>
+        <div>
+          <dt>Posted</dt>
+          <dd>{{ p.created_at | date: 'MMM d, y' }}</dd>
+        </div>
+      </dl>
     </aside>
   </div>
 }

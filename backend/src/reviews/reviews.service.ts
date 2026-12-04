@@ -24,9 +24,6 @@ export const APPLICATION_NOT_FOUND = 'Application not found.';
 export const NOTE_NOT_FOUND = 'Note not found.';
 export const DELETE_NOT_ALLOWED_MESSAGE =
   'Only the note’s author or a manager can delete it.';
-export const NOT_ALLOWED_MESSAGE =
-  'Only managers and recruiters assigned to this posting can add notes ' +
-  'and ratings.';
 
 /** One note in GET /api/applications/:id/notes, with who wrote it. */
 export type NoteItem = {
@@ -41,7 +38,10 @@ export type NoteItem = {
 export type RatingSummary = RatingAverage & {
   /** The signed-in user's own rating; null if they haven't rated. */
   my_rating: number | null;
-  /** Whether the signed-in user may add notes and ratings here. */
+  /**
+   * Whether the signed-in user may add notes and ratings here. Always true
+   * today: anyone who can see the application can review it.
+   */
   can_review: boolean;
 };
 
@@ -83,7 +83,7 @@ export class ReviewsService {
     applicationId: number,
     body: string,
   ): Promise<NoteItem> {
-    await this.assertCanReview(user, applicationId);
+    await this.postingOf(user, applicationId);
     const [created] = await this.db
       .insert(applicationNotes)
       .values({ application_id: applicationId, author_id: user.id, body })
@@ -127,8 +127,8 @@ export class ReviewsService {
     user: AuthUser,
     applicationId: number,
   ): Promise<RatingSummary> {
-    const postingId = await this.postingOf(user, applicationId);
-    return this.summary(user, applicationId, postingId);
+    await this.postingOf(user, applicationId);
+    return this.summary(user, applicationId);
   }
 
   /** Sets the signed-in user's rating, replacing any earlier one. */
@@ -137,7 +137,7 @@ export class ReviewsService {
     applicationId: number,
     rating: number,
   ): Promise<RatingSummary> {
-    const postingId = await this.assertCanReview(user, applicationId);
+    await this.postingOf(user, applicationId);
     await this.db
       .insert(applicationRatings)
       .values({ application_id: applicationId, user_id: user.id, rating })
@@ -145,7 +145,7 @@ export class ReviewsService {
         target: [applicationRatings.application_id, applicationRatings.user_id],
         set: { rating, updated_at: new Date() },
       });
-    return this.summary(user, applicationId, postingId);
+    return this.summary(user, applicationId);
   }
 
   /** Removes the signed-in user's rating. Does nothing if they had none. */
@@ -153,7 +153,7 @@ export class ReviewsService {
     user: AuthUser,
     applicationId: number,
   ): Promise<RatingSummary> {
-    const postingId = await this.assertCanReview(user, applicationId);
+    await this.postingOf(user, applicationId);
     await this.db
       .delete(applicationRatings)
       .where(
@@ -162,15 +162,14 @@ export class ReviewsService {
           eq(applicationRatings.user_id, user.id),
         ),
       );
-    return this.summary(user, applicationId, postingId);
+    return this.summary(user, applicationId);
   }
 
   private async summary(
     user: AuthUser,
     applicationId: number,
-    postingId: number,
   ): Promise<RatingSummary> {
-    const [averages, mine, canReview] = await Promise.all([
+    const [averages, mine] = await Promise.all([
       ratingAverages(this.db, [applicationId]),
       this.db.query.applicationRatings.findFirst({
         where: and(
@@ -179,12 +178,11 @@ export class ReviewsService {
         ),
         columns: { rating: true },
       }),
-      this.canReview(user, postingId),
     ]);
     return {
       ...(averages.get(applicationId) ?? NO_RATINGS),
       my_rating: mine?.rating ?? null,
-      can_review: canReview,
+      can_review: true,
     };
   }
 
@@ -204,22 +202,5 @@ export class ReviewsService {
       throw new NotFoundException(APPLICATION_NOT_FOUND);
     }
     return row.job_posting_id;
-  }
-
-  /** Managers always; recruiters only on postings they are assigned to. */
-  private canReview(user: AuthUser, postingId: number): Promise<boolean> {
-    return canSeePosting(this.db, user, postingId);
-  }
-
-  /** Returns the posting id, or throws 404 / 403. */
-  private async assertCanReview(
-    user: AuthUser,
-    applicationId: number,
-  ): Promise<number> {
-    const postingId = await this.postingOf(user, applicationId);
-    if (!(await this.canReview(user, postingId))) {
-      throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
-    }
-    return postingId;
   }
 }

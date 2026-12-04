@@ -1,0 +1,55 @@
+<section class="card" aria-labelledby="activity-title">
+  <h2 id="activity-title">Activity</h2>
+
+  @if (isLoading() && !events().length) {
+    <p class="muted">Loading activity…</p>
+  } @else if (loadError(); as message) {
+    <div class="tf-alert tf-alert--error" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-btn tf-btn--ghost tf-btn--sm"
+        type="button"
+        (click)="load()"
+      >
+        Try again
+      </button>
+    </div>
+  } @else if (!events().length) {
+    <p class="muted">
+      Nothing recorded yet. Moves, emails, and interviews show here.
+    </p>
+  } @else {
+    <ol class="log">
+      @for (e of shown(); track e.id) {
+        <li class="log__item" [class]="'log__item is-' + e.type">
+          <p class="log__what">
+            <strong>{{ e.actor_name || 'Someone' }}</strong> {{ text(e) }}
+          </p>
+          @if (e.detail) {
+            <p class="log__detail">{{ e.detail }}</p>
+          }
+          <time class="log__when" [attr.datetime]="e.created_at">{{
+            e.created_at | date: 'MMM d, y · h:mm a'
+          }}</time>
+        </li>
+      }
+    </ol>
+    @if (hidden() > 0) {
+      <button
+        class="tf-link-btn more"
+        type="button"
+        (click)="showAll.set(true)"
+      >
+        Show {{ hidden() }} older
+      </button>
+    } @else if (showAll() && events().length > 5) {
+      <button
+        class="tf-link-btn more"
+        type="button"
+        (click)="showAll.set(false)"
+      >
+        Show less
+      </button>
+    }
+  }
+</section>

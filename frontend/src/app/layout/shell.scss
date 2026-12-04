@@ -121,6 +121,26 @@
   padding: 10px;
   border-radius: 12px;
   background: rgb(255 255 255 / 10%);
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover,
+  &.is-active {
+    background: rgb(255 255 255 / 18%);
+  }
+
+  &__go {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    fill: none;
+    stroke: rgb(255 255 255 / 60%);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
   &__avatar {
     display: grid;
@@ -184,7 +204,9 @@
 .content {
   max-width: 1280px;
   margin-left: calc(var(--side-w) + 12px);
-  padding: 32px 32px 64px;
+  /* Pages read this, e.g. to rest a floating bar at the very bottom. */
+  --page-pad-bottom: 64px;
+  padding: 32px 32px var(--page-pad-bottom);
 }
 
 /* ------------------------------------------------------------ small screens */
@@ -275,6 +297,7 @@
 
   .content {
     margin-left: 0;
-    padding: 24px 16px 48px;
+    --page-pad-bottom: 48px;
+    padding: 24px 16px var(--page-pad-bottom);
   }
 }

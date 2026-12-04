@@ -1,0 +1,44 @@
+<a class="brand" [routerLink]="paths.CAREERS">
+  <img src="logo.svg" alt="" width="36" height="36" />
+  <span class="brand__name">TalentFlow</span>
+  <span class="brand__tag">Careers</span>
+</a>
+
+<div class="pitch">
+  <p class="pitch__lead">Apply once. <span>Follow it all the way.</span></p>
+  <ul class="pitch__points">
+    <li>See every application you’ve sent in one place</li>
+    <li>Know which stage you’re at, without emailing to ask</li>
+  </ul>
+</div>
+
+<section class="sample" aria-label="Example application">
+  <p class="sample__label">Example application</p>
+  <div class="sample__card">
+    <div class="sample__top">
+      <div>
+        @if (sample(); as app) {
+          <p class="sample__role">{{ app.role }}</p>
+          <p class="sample__meta">{{ app.meta }}</p>
+        }
+      </div>
+      <span class="sample__pill" [class]="'sample__pill is-' + step()">{{
+        stageName()
+      }}</span>
+    </div>
+    <ol class="sample__steps">
+      @for (name of steps; track name; let i = $index) {
+        <li>
+          <button
+            type="button"
+            [class]="'is-' + stepState(i)"
+            [attr.aria-current]="i === step() ? 'step' : null"
+            (click)="pick(i)"
+          >
+            {{ name }}
+          </button>
+        </li>
+      }
+    </ol>
+  </div>
+</section>

@@ -1,0 +1,51 @@
+<ol class="track" aria-label="Pipeline stage">
+  @for (s of stages; track s) {
+    <li>
+      <button
+        type="button"
+        [class]="'tile tf-stage--' + s"
+        [class.is-done]="isDone(s)"
+        [class.is-current]="s === stage()"
+        [attr.aria-current]="s === stage() ? 'step' : null"
+        [disabled]="
+          !canMove() ||
+          busy() ||
+          s === stage() ||
+          (s === declinedStage && stage() !== offerStage) ||
+          (s === offerStage && !canOffer())
+        "
+        [attr.title]="
+          !canMove() || s === stage()
+            ? null
+            : s === declinedStage && stage() !== offerStage
+              ? noDeclineMessage
+              : s === offerStage && !canOffer()
+                ? noOfferMessage
+                : null
+        "
+        (click)="pick.emit(s)"
+      >
+        <span class="tile__bar" aria-hidden="true"></span>
+        {{ s }}
+      </button>
+    </li>
+  }
+</ol>
+
+@if (offerAcceptedAt(); as acceptedAt) {
+  <p class="closed is-accepted">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path d="M3.5 8.5l3 3 6-7" />
+    </svg>
+    The applicant accepted the offer on {{ acceptedAt | date: 'MMM d, y' }}.
+    Email them about their start date and onboarding documents.
+  </p>
+} @else if (note(); as text) {
+  <p class="closed">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" />
+      <path d="M8 7.2v3.6M8 5.2v.1" />
+    </svg>
+    {{ text }}
+  </p>
+}

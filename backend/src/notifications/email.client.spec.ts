@@ -108,6 +108,20 @@ describe('EmailClient', () => {
       });
     });
 
+    it('sets the reply-to address when asked', async () => {
+      fetchMock.mockResolvedValue(new Response('{}', { status: 201 }));
+      await clientWith({ BREVO_API_KEY: 'brevo-key', EMAIL_FROM: from }).send(
+        'team@example.com',
+        content,
+        { replyTo: { name: 'Juan', email: 'juan@example.com' } },
+      );
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string).replyTo).toEqual({
+        name: 'Juan',
+        email: 'juan@example.com',
+      });
+    });
+
     it('is used instead of Resend when both keys are set', async () => {
       fetchMock.mockResolvedValue(new Response('{}', { status: 201 }));
 

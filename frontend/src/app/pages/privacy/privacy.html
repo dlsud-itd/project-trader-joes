@@ -1,0 +1,238 @@
+<header class="bar">
+  <a class="bar__brand" [routerLink]="careersPath">
+    <span class="bar__logo" aria-hidden="true">T</span>TalentFlow
+  </a>
+  <a class="bar__back" [routerLink]="careersPath"
+    ><span aria-hidden="true">←</span> Back to careers</a
+  >
+</header>
+
+<div class="page">
+  <header class="hero">
+    <p class="hero__kicker">Legal</p>
+    <h1>Privacy notice</h1>
+    <p class="hero__lead">
+      TalentFlow is the hiring site for {{ company }}. This notice explains what
+      we collect when you create an account and apply, why, and what you can ask
+      us to do with it, as the Data Privacy Act of 2012 (Republic Act 10173)
+      requires.
+    </p>
+    <p class="hero__date">Last updated {{ updated }}</p>
+  </header>
+
+  <section class="glance" aria-labelledby="glance-title">
+    <h2 id="glance-title">At a glance</h2>
+    <ul>
+      <li>
+        <strong>We collect</strong> your account, your applications, and what
+        the hiring team adds.
+      </li>
+      <li>
+        <strong>AI helps, people decide.</strong> Every resume gets an AI fit
+        score; a person always makes the call.
+      </li>
+      <li>
+        <strong>Only the hiring team</strong> sees your details. We never sell
+        them.
+      </li>
+      <li>
+        <strong>Not hired?</strong> We delete your application
+        {{ keepMonths }} months after the final decision.
+      </li>
+    </ul>
+  </section>
+
+  <div class="body">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc__title">On this page</p>
+      <ol>
+        @for (s of sections; track s.id) {
+          <li>
+            <a [href]="'#' + s.id" (click)="jump($event, s.id)">{{
+              s.title
+            }}</a>
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <article class="doc">
+      <section id="who">
+        <h2>Who we are</h2>
+        <p>
+          {{ company }} controls your data and decides how it's used. Our Data
+          Protection Officer handles privacy requests.
+          @if (dpoEmail) {
+            You can reach them at
+            <a [href]="'mailto:' + dpoEmail">{{ dpoEmail }}</a
+            >, whether or not you have an account.
+          } @else {
+            You can reach them through
+            <a [routerLink]="myApplicationsPath">Contact the hiring team</a> on
+            any of your applications.
+          }
+        </p>
+      </section>
+
+      <section id="collect">
+        <h2>What we collect</h2>
+        <dl class="facts">
+          <div>
+            <dt>Your account</dt>
+            <dd>
+              Name, email, and password (stored in a form no one can read back,
+              not even us).
+            </dd>
+          </div>
+          <div>
+            <dt>Each application</dt>
+            <dd>
+              Your name, email, phone, portfolio link, cover note, and resume.
+            </dd>
+          </div>
+          <div>
+            <dt>What the hiring team adds</dt>
+            <dd>
+              Stage changes, interview times, ratings, notes, and messages you
+              send them.
+            </dd>
+          </div>
+        </dl>
+        <p class="note">
+          Please leave out of your resume anything we don't need, such as your
+          birthdate, civil status, religion, health details, or government ID
+          numbers. If you include them, we only use them to review your
+          application.
+        </p>
+      </section>
+
+      <section id="why">
+        <h2>Why we use it, and on what basis</h2>
+        <ul>
+          <li>To review your application and contact you about it.</li>
+          <li>
+            To schedule interviews and send you updates and offers by email.
+          </li>
+          <li>
+            To keep a record of hiring decisions, so they can be checked later.
+          </li>
+        </ul>
+        <p>
+          We use your details because you asked to be considered for a job. The
+          AI fit score is part of how we review every application, so it runs on
+          yours too; the tick box when you apply confirms you've been told this.
+        </p>
+      </section>
+
+      <section id="ai">
+        <h2>AI fit score</h2>
+        <p>
+          Your resume text and the job's requirements are sent to Google's
+          Gemini AI service to suggest how well they match. The score is only a
+          guide: a person on the hiring team reads your resume and makes every
+          decision.
+          @if (isGeminiPaid) {
+            Google doesn't use what we send to train its models.
+          } @else {
+            Google may use what we send to improve its services, and its
+            reviewers may read it.
+          }
+        </p>
+      </section>
+
+      <section id="share">
+        <h2>Who can see it</h2>
+        <p>
+          Only our recruiters and recruitment managers. We use a few services to
+          run the site: our database host, file storage for resumes, an email
+          service, and the AI service above. Some of these store or process data
+          outside the Philippines. We only use providers that protect it to a
+          standard comparable to Philippine law. We don't sell your details or
+          share them for advertising.
+        </p>
+        <p>
+          The site's fonts load from Google Fonts, so your browser sends your IP
+          address to Google when you open a page. Google doesn't get anything
+          you type or upload.
+        </p>
+      </section>
+
+      <section id="protect">
+        <h2>How we protect it</h2>
+        <p>
+          Only the hiring team can access applications, and data is encrypted
+          while it travels between you and our servers. If a breach puts your
+          details at risk, we'll tell you and the National Privacy Commission as
+          the law requires.
+        </p>
+      </section>
+
+      <section id="keep">
+        <h2>How long we keep it</h2>
+        <dl class="facts">
+          <div>
+            <dt>If you're not hired</dt>
+            <dd>
+              We delete your application {{ keepMonths }} months after the final
+              decision.
+            </dd>
+          </div>
+          <div>
+            <dt>If you're hired</dt>
+            <dd>Your application becomes part of your employee record.</dd>
+          </div>
+          <div>
+            <dt>Your account</dt>
+            <dd>Stays until you delete it or ask us to.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="rights">
+        <h2>Your rights</h2>
+        <p>You can ask to:</p>
+        <ul>
+          <li>
+            see the details we hold about you, and get a copy in a common file
+            format;
+          </li>
+          <li>correct them;</li>
+          <li>have them deleted or blocked;</li>
+          <li>
+            object to how we use them. The AI fit score is part of how we review
+            every application, so it can't be turned off for one person, but you
+            can ask what it said about you and why, and a person on the hiring
+            team always reads your resume and makes the decision.
+          </li>
+        </ul>
+        <div class="callout">
+          <p>
+            <strong>How to ask:</strong> sign in and use
+            <a [routerLink]="myApplicationsPath">Contact the hiring team</a> on
+            any application.
+            @if (dpoEmail) {
+              You can also email our DPO at
+              <a [href]="'mailto:' + dpoEmail">{{ dpoEmail }}</a
+              >.
+            }
+            We'll reply within {{ replyDays }} working days.
+          </p>
+          <p>
+            You can also complain to the National Privacy Commission at
+            <a href="https://privacy.gov.ph" target="_blank" rel="noopener"
+              >privacy.gov.ph</a
+            >.
+          </p>
+        </div>
+      </section>
+
+      <section id="changes">
+        <h2>Changes to this notice</h2>
+        <p>
+          If we change this notice, we'll update the date at the top. If a
+          change affects how we use your existing data, we'll email you first.
+        </p>
+      </section>
+    </article>
+  </div>
+</div>

@@ -10,7 +10,7 @@ Recruiters post jobs, applicants apply through an online form, an AI service sco
 |---|---|
 | Web app | https://talentflow.appwrite.network |
 | API | https://talentflow-api-0j7m.onrender.com (status: [`/api/health`](https://talentflow-api-0j7m.onrender.com/api/health)) |
-| API docs | https://talentflow-api-0j7m.onrender.com/api/docs |
+| API docs | https://talentflow-api-0j7m.onrender.com/api/docs (only while `API_DOCS=true` is set on Render) |
 
 > The API runs on Render's free tier and sleeps after 15 minutes without traffic. The first request after that can take up to a minute.
 
@@ -22,7 +22,7 @@ Recruiters post jobs, applicants apply through an online form, an AI service sco
 | Recruiter | `recruiter@talentflow.dev` | `Recruiter123!` |
 | Applicant | `applicant@talentflow.dev` | `Applicant123!` |
 
-These are created automatically the first time the API starts on an empty database.
+New ones are only added to an empty database **on your own computer** (or a test database with `SEED_SAMPLE_ACCOUNTS=true`). The live site also has these accounts, for demos.
 
 ## Team
 
@@ -84,7 +84,7 @@ npm run db:migrate --prefix backend
 npm run dev
 ```
 
-Open http://localhost:4200 and sign in with a sample account. API docs are at http://localhost:3000/api/docs.
+Open http://localhost:4200 and sign in with a sample account. API docs are at http://localhost:3000/api/docs (needs `API_DOCS=true` in `backend/.env`).
 
 ## Common scripts
 
@@ -93,8 +93,8 @@ Open http://localhost:4200 and sign in with a sample account. API docs are at ht
 | root | `npm run dev` | Starts the API and web app together |
 | root | `npm test` | Runs both test suites |
 | backend | `npm run db:generate` | Creates a migration after you change `src/database/schema.ts` |
-| backend | `npm run db:migrate` | Applies migrations and seeds sample accounts if empty |
-| backend | `npm run db:seed` | Adds any sample account that is missing; leaves existing ones alone |
+| backend | `npm run db:migrate` | Applies migrations; seeds sample accounts on an empty local database |
+| backend | `npm run db:seed` | Adds any missing sample account to a local database (refuses the live one) |
 | backend | `npm run db:studio` | Opens a browser view of the database |
 | backend | `npm run db:backup` | Saves a full copy of the database to `backend/backups/` |
 | backend | `npm run db:restore -- <file> --yes` | Replaces the database with a backup |
@@ -157,7 +157,7 @@ Errors always look like `{ "error": "message", "details": ["..."] }`.
    - Build command: `npm ci && npm run build`
    - Start command: `npm run start:prod` (runs migrations, then starts the API)
    - Health check path: `/api/health`
-   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CORS_ORIGINS`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `EMAIL_FROM` (see [Applicant emails](#applicant-emails)), and the `APPWRITE_*` keys
+   - Environment: `NODE_VERSION=24`, `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d` (applicants), `STAFF_JWT_EXPIRES_IN=8h` (staff), `API_DOCS` (leave unset to hide `/api/docs`), `CORS_ORIGINS`, `GEMINI_API_KEY`, `BREVO_API_KEY`, `EMAIL_FROM` (see [Applicant emails](#applicant-emails)), and the `APPWRITE_*` keys
    - Auto-deploy is off; GitHub Actions triggers deploys with the `RENDER_DEPLOY_HOOK` secret.
 3. **Web app (Appwrite Sites):** site connected to the `dev` branch.
    - Root directory: `frontend`

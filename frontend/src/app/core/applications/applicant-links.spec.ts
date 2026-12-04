@@ -16,18 +16,12 @@ describe('applicantLink', () => {
         stage: KanbanStage.OFFER,
         appliedWithinDays: 7,
         review: 'unrated',
-        mine: true,
       }).queryParams,
     ).toEqual({
       posting: '4',
       stage: 'Offer',
       applied: '7',
       review: 'unrated',
-      mine: '1',
     });
-  });
-
-  it('leaves out "mine" when it is false', () => {
-    expect(applicantLink({ mine: false }).queryParams).toEqual({});
   });
 });

@@ -30,6 +30,8 @@ export class FitScoreCard {
   readonly screening = input<AiScreening | null | undefined>(null);
   /** True while a screening request is in flight. */
   readonly busy = input(false);
+  /** The posting's requirements changed since this score was made. */
+  readonly outdated = input(false);
 
   /** First screening for this application. */
   readonly run = output<void>();

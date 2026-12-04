@@ -52,6 +52,14 @@ body {
   height: 100%;
 }
 
+/*
+ * Always keep room for the scrollbar, so pages don't shift sideways when
+ * they switch between scrolling and not (e.g. Review list vs Stage board).
+ */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   background: var(--tf-bg);
@@ -228,9 +236,15 @@ textarea {
     background: var(--tf-bg);
     color: var(--tf-muted);
   }
+
+  /* Sitting in one stage too long (board cards, list) */
+  &--waiting {
+    background: var(--tf-amber-soft);
+    color: var(--tf-amber);
+  }
 }
 
-/* Pipeline stage: Applied / Screening / Interview / Offer / Rejected */
+/* Pipeline stage: Applied / Screening / Interview / Offer / Declined / Rejected */
 .tf-stage {
   --c: var(--tf-accent-strong);
   --c-soft: var(--tf-accent-soft);
@@ -254,6 +268,12 @@ textarea {
     background: currentColor;
   }
 
+  /* Same as the default, so .tf-stage--Applied works without .tf-stage. */
+  &--Applied {
+    --c: var(--tf-accent-strong);
+    --c-soft: var(--tf-accent-soft);
+  }
+
   &--Screening {
     --c: #0e7490;
     --c-soft: #e0f4f8;
@@ -267,6 +287,12 @@ textarea {
   &--Offer {
     --c: var(--tf-success);
     --c-soft: var(--tf-success-soft);
+  }
+
+  /* The applicant turned the offer down: muted rose, apart from Rejected. */
+  &--Declined {
+    --c: #b4536a;
+    --c-soft: #fbecef;
   }
 
   &--Rejected {
@@ -331,6 +357,15 @@ textarea {
     color: var(--tf-danger);
   }
 
+  /* Buttons that sit with the message, e.g. "Send a new link". */
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex: none;
+    gap: 6px;
+    margin-left: auto;
+  }
+
   &--info {
     background: var(--tf-amber-soft);
     color: color.adjust(#c26a0a, $lightness: -12%);
@@ -372,6 +407,79 @@ textarea {
 }
 
 /* Hidden on screen, still read by screen readers. */
+/* My applications: a card whose resume upload never finished. */
+/* An offer the applicant hasn't answered yet, on board cards. */
+.tf-offer-wait {
+  justify-self: start;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tf-amber-soft);
+  color: var(--tf-amber);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tf-resume-missing {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 10px 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-amber-soft);
+  font-size: 13px;
+  color: var(--tf-ink-soft);
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: var(--tf-amber);
+  }
+
+  label {
+    cursor: pointer;
+  }
+
+  label:focus-within {
+    box-shadow: var(--tf-focus);
+  }
+
+  label.is-busy {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
+
+/* "Skip to content": hidden until a keyboard user tabs to it. */
+.tf-skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--tf-radius-sm);
+  color: #fff;
+  background: var(--tf-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+    box-shadow: var(--tf-focus);
+    outline: none;
+  }
+}
+
+/* The page area takes focus from "Skip to content"; no ring needed. */
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -402,5 +510,673 @@ textarea {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* A square button with just an icon; give it an aria-label. */
+.tf-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--tf-radius-sm);
+  background: none;
+  color: var(--tf-ink-soft);
+  cursor: pointer;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover:enabled,
+  &:is(a):hover {
+    background: var(--tf-bg);
+    color: var(--tf-ink);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+}
+
+.tf-icon-btn--danger:hover:enabled {
+  background: var(--tf-danger-soft);
+  color: var(--tf-danger);
+}
+
+/* Success and error messages that stay in view while the page scrolls. */
+.tf-toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100% - 32px));
+}
+
+.tf-toast {
+  justify-content: space-between;
+  box-shadow: 0 12px 32px rgb(26 21 48 / 18%);
+  animation: tf-toast-in 0.2s ease-out;
+
+  &__close {
+    flex: none;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+@keyframes tf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 760px) {
+  .tf-toasts {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+/*
+ * Title row of every sidebar page (Dashboard, Job postings, Applications,
+ * Team accounts). Same height everywhere, so the title doesn't jump when
+ * switching pages, whether or not the page has a button beside it.
+ */
+.tf-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-height: 44px;
+
+  h1 {
+    font-size: var(--tf-title);
+  }
+}
+
+/* A centred modal: <dialog class="tf-dialog"> opened with showModal(). */
+.tf-dialog {
+  width: min(520px, calc(100% - 32px));
+  padding: 24px;
+  border: 0;
+  border-radius: var(--tf-radius-lg);
+  box-shadow: 0 20px 60px rgb(26 21 48 / 25%);
+
+  &::backdrop {
+    background: rgb(26 21 48 / 40%);
+  }
+}
+
+/* Confirm dialogs: steps, hints, errors, and the button row. */
+/* A button that looks like a link, for quiet actions inside cards. */
+.tf-link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tf-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* A wide modal, e.g. comparing offers side by side. */
+.tf-dialog--wide {
+  width: min(1000px, calc(100% - 32px));
+  max-height: calc(100vh - 48px);
+}
+
+.tf-dialog--confirm {
+  &__others {
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    font-size: 19px;
+  }
+
+  p {
+    margin: 10px 0 12px;
+    color: var(--tf-ink-soft);
+  }
+
+  &__steps {
+    margin: 0 0 18px;
+    padding-left: 20px;
+    color: var(--tf-ink-soft);
+
+    li {
+      margin-bottom: 6px;
+    }
+  }
+
+  &__error {
+    margin-bottom: 14px;
+  }
+
+  &__hint {
+    padding: 10px 12px;
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-bg);
+    font-size: 13.5px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-accent-soft);
+  color: var(--tf-accent-strong);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.state {
+  color: var(--tf-muted);
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 24px;
+  border: 1px dashed var(--tf-line-strong);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+
+  h2 {
+    font-size: 20px;
+  }
+}
+
+/* Phones: the page scrolls instead, columns stacked. */
+@media (max-width: 640px) {
+  :host {
+    height: auto;
+  }
+
+  .board {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
+
+  .column__cards {
+    overflow: visible;
+  }
+}
+
+/* A message box inside a dialog, with a character count. */
+.tf-dialog__message {
+  /* Looks like the other form fields (.tf-field). */
+  &__field {
+    display: block;
+    margin-top: 4px;
+  }
+
+  &__field textarea {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    padding: 12px 14px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-surface);
+    line-height: 1.55;
+    resize: vertical;
+    transition: border-color 0.15s;
+
+    &::placeholder {
+      color: var(--tf-muted);
+    }
+
+    &:hover {
+      border-color: #cfc6f5;
+    }
+
+    &:focus {
+      border-color: var(--tf-accent);
+      box-shadow: var(--tf-focus);
+      outline: none;
+    }
+  }
+
+  &__count {
+    margin: 4px 0 14px !important;
+    color: var(--tf-muted) !important;
+    font-size: 12px;
+    text-align: right;
+
+    &.is-short {
+      color: var(--tf-ink-soft) !important;
+    }
+  }
+}
+
+/* Pay and job type chips on postings: careers card, role page, form preview. */
+.tf-job {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+
+  &__pay {
+    color: var(--tf-success);
+    font-weight: 700;
+  }
+
+  &__chip {
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: var(--tf-accent-soft);
+    color: var(--tf-accent-strong);
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
+
+/*
+ * Staff and applicant sign-in pages: showcase panel on the left, form on
+ * the right. Shared so the two always look the same.
+ */
+.tf-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--tf-surface);
+
+  &__side {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 72px 32px 40px;
+  }
+
+  /* Link to the other side of the site, top right. */
+  &__corner {
+    position: absolute;
+    top: 40px;
+    right: 40px;
+    color: var(--tf-ink-soft);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--tf-accent);
+    }
+  }
+
+  &__form {
+    display: grid;
+    gap: 20px;
+    width: min(420px, 100%);
+
+    h1 {
+      font-size: 34px;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  &__sub {
+    margin: -12px 0 0;
+    color: var(--tf-muted);
+  }
+
+  /* "Work at the company? Staff sign in" and the like. */
+  &__foot {
+    margin: 8px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--tf-line);
+    color: var(--tf-muted);
+    font-size: 13.5px;
+    text-align: center;
+
+    a {
+      color: var(--tf-accent);
+      font-weight: 600;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .tf-auth {
+    grid-template-columns: 1fr;
+
+    &__corner {
+      position: static;
+      justify-self: end;
+    }
+
+    &__side {
+      gap: 24px;
+      padding: 24px;
+    }
+  }
+}
+
+/*
+ * An application's status as the applicant sees it (Submitted, Under
+ * review, …). The text is always shown, so colour is never the only cue.
+ */
+.tf-app-status {
+  --c: var(--tf-ink-soft);
+  --c-soft: var(--tf-bg);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--c-soft);
+  color: var(--c);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* Submitted, waiting for review. */
+  &--submitted {
+    --c: #2563eb;
+    --c-soft: #e6efff;
+  }
+
+  &--review {
+    --c: var(--tf-accent);
+    --c-soft: var(--tf-accent-soft);
+  }
+
+  &--interview {
+    --c: var(--tf-amber);
+    --c-soft: var(--tf-amber-soft);
+  }
+
+  &--offer {
+    --c: var(--tf-success);
+    --c-soft: var(--tf-success-soft);
+  }
+
+  &--closed {
+    --c: var(--tf-muted);
+  }
+}
+
+/* Short notice pinned bottom centre, e.g. "will be emailed" on the board */
+.tf-float-notice {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 10;
+  margin: 0;
+  transform: translateX(-50%);
+
+  &__text {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--tf-ink);
+    color: var(--tf-surface);
+    font-size: 13.5px;
+    box-shadow: var(--tf-shadow);
+
+    svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+    }
+  }
+}
+
+/* Applications list: the dark bar with the picked applicants and Compare.
+ * Floats at the bottom of the screen while the list scrolls. */
+.tf-compare-bar {
+  position: sticky;
+  bottom: 16px;
+  /* Rests where it floats, so it doesn't jump up at the end of the list. */
+  margin-bottom: calc(16px - var(--page-pad-bottom, 64px));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--tf-radius);
+  background: var(--tf-ink);
+  color: #fff;
+  font-size: 13.5px;
+  box-shadow: var(--tf-shadow);
+
+  span {
+    flex: 1;
+  }
+
+  /* The light ghost button would be dark text on the dark bar */
+  .tf-btn--ghost {
+    border-color: rgb(255 255 255 / 35%);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      border-color: #fff;
+    }
+  }
+}
+
+/*
+ * One small card in the middle of the page: forgot password, reset
+ * password, and the privacy notice.
+ */
+.tf-solo {
+  display: grid;
+  /* One column no wider than the screen, so long lines wrap instead. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100vh;
+  padding: 56px 16px;
+  background: var(--tf-bg);
+
+  &__brand {
+    color: var(--tf-accent-strong);
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  &__card {
+    display: grid;
+    gap: 14px;
+    width: min(440px, 100%);
+    padding: 28px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius-lg);
+    background: var(--tf-surface);
+    box-shadow: var(--tf-shadow);
+
+    h1 {
+      font-size: 22px;
+    }
+
+    .tf-alert {
+      margin: 0;
+    }
+  }
+
+  &__sub,
+  &__foot {
+    margin: 0;
+    color: var(--tf-muted);
+    font-size: 14px;
+  }
+
+  &__foot {
+    text-align: center;
+  }
+
+  &__form {
+    display: grid;
+    gap: 14px;
+  }
+
+  &__check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--tf-ink-soft);
+  }
+
+  &__head {
+    display: grid;
+    gap: 6px;
+  }
+
+  /* An end state (done, sent, broken link): icon, heading, text, buttons. */
+  &__result {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 8px 0 4px;
+    text-align: center;
+
+    .tf-solo__sub {
+      max-width: 34ch;
+      line-height: 1.55;
+    }
+  }
+
+  &__icon {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    color: var(--tf-accent);
+    background: var(--tf-accent-soft);
+
+    svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    &[data-tone='good'] {
+      color: var(--tf-success);
+      background: var(--tf-success-soft);
+    }
+
+    &[data-tone='bad'] {
+      color: var(--tf-danger);
+      background: var(--tf-danger-soft);
+    }
+  }
+
+  &__actions {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    margin-top: 8px;
+
+    .tf-btn {
+      width: 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tf-solo__icon {
+    animation: tf-pop 260ms ease-out;
+  }
+}
+
+@keyframes tf-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+/* "Forgot password?" under the password field on both sign-in pages. */
+.tf-auth .forgot,
+.fields .forgot {
+  justify-self: end;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* "I agree to the privacy notice" tick box on sign-up and apply. */
+.tf-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--tf-ink-soft);
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--tf-accent);
+  }
+
+  a {
+    font-weight: 600;
+  }
+}
+
+/* The apply form's privacy tick box: inside the card, lined up with the fields. */
+.tf-consent-row {
+  display: grid;
+  gap: 6px;
+  padding: 4px 24px 20px;
+
+  .tf-error {
+    font-size: 12.5px;
+  }
+
+  @media (max-width: 640px) {
+    padding: 4px 18px 18px;
   }
 }

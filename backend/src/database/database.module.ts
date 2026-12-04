@@ -11,11 +11,12 @@ export type Database = NodePgDatabase<typeof schema>;
 
 export function createPool(connectionString: string): Pool {
   // Hosted Postgres (Neon, Render) requires SSL; local Postgres usually does
-  // not.
+  // not. The server's certificate is checked, so nobody in between can
+  // pretend to be the database.
   const isLocal = /localhost|127\.0\.0\.1/.test(connectionString);
   return new Pool({
     connectionString,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ssl: !isLocal,
     max: 10,
   });
 }

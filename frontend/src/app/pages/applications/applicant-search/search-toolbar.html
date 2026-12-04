@@ -35,13 +35,6 @@
       </select>
     </label>
 
-    @if (canFilterMine()) {
-      <label class="toggle">
-        <input type="checkbox" formControlName="assignedOnly" />
-        <span>My postings</span>
-      </label>
-    }
-
     <ng-content />
   </div>
 
@@ -107,7 +100,7 @@
           </label>
 
           <label class="field">
-            <span>My rating</span>
+            <span>Review</span>
             <select formControlName="review">
               @for (option of reviewOptions; track option) {
                 <option [ngValue]="option">{{ reviewLabel[option] }}</option>

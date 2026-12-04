@@ -81,7 +81,7 @@ describe('Applications compare view', () => {
 
   it('shows a selection bar once applicants are ticked', async () => {
     await open('/applications');
-    expect(el().querySelector('.picks')).toBeNull();
+    expect(el().querySelector('.tf-compare-bar')).toBeNull();
 
     pick('Mei-Lin Chen');
     expect(text()).toContain('1 selected');

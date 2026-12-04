@@ -112,6 +112,22 @@
       </div>
     </div>
 
+    @if (outdated()) {
+      <div class="tf-alert tf-alert--info outdated" role="note">
+        <span
+          ><strong>Out of date.</strong> The posting's requirements changed
+          after this score.</span
+        >
+        <button
+          class="tf-btn tf-btn--ghost tf-btn--sm"
+          type="button"
+          (click)="run.emit()"
+        >
+          Rescore
+        </button>
+      </div>
+    }
+
     @if (s.low_confidence_reason; as reason) {
       <p class="tf-alert tf-alert--info" role="note">
         <span><strong>Double-check this score.</strong> {{ reason }}</span>

@@ -1,6 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsHexadecimal, IsInt, Length, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 /**
  * Text fields of the multipart body for POST /api/resumes (API spec V.A).
@@ -13,10 +13,12 @@ export class UploadResumeDto {
   @Min(1, { message: 'application_id must be a number.' })
   application_id: number;
 
-  @ApiProperty({
-    description: 'The upload_token returned by POST /api/applications.',
-  })
-  @IsHexadecimal({ message: 'This upload link is not valid.' })
-  @Length(64, 64, { message: 'This upload link is not valid.' })
-  upload_token: string;
+  /**
+   * No longer used: the upload now checks the signed-in applicant. Still
+   * accepted (and ignored) so a page loaded before the change keeps working.
+   */
+  @ApiHideProperty()
+  @IsOptional()
+  @IsString()
+  upload_token?: string;
 }

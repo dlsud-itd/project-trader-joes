@@ -23,28 +23,70 @@
         }
       </li>
     } @empty {
-      <li class="team__none">No recruiters assigned</li>
+      <li class="team__none">None yet</li>
     }
   </ul>
 
-  @if (canManage() && available().length) {
-    <form class="team__add" [formGroup]="form" (ngSubmit)="submit()">
-      <select
-        formControlName="recruiter"
-        [attr.aria-label]="'Recruiter to assign to ' + postingTitle()"
-      >
-        <option [ngValue]="null" disabled>Add recruiter…</option>
-        @for (r of available(); track r.id) {
-          <option [ngValue]="r.id">{{ fullName(r) }}</option>
-        }
-      </select>
-      <button
-        class="tf-btn tf-btn--ghost tf-btn--sm"
-        type="submit"
-        [disabled]="isBusy() || form.invalid"
-      >
-        Assign
-      </button>
-    </form>
+  @if (canManage() && recruiters().length) {
+    <button
+      type="button"
+      class="team__assign"
+      [attr.aria-label]="'Assign recruiters to ' + postingTitle()"
+      [disabled]="isBusy()"
+      (click)="open()"
+    >
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+        <path
+          d="M8 3v10M3 8h10"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+        />
+      </svg>
+      Assign
+    </button>
   }
 </div>
+
+<dialog
+  #pickDialog
+  class="pick"
+  [attr.aria-label]="'Assign recruiters to ' + postingTitle()"
+  (cancel)="close()"
+>
+  @if (isOpen()) {
+    <h2>Assign recruiters</h2>
+    <p class="pick__for">{{ postingTitle() }}</p>
+
+    <ul class="pick__list">
+      @for (r of recruiters(); track r.id) {
+        <li>
+          <label class="pick__row">
+            <input
+              type="checkbox"
+              [checked]="checked().has(r.id)"
+              (change)="toggle(r.id)"
+            />
+            <span class="pick__name">{{ fullName(r) }}</span>
+            <span class="pick__email">{{ r.email }}</span>
+          </label>
+        </li>
+      }
+    </ul>
+
+    <div class="pick__actions">
+      <span class="pick__count">{{ checked().size }} selected</span>
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="close()">
+        Cancel
+      </button>
+      <button
+        class="tf-btn tf-btn--primary pick__save"
+        type="button"
+        [disabled]="!hasChanges()"
+        (click)="submit()"
+      >
+        Save
+      </button>
+    </div>
+  }
+</dialog>

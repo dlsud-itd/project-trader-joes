@@ -41,6 +41,10 @@ const POSTING: JobPosting = {
   location: 'Cavite',
   description: 'Test the TalentFlow apps.',
   requirements: 'Testing',
+  salary_min: null,
+  salary_max: null,
+  employment_type: null,
+  work_setup: null,
   status: JobPostingStatus.OPEN,
   created_by: MARIA.id,
   created_at: '2026-11-01T00:00:00Z',
@@ -70,12 +74,16 @@ describe('Postings page: recruiter assignments', () => {
     Array.from(el().querySelectorAll('.person')).map((p: Element) =>
       p.firstChild?.textContent?.trim(),
     );
-  const picker = (): HTMLSelectElement | null =>
-    el().querySelector<HTMLSelectElement>('.team__add select');
-  const assignButton = (): HTMLButtonElement =>
-    el().querySelector<HTMLButtonElement>(
-      '.team__add button',
-    ) as HTMLButtonElement;
+  const assignButton = (): HTMLButtonElement | null =>
+    el().querySelector<HTMLButtonElement>('.team__assign');
+  const rows = (): HTMLLabelElement[] =>
+    Array.from(el().querySelectorAll<HTMLLabelElement>('.pick__row'));
+  const box = (user: User): HTMLInputElement =>
+    rows()
+      .find((r) => r.textContent?.includes(fullName(user)))
+      ?.querySelector('input') as HTMLInputElement;
+  const saveButton = (): HTMLButtonElement =>
+    el().querySelector<HTMLButtonElement>('.pick__save') as HTMLButtonElement;
   const removeButton = (name: string): HTMLButtonElement =>
     el().querySelector<HTMLButtonElement>(
       `.person__remove[aria-label="Remove ${name} from QA Analyst"]`,
@@ -108,18 +116,36 @@ describe('Postings page: recruiter assignments', () => {
     fixture.detectChanges();
   }
 
-  /** Picks a recruiter in the posting's picker and clicks Assign. */
-  function pickAndAssign(user: User): void {
-    const select = picker() as HTMLSelectElement;
-    const option = Array.from(select.options).find(
-      (o: HTMLOptionElement) => o.textContent?.trim() === fullName(user),
-    ) as HTMLOptionElement;
-    select.value = option.value;
-    select.dispatchEvent(new Event('change'));
+  /** Opens the Assign dialog and ticks or unticks each given recruiter. */
+  function tick(...users: User[]): void {
+    assignButton()?.click();
     fixture.detectChanges();
-    assignButton().click();
-    fixture.detectChanges();
+    for (const user of users) {
+      box(user).click();
+      fixture.detectChanges();
+    }
   }
+
+  const assignedReply = (id: number, user: User) => ({
+    message: 'User assigned to job posting successfully.',
+    assignment: {
+      id,
+      job_posting_id: POSTING.id,
+      user_id: user.id,
+      assigned_at: '2026-11-14T03:00:00Z',
+    },
+  });
+
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
 
   afterEach(() => http.verify());
 
@@ -131,55 +157,79 @@ describe('Postings page: recruiter assignments', () => {
   it('says so when no one is assigned yet', async () => {
     await render(MARIA, []);
     expect(el().querySelector('.team__none')?.textContent).toContain(
-      'No recruiters assigned',
+      'None yet',
     );
   });
 
-  it('offers managers only recruiters who are not assigned yet', async () => {
+  it('lists every recruiter in the dialog, ticking the assigned ones', async () => {
     await render(MARIA, [assigned(10, REY)]);
-    const options = Array.from((picker() as HTMLSelectElement).options).map(
-      (o: HTMLOptionElement) => o.textContent?.trim(),
-    );
-    expect(options).toEqual(['Add recruiter…', 'Ana Lim']);
-    expect(assignButton().disabled).toBe(true);
+    tick();
+    expect(
+      rows().map((r) => r.querySelector('.pick__name')?.textContent),
+    ).toEqual(['Rey Cruz', 'Ana Lim']);
+    expect(box(REY).checked).toBe(true);
+    expect(box(ANA).checked).toBe(false);
+    // Nothing changed yet.
+    expect(saveButton().disabled).toBe(true);
   });
 
-  it('assigns a recruiter and shows them on the posting', async () => {
+  it('assigns several recruiters in one save', async () => {
     await render(MARIA, []);
-    pickAndAssign(ANA);
+    tick(REY, ANA);
+    expect(el().querySelector('.pick__count')?.textContent).toContain(
+      '2 selected',
+    );
+    saveButton().click();
+    fixture.detectChanges();
 
-    const req = http.expectOne(ASSIGNMENTS_API);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({
-      job_posting_id: POSTING.id,
-      user_id: ANA.id,
-    });
-    req.flush({
-      message: 'User assigned to job posting successfully.',
-      assignment: {
-        id: 11,
-        job_posting_id: POSTING.id,
-        user_id: ANA.id,
-        assigned_at: '2026-11-14T03:00:00Z',
-      },
-    });
+    const reqs = http.match(ASSIGNMENTS_API);
+    expect(reqs.map((r) => r.request.body)).toEqual([
+      { job_posting_id: POSTING.id, user_id: REY.id },
+      { job_posting_id: POSTING.id, user_id: ANA.id },
+    ]);
+    reqs[0].flush(assignedReply(11, REY));
+    reqs[1].flush(assignedReply(12, ANA));
+    fixture.detectChanges();
+
+    expect(people()).toEqual(['Rey Cruz', 'Ana Lim']);
+    expect(el().textContent).toContain(
+      'Rey Cruz and Ana Lim were assigned to “QA Analyst”.',
+    );
+  });
+
+  it('adds and removes in the same save', async () => {
+    await render(MARIA, [assigned(10, REY)]);
+    tick(REY, ANA);
+    saveButton().click();
+    fixture.detectChanges();
+
+    http
+      .expectOne({ method: 'POST', url: ASSIGNMENTS_API })
+      .flush(assignedReply(12, ANA));
+    http
+      .expectOne({ method: 'DELETE', url: `${ASSIGNMENTS_API}/10` })
+      .flush({ message: 'User removed from job posting.' });
     fixture.detectChanges();
 
     expect(people()).toEqual(['Ana Lim']);
-    const message = 'Ana Lim was assigned to “QA Analyst”.';
-    expect(el().textContent).toContain(message);
+    expect(el().textContent).toContain(
+      'Recruiters for “QA Analyst” were updated.',
+    );
   });
 
-  it('shows the reason when assigning fails', async () => {
+  it('shows the reason and reloads when saving fails', async () => {
     await render(MARIA, []);
-    pickAndAssign(REY);
+    tick(REY);
+    saveButton().click();
+    fixture.detectChanges();
 
     http
-      .expectOne(ASSIGNMENTS_API)
+      .expectOne({ method: 'POST', url: ASSIGNMENTS_API })
       .flush(
         { error: 'User is already assigned to this job posting.' },
         { status: 409, statusText: 'Conflict' },
       );
+    http.expectOne({ method: 'GET', url: ASSIGNMENTS_API }).flush([]);
     fixture.detectChanges();
 
     expect(people()).toEqual([]);
@@ -208,7 +258,7 @@ describe('Postings page: recruiter assignments', () => {
     await render(REY, [assigned(10, REY), assigned(11, ANA)]);
     expect(people()).toEqual(['Rey Cruz', 'Ana Lim']);
     expect(el().querySelector('.person.is-you')?.textContent).toContain('You');
-    expect(picker()).toBeNull();
+    expect(assignButton()).toBeNull();
     expect(el().querySelector('.person__remove')).toBeNull();
   });
 });

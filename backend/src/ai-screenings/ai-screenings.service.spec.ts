@@ -52,6 +52,8 @@ function makeService(queueSize: number, db = fakeDb()) {
     {} as never,
     {} as never,
     queue as unknown as ScreeningQueue,
+    {} as never,
+    {} as never,
   );
   return { service, queue };
 }
@@ -120,5 +122,47 @@ describe('AiScreeningsService (who may screen and read)', () => {
     await expect(service.findOne(1, manager)).resolves.toEqual({
       application_id: 1,
     });
+  });
+});
+
+describe('AiScreeningsService (after upload)', () => {
+  function withEvents(flag: string | undefined, queueSize = 0) {
+    const queue = fakeQueue(queueSize);
+    const onUploaded = vi.fn();
+    const service = new AiScreeningsService(
+      fakeDb() as never,
+      {} as never,
+      {} as never,
+      queue as unknown as ScreeningQueue,
+      { onUploaded } as never,
+      { get: () => flag } as never,
+    );
+    return { service, queue, onUploaded };
+  }
+
+  it('listens for uploads unless turned off', () => {
+    const on = withEvents(undefined);
+    on.service.onModuleInit();
+    expect(on.onUploaded).toHaveBeenCalledTimes(1);
+
+    const off = withEvents('false');
+    off.service.onModuleInit();
+    expect(off.onUploaded).not.toHaveBeenCalled();
+  });
+
+  it('queues the screening, and skips it when the queue is full', async () => {
+    const free = withEvents(undefined);
+    await free.service.autoScreen(1);
+    expect(free.queue.run).toHaveBeenCalledTimes(1);
+
+    const full = withEvents(undefined, MAX_SCREENING_QUEUE_SIZE);
+    await full.service.autoScreen(1);
+    expect(full.queue.run).not.toHaveBeenCalled();
+  });
+
+  it('never throws when the screening fails', async () => {
+    const { service, queue } = withEvents(undefined);
+    queue.run.mockReturnValueOnce(Promise.reject(new Error('Gemini down')));
+    await expect(service.autoScreen(1)).resolves.toBeUndefined();
   });
 });

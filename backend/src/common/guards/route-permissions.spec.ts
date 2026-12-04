@@ -1,10 +1,13 @@
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { ActivityController } from '../../activity/activity.controller.js';
 import { AiScreeningsController } from '../../ai-screenings/ai-screenings.controller.js';
 import { ApplicationsController } from '../../applications/applications.controller.js';
 import { AuthController } from '../../auth/auth.controller.js';
 import { DashboardController } from '../../dashboard/dashboard.controller.js';
 import { HealthController } from '../../health/health.controller.js';
+import { InterviewsController } from '../../interviews/interviews.controller.js';
+import { OfferRecommendationsController } from '../../applications/offer-recommendations.controller.js';
 import { JobAssignmentsController } from '../../job-assignments/job-assignments.controller.js';
 import { JobPostingsController } from '../../job-postings/job-postings.controller.js';
 import { ResumesController } from '../../resumes/resumes.controller.js';
@@ -30,10 +33,21 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'POST /auth/register': ['manager'],
   'POST /auth/register-applicant': 'public',
   'GET /auth/me': 'signed-in',
+  'PATCH /auth/me': 'signed-in',
+  'POST /auth/forgot-password': 'public',
+  'POST /auth/reset-password': 'public',
+  'POST /auth/change-password': 'signed-in',
+  'POST /auth/confirm-email': 'public',
+  'POST /auth/resend-confirmation': 'signed-in',
 
   'GET /health': 'public',
 
+  'GET /activity': ['manager'],
+  'GET /activity/export': ['manager'],
+
   'GET /users': ['manager'],
+  'PATCH /users/:id': ['manager'],
+  'DELETE /users/:id': ['manager'],
 
   'GET /job-postings': 'public',
   'GET /job-postings/:id': 'public',
@@ -46,11 +60,27 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'POST /job-assignments': ['manager'],
   'DELETE /job-assignments/:id': ['manager'],
 
-  'POST /applications': 'public',
+  // Applicants sign in to apply (their account email is used).
+  'POST /applications': ['applicant'],
   'GET /applications': ['manager', 'recruiter'],
   'GET /applications/mine': ['applicant'],
+  'POST /applications/:id/offer/accept': ['applicant'],
+  'POST /applications/:id/contact': ['applicant'],
+  'POST /applications/:id/offer/decline': ['applicant'],
   'GET /applications/:id': ['manager', 'recruiter'],
-  'PATCH /applications/:id/stage': ['manager'],
+  // Recruiters only on assigned postings (checked in the service).
+  'PATCH /applications/:id/stage': ['manager', 'recruiter'],
+  'POST /applications/bulk-stage': ['manager'],
+  'GET /applications/:id/activity': ['manager', 'recruiter'],
+  'GET /applications/:id/interviews': ['manager', 'recruiter'],
+  'GET /applications/:id/offer-recommendation': ['manager', 'recruiter'],
+  'POST /applications/:id/offer-recommendation': ['recruiter'],
+  'DELETE /applications/:id/offer-recommendation': ['recruiter'],
+  'POST /applications/:id/offer-recommendation/approve': ['manager'],
+  'POST /applications/:id/offer-recommendation/decline': ['manager'],
+  'POST /applications/:id/interviews': ['manager', 'recruiter'],
+  'PATCH /applications/:id/interviews/:interviewId': ['manager', 'recruiter'],
+  'DELETE /applications/:id/interviews/:interviewId': ['manager', 'recruiter'],
 
   'GET /applications/:id/notes': ['manager', 'recruiter'],
   'POST /applications/:id/notes': ['manager', 'recruiter'],
@@ -59,16 +89,19 @@ const EXPECTED: Record<string, 'public' | 'signed-in' | string[]> = {
   'PUT /applications/:id/rating': ['manager', 'recruiter'],
   'DELETE /applications/:id/rating': ['manager', 'recruiter'],
 
-  'POST /resumes': 'public',
+  // Only to their own applications (checked in the service).
+  'POST /resumes': ['applicant'],
   'GET /resumes/:id/file': ['manager', 'recruiter'],
 
   'POST /ai-screenings': ['manager', 'recruiter'],
+  'POST /ai-screenings/rescore': ['manager'],
   'GET /ai-screenings/:applicationId': ['manager', 'recruiter'],
 
   'GET /dashboard': ['manager', 'recruiter'],
 };
 
 const CONTROLLERS = [
+  ActivityController,
   AiScreeningsController,
   ApplicationsController,
   AuthController,
@@ -79,6 +112,8 @@ const CONTROLLERS = [
   ResumesController,
   ReviewsController,
   UsersController,
+  InterviewsController,
+  OfferRecommendationsController,
 ];
 
 const joinPath = (...parts: string[]) =>
@@ -159,12 +194,20 @@ describe('Route permissions (security audit)', () => {
     }
   });
 
-  it('gives applicants only their own applications', () => {
+  it('gives applicants only applying, their own applications, resumes, and offers', () => {
     const applicantRoutes = Object.entries(routes)
       .filter(
         ([, access]) => Array.isArray(access) && access.includes('applicant'),
       )
-      .map(([route]) => route);
-    expect(applicantRoutes).toEqual(['GET /applications/mine']);
+      .map(([route]) => route)
+      .sort();
+    expect(applicantRoutes).toEqual([
+      'GET /applications/mine',
+      'POST /applications',
+      'POST /applications/:id/contact',
+      'POST /applications/:id/offer/accept',
+      'POST /applications/:id/offer/decline',
+      'POST /resumes',
+    ]);
   });
 });

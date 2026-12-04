@@ -1,19 +1,6 @@
+/* Layout from .tf-page-head; 16px below, like the other sidebar pages. */
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin-bottom: 24px;
-
-  h1 {
-    font-size: var(--tf-title);
-  }
-
-  p {
-    margin: 6px 0 0;
-    color: var(--tf-muted);
-  }
+  margin-bottom: 16px;
 
   &__side {
     display: flex;
@@ -199,13 +186,6 @@
 }
 
 /* ----------------------------------------------------------- panels */
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  gap: 20px;
-  align-items: start;
-}
 
 .panel {
   display: grid;

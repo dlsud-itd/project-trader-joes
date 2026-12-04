@@ -1,14 +1,5 @@
-<header class="head">
-  <div>
-    <h1>{{ greeting() }}</h1>
-    <p>
-      You’re signed in as a <strong>{{ roleLabel() }}</strong
-      >.
-      @if (scopeText(); as text) {
-        {{ text }}
-      }
-    </p>
-  </div>
+<header class="head tf-page-head">
+  <h1>{{ greeting() }}</h1>
   @if (summary(); as s) {
     <div class="head__side">
       <span class="head__time"
@@ -72,15 +63,27 @@
   @if (hasNoPostings()) {
     <section class="panel empty-state">
       <h2>No postings assigned yet</h2>
-      <p>
-        Your numbers show up here once a recruitment manager assigns you to a
-        job posting.
-      </p>
       <a class="tf-btn tf-btn--ghost tf-btn--sm" routerLink="/postings"
         >View job postings</a
       >
     </section>
   } @else {
+    @if (s.offers_to_approve) {
+      <app-waiting-offers
+        [offers]="s.waiting_offers"
+        [total]="s.offers_to_approve"
+        [isScoped]="isScoped()"
+        [allLink]="approvalsLink"
+      />
+    }
+    @if (s.offers_unanswered) {
+      <app-unanswered-offers
+        [offers]="s.unanswered_offers ?? []"
+        [total]="s.offers_unanswered"
+        [allLink]="offersLink"
+      />
+    }
+
     <section class="cards" aria-label="Summary">
       @for (card of cards(); track card.id) {
         <a
@@ -124,32 +127,20 @@
           </span>
           <span class="metric__label">{{ card.label }}</span>
           <span class="metric__value">{{ card.value | number }}</span>
-          <span class="metric__hint">{{ card.hint }}</span>
+          @if (card.hint) {
+            <span class="metric__hint">{{ card.hint }}</span>
+          }
           <span class="metric__go" aria-hidden="true">→</span>
         </a>
       }
     </section>
 
-    <div class="grid">
-      <section class="panel" aria-labelledby="stages-title">
-        <header class="panel__head">
-          <h2 id="stages-title">Pipeline by stage</h2>
-          <p>
-            {{ s.candidates.total | number }}
-            {{ s.candidates.total === 1 ? 'candidate' : 'candidates' }}. Pick a
-            stage to see who’s in it.
-          </p>
-        </header>
-        <app-stage-chart [bars]="bars()" [total]="s.candidates.total" />
-      </section>
-
-      <section class="panel" aria-labelledby="postings-title">
-        <header class="panel__head">
-          <h2 id="postings-title">By posting</h2>
-          <p>Open postings first, busiest at the top.</p>
-        </header>
-        <app-posting-breakdown [postings]="s.by_posting" />
-      </section>
-    </div>
+    <!-- Stages on the left, postings on the right; picking one filters the other -->
+    <app-pipeline-overview [stages]="s.stages" [postings]="s.by_posting" />
+    <app-pipeline-health
+      [stuck]="s.stuck"
+      [reasons]="s.reject_reasons"
+      [stuckLink]="stuckLink"
+    />
   }
 }

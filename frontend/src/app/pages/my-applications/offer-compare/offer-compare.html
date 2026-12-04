@@ -1,0 +1,94 @@
+<div class="compare">
+  <div class="compare__head">
+    <div>
+      <h2 id="compare-title">Compare your offers</h2>
+      <p class="compare__sub">You can accept only one.</p>
+    </div>
+    <button
+      class="compare__close"
+      type="button"
+      aria-label="Close"
+      (click)="closed.emit()"
+    >
+      ×
+    </button>
+  </div>
+
+  <div
+    class="compare__grid"
+    [style.--offers]="offers().length"
+    role="list"
+    aria-label="Offers side by side"
+  >
+    @for (o of offers(); track o.id) {
+      @let h = highlights().get(o.id) ?? NONE;
+      <section class="compare__col" role="listitem">
+        <div class="compare__top">
+          <h3>{{ o.posting_title }}</h3>
+          @if (o.status === ACCEPTED) {
+            <span class="tf-app-status tf-app-status--offer">Accepted</span>
+          }
+        </div>
+
+        @if (pay(o); as amount) {
+          <p class="compare__pay">{{ amount }}</p>
+        } @else {
+          <p class="compare__pay is-missing">Pay not listed</p>
+        }
+        <p class="compare__meta">{{ meta(o) }}</p>
+
+        @if (h.pros.length || h.cons.length) {
+          <ul class="compare__tags" aria-label="Pros and cons">
+            @for (pro of h.pros; track pro) {
+              <li class="is-pro">
+                <span class="visually-hidden">Pro: </span>{{ pro }}
+              </li>
+            }
+            @for (con of h.cons; track con) {
+              <li class="is-con">
+                <span class="visually-hidden">Con: </span>{{ con }}
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="compare__actions">
+          @if (o.can_respond) {
+            @if (!hasAccepted()) {
+              <button
+                class="tf-btn tf-btn--primary tf-btn--sm"
+                type="button"
+                (click)="
+                  answer.emit({ app: o, response: OfferResponse.ACCEPTED })
+                "
+              >
+                Accept
+              </button>
+            }
+            <button
+              class="tf-btn tf-btn--ghost tf-btn--sm"
+              type="button"
+              (click)="
+                answer.emit({ app: o, response: OfferResponse.DECLINED })
+              "
+            >
+              Decline
+            </button>
+          } @else if (o.status === ACCEPTED) {
+            <span class="compare__chosen">✓ You accepted this offer</span>
+          }
+        </div>
+
+        <details class="compare__more">
+          <summary>Role details</summary>
+          <p>{{ o.posting_description }}</p>
+          <ul>
+            @for (req of requirementsOf(o); track $index) {
+              <li>{{ req }}</li>
+            }
+          </ul>
+        </details>
+      </section>
+    }
+  </div>
+</div>

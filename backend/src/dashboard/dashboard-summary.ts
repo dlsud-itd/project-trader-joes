@@ -1,4 +1,5 @@
 import {
+  CLOSED_STAGES,
   type JobPostingStatus,
   type KanbanStage,
   kanbanStageEnum,
@@ -20,9 +21,33 @@ export type PostingMetrics = {
   department: string;
   status: JobPostingStatus;
   candidates: number;
-  /** Applicants still moving: everyone except Rejected. */
+  /** Applicants still moving: everyone except Declined and Rejected. */
   active: number;
   stages: StageCounts;
+};
+
+/** How many waiting recommendations the dashboard lists by name. */
+export const WAITING_OFFERS_SHOWN = 5;
+
+/** An offer recommendation still waiting for a manager. */
+export type WaitingOffer = {
+  application_id: number;
+  full_name: string;
+  posting_title: string;
+  /** The recruiter's name; null if their account was deleted. */
+  recommended_by: string | null;
+  /** Why they recommend them. */
+  note: string;
+  recommended_at: Date;
+};
+
+/** An offer the applicant hasn't accepted or declined yet. */
+export type UnansweredOffer = {
+  application_id: number;
+  full_name: string;
+  posting_title: string;
+  /** When they were moved to Offer. */
+  offered_at: Date;
 };
 
 /** GET /api/dashboard (WBS 4.5.4.1). */
@@ -37,6 +62,21 @@ export type DashboardSummary = {
     /** Not rejected and not rated by the signed-in user yet. */
     awaiting_your_rating: number;
   };
+  /**
+   * Offer recommendations waiting for a manager, in scope: managers act on
+   * these; recruiters see how many of theirs are waiting.
+   */
+  offers_to_approve: number;
+  /** The longest-waiting of those, oldest first, up to WAITING_OFFERS_SHOWN. */
+  waiting_offers: WaitingOffer[];
+  /** Offers sent that the applicant hasn't answered yet, in scope. */
+  offers_unanswered: number;
+  /** The longest-waiting of those, oldest first, up to WAITING_OFFERS_SHOWN. */
+  unanswered_offers: UnansweredOffer[];
+  /** Still in the running but in the same stage for over STUCK_DAYS days. */
+  stuck: number;
+  /** Why people were rejected, most common first. */
+  reject_reasons: { reason: string; count: number }[];
   /** Every stage, in board order, with zeros included. */
   stages: { stage: KanbanStage; count: number }[];
   /** Postings in scope, open first, then by most candidates. */
@@ -73,6 +113,12 @@ export function buildSummary(input: {
   postings: readonly PostingRow[];
   stageRows: readonly StageRow[];
   awaitingYourRating: number;
+  offersToApprove?: number;
+  waitingOffers?: WaitingOffer[];
+  offersUnanswered?: number;
+  unansweredOffers?: UnansweredOffer[];
+  stuck?: number;
+  rejectReasons?: { reason: string; count: number }[];
   now?: Date;
 }): DashboardSummary {
   const totals = emptyStages();
@@ -91,7 +137,9 @@ export function buildSummary(input: {
     totals[row.kanban_stage] += row.count;
     posting.stages[row.kanban_stage] += row.count;
     posting.candidates += row.count;
-    if (row.kanban_stage !== 'Rejected') posting.active += row.count;
+    if (!CLOSED_STAGES.includes(row.kanban_stage)) {
+      posting.active += row.count;
+    }
     newThisWeek += row.new_count;
   }
 
@@ -99,6 +147,12 @@ export function buildSummary(input: {
   const total = STAGES.reduce((sum, s) => sum + totals[s], 0);
 
   return {
+    offers_to_approve: input.offersToApprove ?? 0,
+    waiting_offers: input.waitingOffers ?? [],
+    offers_unanswered: input.offersUnanswered ?? 0,
+    unanswered_offers: input.unansweredOffers ?? [],
+    stuck: input.stuck ?? 0,
+    reject_reasons: input.rejectReasons ?? [],
     scope: input.scope,
     postings: {
       open,
