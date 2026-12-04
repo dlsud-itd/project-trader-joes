@@ -81,6 +81,120 @@ describe('EmailClient', () => {
     ).rejects.toThrow(EmailError);
   });
 
+  describe('with Gmail', () => {
+    const tokenUrl = 'https://oauth2.googleapis.com/token';
+    const sendUrl =
+      'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+    const gmail = {
+      GMAIL_CLIENT_ID: 'client-id',
+      GMAIL_CLIENT_SECRET: 'client-secret',
+      GMAIL_REFRESH_TOKEN: 'refresh-token',
+      EMAIL_FROM: 'TalentFlow <talentflow.team@gmail.com>',
+    };
+    const tokenReply = () =>
+      new Response('{"access_token":"access-1","expires_in":3599}', {
+        status: 200,
+      });
+
+    it('gets an access token, then sends the email as raw MIME', async () => {
+      fetchMock
+        .mockResolvedValueOnce(tokenReply())
+        .mockResolvedValueOnce(new Response('{"id":"m1"}', { status: 200 }));
+
+      const isSent = await clientWith(gmail).send('juan@example.com', content);
+
+      expect(isSent).toBe(true);
+      const [url1, init1] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url1).toBe(tokenUrl);
+      const form = new URLSearchParams(init1.body as string);
+      expect(form.get('grant_type')).toBe('refresh_token');
+      expect(form.get('refresh_token')).toBe('refresh-token');
+      expect(form.get('client_id')).toBe('client-id');
+
+      const [url2, init2] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(url2).toBe(sendUrl);
+      expect(init2.headers).toMatchObject({
+        Authorization: 'Bearer access-1',
+      });
+      const mime = Buffer.from(
+        JSON.parse(init2.body as string).raw,
+        'base64url',
+      ).toString('utf8');
+      expect(mime).toContain('From: "TalentFlow" <talentflow.team@gmail.com>');
+      expect(mime).toContain('To: juan@example.com');
+      expect(mime).toContain(`Subject: ${content.subject}`);
+    });
+
+    it('reuses the access token for the next email', async () => {
+      fetchMock
+        .mockResolvedValueOnce(tokenReply())
+        .mockResolvedValue(new Response('{}', { status: 200 }));
+      const client = clientWith(gmail);
+
+      await client.send('juan@example.com', content);
+      await client.send('maria@example.com', content);
+
+      const urls = fetchMock.mock.calls.map((c: unknown[]) => c[0]);
+      expect(urls).toEqual([tokenUrl, sendUrl, sendUrl]);
+    });
+
+    it('is used before Brevo and Resend', async () => {
+      fetchMock
+        .mockResolvedValueOnce(tokenReply())
+        .mockResolvedValueOnce(new Response('{}', { status: 200 }));
+
+      await clientWith({
+        ...gmail,
+        BREVO_API_KEY: 'brevo-key',
+        RESEND_API_KEY: 'resend-key',
+      }).send('juan@example.com', content);
+
+      const urls = fetchMock.mock.calls.map((c: unknown[]) => c[0]);
+      expect(urls).toEqual([tokenUrl, sendUrl]);
+    });
+
+    it('is skipped unless all three Gmail settings are set', async () => {
+      fetchMock.mockResolvedValue(new Response('{}', { status: 201 }));
+      await clientWith({
+        GMAIL_CLIENT_ID: 'client-id',
+        BREVO_API_KEY: 'brevo-key',
+        EMAIL_FROM: gmail.EMAIL_FROM,
+      }).send('juan@example.com', content);
+      expect(fetchMock.mock.calls[0][0]).toBe(
+        'https://api.brevo.com/v3/smtp/email',
+      );
+    });
+
+    it('throws without calling Google when EMAIL_FROM is not set', async () => {
+      const { EMAIL_FROM: _unused, ...noSender } = gmail;
+      const sending = clientWith(noSender).send('juan@example.com', content);
+      await expect(sending).rejects.toThrow(/EMAIL_FROM/);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('throws when the refresh token no longer works', async () => {
+      fetchMock.mockResolvedValue(
+        new Response('{"error":"invalid_grant"}', { status: 400 }),
+      );
+      const sending = clientWith(gmail).send('juan@example.com', content);
+      await expect(sending).rejects.toThrow(EmailError);
+      await expect(sending).rejects.toThrow(
+        /Gmail returned 400.*invalid_grant/,
+      );
+    });
+
+    it('throws when Gmail refuses the email', async () => {
+      fetchMock
+        .mockResolvedValueOnce(tokenReply())
+        .mockResolvedValueOnce(
+          new Response('{"error":{"code":403}}', { status: 403 }),
+        );
+      await expect(
+        clientWith(gmail).send('juan@example.com', content),
+      ).rejects.toThrow(/Gmail returned 403/);
+    });
+  });
+
   describe('with Brevo', () => {
     const brevoUrl = 'https://api.brevo.com/v3/smtp/email';
     const from = 'TalentFlow <talentflow.team@gmail.com>';
