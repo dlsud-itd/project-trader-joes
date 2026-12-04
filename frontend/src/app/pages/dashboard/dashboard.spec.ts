@@ -142,8 +142,13 @@ describe('Dashboard', () => {
     expect(value('candidates')).toBe('10');
     expect(value('new')).toBe('4');
     expect(value('awaiting')).toBe('3');
-    expect(text()).toContain('1 closed');
-    expect(text()).toContain('8 still in the running');
+    expect(text()).toContain('Open job postings');
+    expect(text()).toContain('1 closed posting');
+    expect(text()).not.toContain('1 closed postings');
+    expect(text()).toContain('All applicants');
+    expect(text()).toContain('8 still in progress, 2 closed');
+    expect(text()).toContain('Applied in the last 7 days');
+    expect(text()).toContain("Applicants you haven't rated yet");
   });
 
   it('links each total to the matching list', () => {

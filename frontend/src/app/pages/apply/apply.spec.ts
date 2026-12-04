@@ -184,16 +184,17 @@ describe('Apply page', () => {
   it('checks optional fields only when they are filled in', async () => {
     fillRequired();
     type('phone', 'call me');
-    type('portfolio_url', 'github.com/juan');
+    type('portfolio_url', 'my portfolio');
     await submit();
     expect(text()).toContain('Enter a valid phone number');
-    expect(text()).toContain('Enter a full link starting with https://.');
+    expect(text()).toContain('Enter a valid link');
     http.expectNone(`${API}/applications`);
   });
 
   it('sends the application, then the resume, then says thanks', async () => {
     fillRequired();
-    type('portfolio_url', 'https://github.com/juan');
+    // Copied without https://: it's added before sending.
+    type('portfolio_url', ' www.github.com/juan ');
     await submit();
 
     const apply = http.expectOne(`${API}/applications`);
@@ -202,7 +203,7 @@ describe('Apply page', () => {
       job_posting_id: 7,
       full_name: 'Juan Dela Cruz',
       email: 'juan@example.com',
-      portfolio_url: 'https://github.com/juan',
+      portfolio_url: 'https://www.github.com/juan',
       accepted_privacy: true,
     });
     expect(text()).toContain('Sending application…');
@@ -274,7 +275,11 @@ describe('Apply page', () => {
     type('full_name', 'Juan Dela Cruz');
     type('email', 'juan@example.com');
     chooseResume();
+    agreeToPrivacy();
+    agreeToPrivacy();
     fixture.detectChanges();
+    // Unticking doesn't nag; the reminder waits for Submit.
+    expect(text()).not.toContain('Tick the box to agree');
     await submit();
     http.expectNone(`${API}/applications`);
     expect(text()).toContain('Tick the box to agree to the privacy notice.');
