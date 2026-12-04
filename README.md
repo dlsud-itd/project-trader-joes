@@ -129,11 +129,20 @@ Resume PDFs go to an **Appwrite Storage** bucket when the four `APPWRITE_*` vari
 
 Applicants get an email when they apply and when their application moves to Interview, Offer, or Rejected. Emails are sent in the background, so a slow or failed email never blocks or fails the request (failures are only logged).
 
-- **Brevo (used in production):** set `BREVO_API_KEY` and `EMAIL_FROM` to a sender verified in Brevo, e.g. `TalentFlow <talentflow.team@gmail.com>`. Brevo's free plan sends to any address, about 300 emails a day.
-- **Resend (fallback):** used only when `BREVO_API_KEY` is empty. Without a verified domain it only delivers to the Resend account owner's email.
+- **Gmail (used in production):** set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, and `EMAIL_FROM` to that Gmail account, e.g. `TalentFlow <talentflow.team@gmail.com>`. Sends through the Gmail API over HTTPS, so it works on Render's free plan, which blocks the usual email ports. Reaches any address, about 500 emails a day.
+- **Brevo:** used when the Gmail settings are empty. Set `BREVO_API_KEY` and `EMAIL_FROM` to a sender verified in Brevo. New free accounts may be held for review before they can send.
+- **Resend (fallback):** used only when Gmail and Brevo aren't set. Without a verified domain it only delivers to the Resend account owner's email.
 - **Neither key set:** email is turned off. This is the default locally and in tests.
 
-To set up Brevo: create a free account at [brevo.com](https://www.brevo.com), add and verify the team Gmail under **Senders, Domains & Dedicated IPs > Senders**, then create a key under **SMTP & API > API Keys** with only **Transactional email** access. Under **Security > Authorised IPs**, turn off IP blocking, because Render has no fixed outgoing IP. In Render, set `BREVO_API_KEY` and `EMAIL_FROM`, then redeploy. You can keep `RESEND_API_KEY` as a backup: it's used only if `BREVO_API_KEY` is removed. To test it, move an applicant to Interview and check that applicant's inbox.
+To set up Gmail (one time, about 20 minutes):
+
+1. In [Google Cloud Console](https://console.cloud.google.com), create a project and turn on the **Gmail API** (APIs & Services > Library).
+2. Under **Google Auth Platform** (or **OAuth consent screen**), choose **External**, fill in the app name and your email, and add the Gmail account under **Test users**. Then click **Publish app** so it's **In production**; otherwise the refresh token stops working after 7 days. Google may show an "unverified app" warning; that's fine, since only the team signs in.
+3. Under **Clients** (or **Credentials > Create credentials > OAuth client ID**), create a **Web application** client with `https://developers.google.com/oauthplayground` as an authorized redirect URI. Copy the client ID and secret.
+4. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). In its settings (gear icon), tick **Use your own OAuth credentials** and paste the client ID and secret. In step 1, enter the scope `https://www.googleapis.com/auth/gmail.send`, click **Authorize APIs**, and sign in with the sending Gmail. In step 2, click **Exchange authorization code for tokens** and copy the **refresh token**.
+5. In Render, set the three `GMAIL_*` values and `EMAIL_FROM`, then redeploy. To test it, move an applicant to Interview and check their inbox. If the log says `invalid_grant`, the refresh token was revoked or expired: repeat step 4.
+
+To set up Brevo instead: create a free account at [brevo.com](https://www.brevo.com), add and verify the team Gmail under **Senders, Domains & Dedicated IPs > Senders**, then create a key under **SMTP & API > API Keys** with only **Transactional email** access. Under **Security > Authorised IPs**, turn off IP blocking, because Render has no fixed outgoing IP. In Render, set `BREVO_API_KEY` and `EMAIL_FROM`, then redeploy. You can keep `RESEND_API_KEY` as a backup: it's used only if `BREVO_API_KEY` is removed. To test it, move an applicant to Interview and check that applicant's inbox.
 
 ## API (Sprint 1)
 

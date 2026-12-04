@@ -20,6 +20,7 @@ import {
   ACTIVE_COLUMNS,
   ApplicantColumn,
   ApplicantStatus,
+  ApplicantUpdates,
   ApplicationsService,
   CLOSED_COLUMNS,
   inColumn,
@@ -95,6 +96,7 @@ export class MyApplications implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private readonly careers = inject(CareersService);
+  private readonly updates = inject(ApplicantUpdates);
   private readonly answerDialog =
     viewChild<ElementRef<HTMLDialogElement>>('answerDialog');
   private readonly contactDialog =
@@ -119,6 +121,8 @@ export class MyApplications implements OnInit {
   protected readonly resumeErrors = signal<Record<number, string>>({});
   protected readonly loadError = signal<string | null>(null);
   protected readonly applications = signal<MyApplication[]>([]);
+  /** Changed since their last visit; tagged "Updated" until they leave. */
+  protected readonly updatedIds = signal<ReadonlySet<number>>(new Set());
   protected readonly tab = signal<MineTab>(MineTab.ACTIVE);
 
   /** The offer answer being confirmed, and how sending it went. */
@@ -228,7 +232,13 @@ export class MyApplications implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (list: MyApplication[]) => this.applications.set(list),
+        next: (list: MyApplication[]) => {
+          this.applications.set(list);
+          this.updates.set(list);
+          // Only the first load decides which cards are tagged.
+          if (done) this.updatedIds.set(new Set(this.updates.changedIds()));
+          this.updates.markSeen();
+        },
         error: (err: unknown) => {
           // A failed background refresh keeps the list already showing.
           if (done) {
@@ -278,6 +288,9 @@ export class MyApplications implements OnInit {
           this.applications.update((list: MyApplication[]) =>
             list.map((a: MyApplication) => (a.id === saved.id ? saved : a)),
           );
+          // Their own answer isn't news to them.
+          this.updates.set(this.applications());
+          this.updates.markSeen();
           // Accepting declined their other open offers on the server.
           if (
             response === OfferResponse.ACCEPTED &&

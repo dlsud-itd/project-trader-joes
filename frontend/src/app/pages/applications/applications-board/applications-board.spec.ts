@@ -125,8 +125,8 @@ describe('ApplicationsBoard', () => {
       ['Screening', '3'],
       ['Interview', '1'],
       ['Offer', '0'],
-      ['Declined', '0'],
       ['Rejected', '1'],
+      ['Declined', '0'],
     ]);
   });
 

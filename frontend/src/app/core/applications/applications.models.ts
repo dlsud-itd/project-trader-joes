@@ -10,9 +10,9 @@ export enum KanbanStage {
   SCREENING = 'Screening',
   INTERVIEW = 'Interview',
   OFFER = 'Offer',
+  REJECTED = 'Rejected',
   /** The applicant turned the offer down. */
   DECLINED = 'Declined',
-  REJECTED = 'Rejected',
 }
 
 /** Every stage, in board order (one board column each). */

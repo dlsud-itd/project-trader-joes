@@ -8,3 +8,4 @@ export * from './offer-recommendations';
 export * from './activity';
 export * from './reject-reasons';
 export * from './waiting';
+export * from './applicant-updates';
