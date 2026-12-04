@@ -51,8 +51,30 @@ describe('Posting form', () => {
     fixture.debugElement.query(By.css('form')).triggerEventHandler('ngSubmit');
     fixture.detectChanges();
   };
+  const dialog = () =>
+    (fixture.nativeElement as HTMLElement).querySelector(
+      'dialog',
+    ) as HTMLDialogElement;
+  const dialogButton = (label: string) =>
+    [...dialog().querySelectorAll('button')].find(
+      (b: HTMLButtonElement) => b.textContent?.trim() === label,
+    ) as HTMLButtonElement;
+  /** Submit, then confirm "Publish posting" in the dialog. */
+  const publish = () => {
+    submit();
+    dialogButton('Publish posting').click();
+    fixture.detectChanges();
+  };
 
   async function render(id?: string) {
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.open = false;
+    };
     TestBed.configureTestingModule({
       imports: [PostingForm],
       providers: [
@@ -93,6 +115,14 @@ describe('Posting form', () => {
     page['form'].controls.requirements.setValue('Test planning\nCypress');
     submit();
 
+    // Asks first: publishing lists it on the careers page right away.
+    expect(dialog().open).toBe(true);
+    expect(dialog().textContent).toContain('Publish this posting?');
+    expect(dialog().textContent).toContain('QA Tester');
+    http.expectNone(API);
+    dialogButton('Publish posting').click();
+    fixture.detectChanges();
+
     const req = http.expectOne(API);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
@@ -114,6 +144,35 @@ describe('Posting form', () => {
     });
   });
 
+  it('sends nothing when the publish prompt is dismissed', async () => {
+    await render();
+    set('title', 'QA Tester');
+    set('department', 'IT');
+    set('location', 'Makati');
+    set('description', 'Plan and run manual and automated tests.');
+    page['form'].controls.requirements.setValue('Test planning');
+    submit();
+    dialogButton('Keep editing').click();
+    fixture.detectChanges();
+    expect(dialog().open).toBe(false);
+    http.expectNone(API);
+  });
+
+  it('saves a closed posting without asking', async () => {
+    await render();
+    set('title', 'QA Tester');
+    set('department', 'IT');
+    set('location', 'Makati');
+    set('description', 'Plan and run manual and automated tests.');
+    page['form'].controls.requirements.setValue('Test planning');
+    page['form'].controls.status.setValue(JobPostingStatus.CLOSED);
+    submit();
+    expect(dialog().open).toBe(false);
+    http
+      .expectOne(API)
+      .flush({ message: 'ok', job_posting: { ...existing, id: 9 } });
+  });
+
   it('sends pay, job type, and work setup, and previews them', async () => {
     await render();
     set('title', 'QA Tester');
@@ -131,7 +190,7 @@ describe('Posting form', () => {
     expect(preview.textContent).toContain('₱25,000 – ₱35,000 a month');
     expect(preview.textContent).toContain('Full-time');
     expect(preview.textContent).toContain('Hybrid');
-    submit();
+    publish();
 
     const req = http.expectOne(API);
     expect(req.request.body).toMatchObject({
@@ -168,7 +227,7 @@ describe('Posting form', () => {
     expect(
       fixture.debugElement.queryAll(By.css('.preview__reqs li')).length,
     ).toBe(3);
-    submit();
+    publish();
 
     const req = http.expectOne(API);
     expect(req.request.body.requirements).toBe('Test planning\nCypress\nSQL');
