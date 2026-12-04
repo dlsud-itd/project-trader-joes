@@ -188,13 +188,14 @@
               id="portfolio_url"
               type="url"
               formControlName="portfolio_url"
-              placeholder="https://"
+              placeholder="linkedin.com/in/your-name"
+              (blur)="addLinkProtocol()"
               [class.is-invalid]="hasFieldError('portfolio_url')"
               [attr.aria-invalid]="hasFieldError('portfolio_url')"
             />
             @if (hasFieldError('portfolio_url')) {
               <span class="tf-error"
-                >Enter a full link starting with https://.</span
+                >Enter a valid link, e.g. linkedin.com/in/your-name.</span
               >
             }
           </div>
@@ -246,7 +247,7 @@
             application, including an AI fit score that staff check by hand.
           </span>
         </label>
-        @if (hasFieldError('accepted_privacy')) {
+        @if (showPrivacyError()) {
           <span class="tf-error tf-consent__error" role="alert"
             >Tick the box to agree to the privacy notice.</span
           >

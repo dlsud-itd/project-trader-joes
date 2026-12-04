@@ -216,6 +216,27 @@ export class Apply implements OnInit, HasUnsavedChanges {
     return control.invalid && (control.touched || this.hasSubmitted());
   }
 
+  /** The privacy reminder waits for Submit, so it doesn't nag while filling in. */
+  protected readonly showPrivacyError = computed(() => {
+    this.formValue();
+    return this.hasSubmitted() && !this.form.controls.accepted_privacy.value;
+  });
+
+  /**
+   * "linkedin.com/in/juan" or "www.github.com/juan" gets https:// added,
+   * since most people copy links without it. Anything with its own scheme
+   * (like javascript:) is left as is, so the pattern still refuses it.
+   */
+  addLinkProtocol(): void {
+    const control = this.form.controls.portfolio_url;
+    const value = control.value.trim();
+    if (value && !/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+      control.setValue(`https://${value}`);
+    } else if (value !== control.value) {
+      control.setValue(value);
+    }
+  }
+
   /**
    * Typed something or picked a resume, and it isn't sent yet. Leaving
    * asks first, so a long cover note isn't lost to a stray click.
@@ -233,6 +254,7 @@ export class Apply implements OnInit, HasUnsavedChanges {
 
   /** Sends the application, then the resume, in one chain. */
   submit(): void {
+    this.addLinkProtocol();
     this.hasSubmitted.set(true);
     const posting = this.posting();
     const resume = this.resume();
