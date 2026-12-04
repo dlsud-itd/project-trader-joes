@@ -2,6 +2,18 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* Full-width bands (the careers hero) reach past the column. */
+  overflow-x: clip;
+}
+
+/* Header and footer share the page width. */
+.bar__inner,
+.foot__inner,
+.content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .bar {
@@ -11,12 +23,8 @@
   &__inner {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    max-width: 960px;
+    gap: 24px;
     height: 64px;
-    margin: 0 auto;
-    padding: 0 24px;
   }
 }
 
@@ -25,94 +33,139 @@
   align-items: center;
   gap: 10px;
   color: var(--tf-ink);
-  text-decoration: none;
   font-family: var(--tf-font-display);
-  font-weight: 700;
   font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
 
   &__tag {
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--tf-accent-soft);
-    color: var(--tf-accent-strong);
-    font-size: 12px;
+    padding-left: 10px;
+    border-left: 1px solid var(--tf-line-strong);
+    color: var(--tf-accent);
+    font-size: 13px;
     font-weight: 600;
+  }
+}
+
+/* Open roles / My applications, pushed to the right. */
+.nav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+
+  a {
+    padding: 7px 12px;
+    border-radius: var(--tf-radius-sm);
+    color: var(--tf-ink-soft);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--tf-ink);
+    }
+
+    &.is-active {
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent-strong);
+    }
   }
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 14px;
-}
-
-.staff {
-  color: var(--tf-ink-soft);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-
-  &:hover {
-    color: var(--tf-accent);
-  }
+  gap: 10px;
 }
 
 .account {
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: var(--tf-ink-soft);
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  color: var(--tf-ink);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover,
+  &.is-active {
+    background: var(--tf-accent-soft);
+  }
 
   &__avatar {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     background: var(--tf-accent-soft);
     color: var(--tf-accent-strong);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
   }
 }
 
 .content {
   flex: 1;
-  width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px 24px 64px;
+  padding-top: 32px;
+  padding-bottom: 64px;
 }
 
 .foot {
   border-top: 1px solid var(--tf-line);
-  text-align: center;
+
+  &__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 18px;
+    padding-bottom: 18px;
+    color: var(--tf-muted);
+    font-size: 13px;
+  }
 
   p {
     margin: 0;
-    padding: 20px 16px;
-    color: var(--tf-muted);
-    font-size: 13px;
+  }
+
+  a {
+    color: var(--tf-accent);
+    font-weight: 600;
   }
 }
 
 @media (max-width: 760px) {
+  .bar__inner,
+  .foot__inner,
+  .content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
   .bar__inner {
-    padding: 0 16px;
+    gap: 12px;
   }
 
-  .actions {
-    gap: 8px;
-  }
-
-  .staff,
-  .account {
+  .logo__tag,
+  .account__name {
     display: none;
   }
 
-  .content {
-    padding: 24px 16px 48px;
+  .account {
+    padding-right: 4px;
+  }
+
+  .nav a {
+    padding: 7px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .logo__name {
+    display: none;
   }
 }

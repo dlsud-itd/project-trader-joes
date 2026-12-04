@@ -1,0 +1,235 @@
+:host {
+  display: block;
+}
+
+.sub {
+  margin: 4px 0 0;
+  color: var(--tf-muted);
+  font-size: 14px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0 24px;
+  padding: 16px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+
+  .tf-field > span {
+    color: var(--tf-muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  select,
+  input {
+    height: 40px;
+  }
+
+  .tf-btn {
+    justify-self: start;
+    height: 40px;
+  }
+}
+
+.state {
+  padding: 48px 16px;
+  border: 1px dashed var(--tf-line-strong);
+  border-radius: var(--tf-radius);
+  color: var(--tf-muted);
+  text-align: center;
+}
+
+.day {
+  margin-bottom: 28px;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    color: var(--tf-ink);
+    font-size: 15px;
+
+    span {
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent-strong);
+      font-size: 12px;
+    }
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 6px 0;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+  list-style: none;
+}
+
+.row {
+  --tone: var(--tf-accent);
+  --tone-bg: var(--tf-accent-soft);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 12px 20px;
+
+  &[data-tone='good'] {
+    --tone: var(--tf-success);
+    --tone-bg: var(--tf-success-soft);
+  }
+
+  &[data-tone='bad'] {
+    --tone: var(--tf-danger);
+    --tone-bg: var(--tf-danger-soft);
+  }
+
+  &[data-tone='warn'] {
+    --tone: var(--tf-amber);
+    --tone-bg: var(--tf-amber-soft);
+  }
+
+  &[data-tone='info'] {
+    --tone: #1d6fb8;
+    --tone-bg: #e4f0fb;
+  }
+
+  // The line joining the icons, from the first to the last.
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--line-x, 35px);
+    border-left: 2px solid var(--tf-line);
+  }
+
+  &:first-child::before {
+    top: 28px;
+  }
+
+  &:last-child::before {
+    bottom: auto;
+    height: 28px;
+  }
+
+  &:only-child::before {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--tf-bg);
+  }
+
+  &__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--tone-bg);
+    color: var(--tone);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  &__text {
+    padding-top: 5px;
+  }
+
+  &__detail {
+    margin-top: 2px !important;
+    color: var(--tf-ink-soft);
+    font-size: 13.5px;
+  }
+
+  &__where {
+    margin-top: 4px !important;
+    color: var(--tf-muted);
+    font-size: 13px;
+
+    a {
+      color: var(--tf-accent-strong);
+      font-weight: 600;
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  &__kind {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--tone-bg);
+    color: var(--tone);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  time {
+    padding-top: 6px;
+    color: var(--tf-muted);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.more {
+  display: block;
+  margin: 0 auto;
+}
+
+@media (max-width: 640px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+
+  .row {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 12px 14px;
+
+    time {
+      grid-column: 2;
+      padding-top: 0;
+    }
+  }
+
+  .row {
+    --line-x: 29px;
+  }
+}

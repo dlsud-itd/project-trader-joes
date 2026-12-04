@@ -1,46 +1,93 @@
-<header class="head">
-  <div>
+<div class="tf-sticky">
+  <header class="head tf-page-head">
     <h1>Job postings</h1>
-    <p>
-      @if (canManage()) {
-        Create roles, set the requirements applicants are screened against, and
-        open or close intake.
-      } @else {
-        Roles the team is hiring for. Only recruitment managers can change them.
-      }
-    </p>
-  </div>
-  @if (canManage()) {
-    <a class="tf-btn tf-btn--primary" routerLink="/postings/new">
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path
-          d="M8 3v10M3 8h10"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        />
-      </svg>
-      New posting
-    </a>
-  }
-</header>
+    @if (canManage()) {
+      <a class="tf-btn tf-btn--primary" routerLink="/postings/new">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path
+            d="M8 3v10M3 8h10"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+        </svg>
+        New posting
+      </a>
+    }
+  </header>
 
-@if (flash(); as message) {
-  <div class="tf-alert tf-alert--success notice" role="status">
-    <span>{{ message }}</span>
-    <button
-      class="dismiss"
-      type="button"
-      aria-label="Dismiss"
-      (click)="flash.set(null)"
-    >
-      ×
-    </button>
-  </div>
-}
-@if (actionError(); as message) {
-  <div class="tf-alert tf-alert--error notice" role="alert">{{ message }}</div>
-}
+  @if (!isLoading() && !loadError() && postings().length) {
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Filter by status">
+        @for (f of filters; track f.key) {
+          <button
+            type="button"
+            [class.is-active]="filter() === f.key"
+            [attr.aria-pressed]="filter() === f.key"
+            (click)="filter.set(f.key)"
+          >
+            {{ f.label }}
+            <span class="tabs__count">{{ counts()[f.key] }}</span>
+          </button>
+        }
+      </div>
+      <label class="search">
+        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+          <circle
+            cx="7"
+            cy="7"
+            r="4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+          />
+          <path
+            d="M10.5 10.5L14 14"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span class="visually-hidden">Search postings</span>
+        <input
+          type="search"
+          placeholder="Search title, department, location"
+          [formControl]="searchControl"
+        />
+      </label>
+    </div>
+  }
+</div>
+
+<!-- Pinned to the corner so results show wherever the page is scrolled -->
+<div class="tf-toasts">
+  @if (flash(); as message) {
+    <div class="tf-alert tf-alert--success tf-toast" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="flash.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (actionError(); as message) {
+    <div class="tf-alert tf-alert--error tf-toast" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="actionError.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>
 
 @if (isLoading()) {
   <div class="list" aria-busy="true" aria-label="Loading job postings">
@@ -63,117 +110,72 @@
   <section class="empty">
     <h2>No job postings yet</h2>
     @if (canManage()) {
-      <p>Create the first one. Open postings show on the careers page.</p>
       <a class="tf-btn tf-btn--primary" routerLink="/postings/new"
         >Create a posting</a
       >
-    } @else {
-      <p>A recruitment manager hasn’t posted any roles yet.</p>
     }
   </section>
 } @else {
-  <div class="toolbar">
-    <div class="tabs" role="group" aria-label="Filter by status">
-      @for (f of filters; track f.key) {
-        <button
-          type="button"
-          [class.is-active]="filter() === f.key"
-          [attr.aria-pressed]="filter() === f.key"
-          (click)="filter.set(f.key)"
-        >
-          {{ f.label }}
-          <span class="tabs__count">{{ counts()[f.key] }}</span>
-        </button>
-      }
-    </div>
-    <label class="search">
-      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
-        <circle
-          cx="7"
-          cy="7"
-          r="4.5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-        />
-        <path
-          d="M10.5 10.5L14 14"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        />
-      </svg>
-      <span class="visually-hidden">Search postings</span>
-      <input
-        type="search"
-        placeholder="Search title, department, location"
-        [formControl]="searchControl"
-      />
-    </label>
-  </div>
-
   <ul class="list">
-    @for (posting of visible(); track posting.id) {
-      @let reqs = requirementsPreview(posting);
+    @for (card of cards(); track card.posting.id) {
+      @let posting = card.posting;
       <li
         class="item"
         [class.is-closed]="posting.status === status.CLOSED"
         [class.is-highlighted]="isHighlighted(posting)"
       >
-        <div class="item__main">
-          <div class="item__title">
-            <h2>
-              @if (canManage()) {
-                <a [routerLink]="['/postings', posting.id, 'edit']">{{
-                  posting.title
-                }}</a>
-              } @else {
-                {{ posting.title }}
-              }
-            </h2>
-            <span class="tf-status" [class]="'tf-status--' + posting.status">{{
-              statusLabels[posting.status]
-            }}</span>
-          </div>
+        <div class="item__title">
+          <h2>
+            @if (canManage()) {
+              <a [routerLink]="['/postings', posting.id, 'edit']">{{
+                posting.title
+              }}</a>
+            } @else {
+              {{ posting.title }}
+            }
+          </h2>
+          <span class="tf-status" [class]="'tf-status--' + posting.status">{{
+            statusLabels[posting.status]
+          }}</span>
+        </div>
+
+        <div class="item__info">
           <p class="item__meta">
             {{ posting.department }} <span aria-hidden="true">·</span>
             {{ posting.location }}
           </p>
-          <ul class="chips" aria-label="Requirements">
-            @for (req of reqs.shown; track req) {
-              <li>{{ req }}</li>
-            }
-            @if (reqs.more) {
-              <li class="chips__more">+{{ reqs.more }} more</li>
-            }
-          </ul>
           <p class="item__by">
             Posted {{ posting.created_at | date: 'mediumDate' }}
             @if (posting.author) {
               by {{ posting.author.first_name }} {{ posting.author.last_name }}
             }
-            @if (
-              (posting.updated_at | date: 'mediumDate') !==
-              (posting.created_at | date: 'mediumDate')
-            ) {
+            @if (card.wasUpdated) {
               <span aria-hidden="true">·</span> Updated
               {{ posting.updated_at | date: 'mediumDate' }}
             }
           </p>
-          <app-posting-assignments
-            [postingTitle]="posting.title"
-            [assignments]="assignmentsFor(posting)"
-            [recruiters]="recruiters()"
-            [canManage]="canManage()"
-            [isBusy]="pendingIds().has(posting.id)"
-            [currentUserId]="currentUserId()"
-            (assign)="assign(posting, $event)"
-            (unassign)="unassign(posting, $event)"
-          />
+          @if (posting.applicant_count !== undefined) {
+            <p class="item__count">
+              <strong>{{ posting.applicant_count }}</strong>
+              {{ posting.applicant_count === 1 ? 'applicant' : 'applicants' }}
+            </p>
+          }
         </div>
 
-        @if (canManage()) {
-          <div class="item__actions">
+        <app-posting-assignments
+          [postingTitle]="posting.title"
+          [assignments]="assignmentsFor(posting)"
+          [recruiters]="recruiters()"
+          [canManage]="canManage()"
+          [isBusy]="pendingIds().has(posting.id)"
+          [currentUserId]="currentUserId()"
+          (save)="saveAssignments(posting, $event)"
+          (unassign)="unassign(posting, $event)"
+        />
+
+        <!-- At the bottom so footers line up across a row of cards -->
+        <div class="item__actions">
+          @if (canManage()) {
             <div class="intake">
               <button
                 class="tf-switch"
@@ -192,22 +194,56 @@
                   : 'Intake closed'
               }}</span>
             </div>
-            <a
-              class="tf-btn tf-btn--ghost tf-btn--sm"
-              [routerLink]="['/postings', posting.id, 'edit']"
-              >Edit</a
-            >
+          }
+          <div class="item__buttons">
             <button
-              class="tf-btn tf-btn--ghost tf-btn--sm item__delete"
+              class="tf-icon-btn details-btn"
               type="button"
-              [attr.aria-label]="'Delete ' + posting.title"
-              [disabled]="pendingIds().has(posting.id)"
-              (click)="askDelete(posting)"
+              title="View details"
+              [attr.aria-label]="'View details for ' + posting.title"
+              (click)="openDetails(card)"
             >
-              Delete
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"
+                />
+                <circle cx="8" cy="8" r="2" />
+              </svg>
             </button>
+            @if (canManage()) {
+              <a
+                class="tf-icon-btn"
+                [routerLink]="['/postings', posting.id, 'edit']"
+                [attr.aria-label]="'Edit ' + posting.title"
+                title="Edit"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M10.5 3.5l2 2L6 12H4v-2zM9.5 4.5l2 2" />
+                </svg>
+              </a>
+              <button
+                class="tf-icon-btn tf-icon-btn--danger item__delete"
+                type="button"
+                [attr.aria-label]="'Delete ' + posting.title"
+                [attr.title]="
+                  hasApplicants(posting)
+                    ? 'Has applicants, so it can only be closed'
+                    : 'Delete'
+                "
+                [disabled]="
+                  pendingIds().has(posting.id) || hasApplicants(posting)
+                "
+                (click)="askDelete(posting)"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M7 7v4M9 7v4"
+                  />
+                </svg>
+              </button>
+            }
           </div>
-        }
+        </div>
       </li>
     } @empty {
       <li class="no-match">
@@ -218,6 +254,13 @@
       </li>
     }
   </ul>
+  <app-pager
+    [page]="page()"
+    [total]="visible().length"
+    [pageSize]="pageSize"
+    label="job postings"
+    (pageChange)="goToPage($event)"
+  />
 }
 
 <dialog
@@ -229,9 +272,32 @@
   @if (confirming(); as posting) {
     <h2 id="confirm-title">Close “{{ posting.title }}”?</h2>
     <p>
-      It disappears from the careers page and stops accepting applications.
-      Applicants already in the pipeline stay there. You can reopen it any time.
+      It disappears from the careers page and stops accepting applications. You
+      can reopen it any time.
     </p>
+    @if (stillOpen(); as ids) {
+      @if (ids.length) {
+        <label class="tf-consent confirm__reject">
+          <input
+            type="checkbox"
+            [checked]="rejectStillOpen()"
+            (change)="rejectStillOpen.set(!rejectStillOpen())"
+          />
+          <span>
+            Also reject the
+            <strong
+              >{{ ids.length }}
+              {{ ids.length === 1 ? 'applicant' : 'applicants' }}</strong
+            >
+            still waiting (Applied, Screening or Interview) with the reason
+            <strong>Position filled</strong>. Each gets an email, and their
+            upcoming interviews are cancelled.
+          </span>
+        </label>
+      }
+    } @else {
+      <p class="confirm__loading">Checking for applicants still waiting…</p>
+    }
     <div class="confirm__actions">
       <button
         class="tf-btn tf-btn--ghost"
@@ -243,9 +309,10 @@
       <button
         class="tf-btn tf-btn--primary confirm__close"
         type="button"
+        [disabled]="stillOpen() === null"
         (click)="confirmClose()"
       >
-        Close posting
+        {{ rejectStillOpen() ? 'Close and reject' : 'Close posting' }}
       </button>
     </div>
   }
@@ -277,6 +344,62 @@
         (click)="confirmDelete()"
       >
         Delete posting
+      </button>
+    </div>
+  }
+</dialog>
+
+<dialog
+  #detailsDialog
+  class="confirm details"
+  (cancel)="closeDetails()"
+  aria-labelledby="details-title"
+>
+  @if (viewing(); as card) {
+    @let posting = card.posting;
+    <div class="details__head">
+      <h2 id="details-title">{{ posting.title }}</h2>
+      <span class="tf-status" [class]="'tf-status--' + posting.status">{{
+        statusLabels[posting.status]
+      }}</span>
+    </div>
+    <p class="item__meta">
+      {{ posting.department }} <span aria-hidden="true">·</span>
+      {{ posting.location }}
+    </p>
+
+    <h3>Description</h3>
+    <p class="details__text">{{ posting.description }}</p>
+
+    <h3>Requirements</h3>
+    <ul class="details__reqs">
+      @for (req of card.requirements; track $index) {
+        <li>{{ req }}</li>
+      }
+    </ul>
+
+    <p class="item__by">
+      Posted {{ posting.created_at | date: 'mediumDate' }}
+      @if (posting.author) {
+        by {{ posting.author.first_name }} {{ posting.author.last_name }}
+      }
+    </p>
+
+    <div class="confirm__actions">
+      @if (canManage()) {
+        <a
+          class="tf-btn tf-btn--ghost"
+          [routerLink]="['/postings', posting.id, 'edit']"
+          (click)="closeDetails()"
+          >Edit</a
+        >
+      }
+      <button
+        class="tf-btn tf-btn--primary"
+        type="button"
+        (click)="closeDetails()"
+      >
+        Close
       </button>
     </div>
   }

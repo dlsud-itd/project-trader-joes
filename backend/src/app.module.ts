@@ -11,6 +11,9 @@ import { AiScreeningsModule } from './ai-screenings/ai-screenings.module.js';
 import { JobAssignmentsModule } from './job-assignments/job-assignments.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { InterviewsModule } from './interviews/interviews.module.js';
+import { ActivityModule } from './activity/activity.module.js';
+import { RetentionModule } from './retention/retention.module.js';
 
 @Module({
   imports: [
@@ -25,6 +28,9 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
     JobAssignmentsModule,
     ReviewsModule,
     DashboardModule,
+    InterviewsModule,
+    ActivityModule,
+    RetentionModule,
   ],
   controllers: [HealthController],
 })

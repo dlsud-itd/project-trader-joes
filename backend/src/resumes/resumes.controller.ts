@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   NotFoundException,
   Param,
@@ -11,12 +10,11 @@ import {
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
-import { Public } from '../common/decorators/public.decorator.js';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
-import { verifyUploadToken } from '../common/upload-token/upload-token.js';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { UploadResumeDto } from './dto/upload-resume.dto.js';
 import { RESUME_MAX_BYTES, type UploadedResumeFile } from './resume-file.js';
 import { ResumesService } from './resumes.service.js';
@@ -29,27 +27,28 @@ const resumeId = () =>
 
 /**
  * Resumes (API spec V).
- * Applicants upload right after applying; only signed-in staff can download.
+ * Applicants upload their own, right after applying or later from My
+ * applications; only signed-in staff can download.
  */
 @ApiTags('Resumes')
 @Controller('resumes')
 export class ResumesController {
-  constructor(
-    private readonly resumes: ResumesService,
-    private readonly config: ConfigService,
-  ) {}
+  constructor(private readonly resumes: ResumesService) {}
 
-  /** POST /api/resumes — API spec V.A (multipart/form-data) */
-  @Public()
+  /**
+   * POST /api/resumes — API spec V.A (multipart/form-data). The signed-in
+   * applicant adds the resume to one of their own applications.
+   */
+  @ApiBearerAuth()
+  @Roles('applicant')
   @Post()
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
       type: 'object',
-      required: ['application_id', 'upload_token', 'file'],
+      required: ['application_id', 'file'],
       properties: {
         application_id: { type: 'integer', example: 101 },
-        upload_token: { type: 'string' },
         file: {
           type: 'string',
           format: 'binary',
@@ -65,23 +64,26 @@ export class ResumesController {
     }),
   )
   async upload(
-    @Body() { application_id, upload_token }: UploadResumeDto,
+    @CurrentUser() user: AuthUser,
+    @Body() { application_id }: UploadResumeDto,
     @UploadedFile() file?: UploadedResumeFile,
   ) {
-    const secret = this.config.getOrThrow<string>('JWT_SECRET');
-    if (!verifyUploadToken(application_id, upload_token, secret)) {
-      throw new ForbiddenException('This upload link is not valid.');
-    }
-    const resume = await this.resumes.upload(application_id, file);
+    const resume = await this.resumes.upload(application_id, file, user);
     return { message: 'Resume uploaded successfully.', resume };
   }
 
-  /** GET /api/resumes/:id/file — downloads the original file. Staff only. */
+  /**
+   * GET /api/resumes/:id/file — downloads the original file. Staff only;
+   * recruiters only for the postings they are assigned to.
+   */
   @ApiBearerAuth()
   @Roles('manager', 'recruiter')
   @Get(':id/file')
-  async download(@Param('id', resumeId()) id: number) {
-    const file = await this.resumes.getFile(id);
+  async download(
+    @CurrentUser() user: AuthUser,
+    @Param('id', resumeId()) id: number,
+  ) {
+    const file = await this.resumes.getFile(id, user);
     const fileName = encodeURIComponent(file.file_name);
     return new StreamableFile(file.data, {
       type: file.mime_type,

@@ -7,6 +7,7 @@ const valid = {
   password: 'Password123',
   first_name: 'Ana',
   last_name: 'Cruz',
+  accepted_privacy: true,
 };
 
 async function check(body: object) {
@@ -41,5 +42,23 @@ describe('RegisterApplicantDto', () => {
       last_name: ' ',
     });
     expect(fields.sort()).toEqual(['first_name', 'last_name']);
+  });
+
+  it('rejects emails longer than the 255-character column', async () => {
+    const email = `${'a'.repeat(250)}@example.com`;
+    expect((await check({ ...valid, email })).fields).toEqual(['email']);
+  });
+
+  it('rejects passwords over 72 characters, which bcrypt would cut off', async () => {
+    const password = `Pass1${'x'.repeat(68)}`;
+    expect((await check({ ...valid, password })).fields).toEqual(['password']);
+    expect(
+      (await check({ ...valid, password: password.slice(0, 72) })).fields,
+    ).toEqual([]);
+  });
+
+  it('needs the privacy notice ticked', async () => {
+    const { accepted_privacy: _a, ...unticked } = valid;
+    expect((await check(unticked)).fields).toEqual(['accepted_privacy']);
   });
 });

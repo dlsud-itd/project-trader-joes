@@ -4,6 +4,7 @@ import 'dotenv/config';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
+import { SIGN_UP_MESSAGE } from '../src/auth/auth.controller.js';
 
 /**
  * Runs against the database in backend/.env.
@@ -63,6 +64,18 @@ describe('Auth (e2e)', () => {
   it('rejects invalid credentials with 401', async () => {
     const res = await login({ ...MANAGER, password: 'wrong' }).expect(401);
     expect(res.body).toEqual({ error: 'Invalid email or password' });
+  });
+
+  it('pauses sign-in after 5 wrong passwords for one email (429)', async () => {
+    const guessed = {
+      email: `e2e.throttle.${Date.now()}@example.com`,
+      password: 'wrong',
+    };
+    for (let i = 0; i < 5; i++) await login(guessed).expect(401);
+    const res = await login(guessed).expect(429);
+    expect(res.body.error).toMatch(/^Too many sign-in attempts/);
+    // Other accounts are not affected.
+    await login(MANAGER).expect(200);
   });
 
   it('blocks /api/auth/me without a token', () =>
@@ -138,19 +151,34 @@ describe('Auth (e2e)', () => {
         password: 'Password123!',
         first_name: 'Test',
         last_name: 'Applicant',
+        accepted_privacy: true,
         role: 'manager', // must be ignored
       })
       .expect(201);
-    expect(res.body.user).toMatchObject({
-      email: uniqueEmail,
-      role: 'applicant',
-    });
+    // No account details come back, so a used email looks the same.
+    expect(res.body).toEqual({ message: SIGN_UP_MESSAGE });
 
     const { body } = await login({
       email: uniqueEmail,
       password: 'Password123!',
     }).expect(200);
     expect(body.user.role).toBe('applicant');
+  });
+
+  it('answers sign-up the same when the email already has an account', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/register-applicant')
+      .send({
+        email: MANAGER.email,
+        password: 'Password123!',
+        first_name: 'Not',
+        last_name: 'Them',
+        accepted_privacy: true,
+      })
+      .expect(201);
+    expect(res.body).toEqual({ message: SIGN_UP_MESSAGE });
+    // And the account is untouched.
+    await login(MANAGER).expect(200);
   });
 
   it('keeps a signed-in applicant out of staff-only endpoints', async () => {

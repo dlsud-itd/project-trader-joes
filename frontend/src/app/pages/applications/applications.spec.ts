@@ -101,6 +101,7 @@ describe('Applications', () => {
     requirement_matches: [],
     status: ScreeningStatus.COMPLETED,
     failure_reason: null,
+    low_confidence_reason: null,
     retry_count: 0,
     screened_at: '2026-11-06T01:00:00Z',
   });
@@ -133,6 +134,17 @@ describe('Applications', () => {
     // Unscored go last, newest first among them.
     expect(names().slice(-2)).toEqual(['Hana Kim', 'Lucas Martin']);
     expect(el().textContent).not.toContain('sample');
+  });
+
+  it('shows 20 applicants a page in the List view', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({
+      ...TEST_APPLICATIONS[0],
+      id: 1000 + i,
+      full_name: `Applicant ${i + 1}`,
+    }));
+    await render(many);
+    expect(names().length).toBe(20);
+    expect(el().textContent).toContain('Showing 1–20 of 25');
   });
 
   it('shows a loading message, then an error with a retry', async () => {
@@ -209,6 +221,21 @@ describe('Applications', () => {
 
     pick('sort', 'Rating: high to low');
     expect(names().slice(0, 2)).toEqual(['Mei-Lin Chen', 'Aisha Rahman']);
+  });
+
+  it('shows filters set under More filters as removable chips', async () => {
+    await render();
+    pick('applied', 'Last 7 days');
+
+    const count = el().querySelector('.more__count');
+    expect(count?.textContent?.trim()).toBe('1');
+    const chip = el().querySelector<HTMLButtonElement>('.active-chip');
+    expect(chip?.textContent).toContain('Applied: Last 7 days');
+
+    chip?.click();
+    fixture.detectChanges();
+    expect(el().querySelector('.active-chip')).toBeNull();
+    expect(el().querySelector('.more__count')).toBeNull();
   });
 
   it('filters by stage and sorts by two fields', async () => {
@@ -293,6 +320,7 @@ describe('Applications', () => {
         status: ScreeningStatus.FAILED,
         retry_count: 0,
         failure_reason: 'The AI service is busy right now.',
+        low_confidence_reason: null,
       },
       { status: 422, statusText: 'Unprocessable Entity' },
     );
@@ -302,6 +330,7 @@ describe('Applications', () => {
       fit_score: null,
       status: ScreeningStatus.FAILED,
       failure_reason: 'The AI service is busy right now.',
+      low_confidence_reason: null,
     });
     await fixture.whenStable();
     fixture.detectChanges();

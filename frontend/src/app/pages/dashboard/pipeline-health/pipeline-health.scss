@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  margin-top: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.box {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px 22px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.big strong {
+  color: var(--tf-amber);
+  font-size: 22px;
+}
+
+.muted {
+  color: var(--tf-muted);
+  font-size: 13.5px;
+}
+
+.reasons {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) 2fr 28px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+  }
+
+  &__bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--tf-bg);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--tf-danger);
+      opacity: 0.7;
+    }
+  }
+
+  &__n {
+    color: var(--tf-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}

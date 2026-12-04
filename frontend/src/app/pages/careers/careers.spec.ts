@@ -7,9 +7,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { signal } from '@angular/core';
+import { ApplicantStatus, MyApplication } from '../../core/applications';
+import { UserRole } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { PublicJobPosting } from '../../core/careers';
 import { JobPostingStatus } from '../../core/job-postings';
-import { Careers } from './careers';
+import { Careers, CHIPS_SHOWN } from './careers';
 
 const API = `${environment.apiUrl}/job-postings`;
 
@@ -20,6 +24,10 @@ const posting = (overrides: Partial<PublicJobPosting>): PublicJobPosting => ({
   location: 'Cavite',
   description: 'Develop and maintain software applications.',
   requirements: 'JavaScript\nSQL\nGit\nDocker\nAngular',
+  salary_min: null,
+  salary_max: null,
+  employment_type: null,
+  work_setup: null,
   status: JobPostingStatus.OPEN,
   created_at: '2026-10-23T00:00:00Z',
   ...overrides,
@@ -29,19 +37,47 @@ describe('Careers page', () => {
   let fixture: ComponentFixture<Careers>;
   let http: HttpTestingController;
 
-  const text = () => fixture.nativeElement.textContent as string;
+  const text = () =>
+    (fixture.nativeElement.textContent as string).replace(/\s+/g, ' ');
   const titles = () =>
     fixture.debugElement
-      .queryAll(By.css('.card h2'))
+      .queryAll(By.css('.card h3'))
       .map((el) => el.nativeElement.textContent.trim());
+  const chip = (label: string) =>
+    fixture.debugElement
+      .queryAll(By.css('.chips button'))
+      .find((b) => b.nativeElement.textContent.trim().startsWith(label))
+      ?.nativeElement as HTMLButtonElement;
+  const click = (el: HTMLElement) => {
+    el.click();
+    fixture.detectChanges();
+  };
+  const search = (value: string) => {
+    const input = fixture.debugElement.query(By.css('input[type=search]'))
+      .nativeElement as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
 
-  async function render(list: PublicJobPosting[] | 'error') {
+  async function render(
+    list: PublicJobPosting[] | 'error',
+    mine: MyApplication[] | null = null,
+  ) {
     TestBed.configureTestingModule({
       imports: [Careers],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: {
+            user: signal(null),
+            hasRole: (role: UserRole) =>
+              mine !== null && role === UserRole.APPLICANT,
+          },
+        },
       ],
     });
     fixture = TestBed.createComponent(Careers);
@@ -58,34 +94,81 @@ describe('Careers page', () => {
     } else {
       req.flush(list);
     }
+    if (mine) {
+      http.expectOne(`${environment.apiUrl}/applications/mine`).flush(mine);
+    }
     await fixture.whenStable();
     fixture.detectChanges();
   }
 
   afterEach(() => http.verify());
 
-  it('lists open roles with a link to each one', async () => {
+  it('lists open roles, each card linking to the role', async () => {
     await render([
       posting({}),
       posting({ id: 2, title: 'HR Associate', department: 'HR' }),
     ]);
 
     expect(titles()).toEqual(['Software Developer', 'HR Associate']);
-    expect(text()).toContain('2 open roles');
+    expect(text()).toContain('All roles · 2');
     const link = fixture.debugElement.query(By.css('a.card'))
       .nativeElement as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/careers/1');
   });
 
-  it('shows three requirements and how many more there are', async () => {
+  it('shows two requirements and how many more there are', async () => {
     await render([posting({})]);
-    const chips = fixture.debugElement
-      .queryAll(By.css('.chips li'))
+    const reqs = fixture.debugElement
+      .queryAll(By.css('.reqs li'))
       .map((el) => el.nativeElement.textContent.trim());
-    expect(chips).toEqual(['JavaScript', 'SQL', 'Git', '+2 more']);
+    expect(reqs).toEqual(['JavaScript', 'SQL']);
+    expect(text()).toContain('+3 more requirements');
   });
 
-  it('filters by search text and by department', async () => {
+  it('counts IT and IT Department as one department', async () => {
+    await render([
+      posting({}),
+      posting({ id: 2, title: 'QA Tester', department: 'IT Department' }),
+      posting({ id: 3, title: 'HR Associate', department: 'HR' }),
+    ]);
+    const labels = fixture.debugElement
+      .queryAll(By.css('.chips button'))
+      .map((b) => b.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    expect(labels).toEqual(['All 3', 'HR 1', 'IT 2']);
+
+    click(chip('IT'));
+    expect(titles()).toEqual(['Software Developer', 'QA Tester']);
+    expect(text()).toContain('IT · 2');
+  });
+
+  it('shows the busiest five departments and puts the rest under More', async () => {
+    // Seven departments; A and B have the most roles, G only one.
+    const names = ['A', 'A', 'B', 'B', 'C', 'D', 'E', 'F', 'G'];
+    await render(
+      names.map((d, i) =>
+        posting({ id: i + 1, title: `Role ${i + 1}`, department: `Dept ${d}` }),
+      ),
+    );
+    const chips = () =>
+      fixture.debugElement
+        .queryAll(By.css('.chips button'))
+        .map((b) => b.nativeElement.textContent.replace(/\s+/g, ' ').trim());
+    expect(chips()).toHaveLength(1 + CHIPS_SHOWN); // All + five
+    const menu = fixture.debugElement.query(By.css('.chips__more select'))
+      .nativeElement as HTMLSelectElement;
+    const options = Array.from(menu.options).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['More (2)', 'Dept F (1)', 'Dept G (1)']);
+
+    // Picking from More filters and shows it as a chip.
+    menu.value = 'dept g';
+    menu.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Role 9']);
+    expect(chips()).toContain('Dept G 1');
+    expect(menu.value).toBe('');
+  });
+
+  it('filters by search text and department, and All shows everything', async () => {
     await render([
       posting({}),
       posting({
@@ -94,43 +177,94 @@ describe('Careers page', () => {
         department: 'HR',
         location: 'Manila',
       }),
-      posting({
-        id: 3,
-        title: 'QA Tester',
-        department: 'IT',
-        location: 'Manila',
-      }),
+      posting({ id: 3, title: 'QA Tester', location: 'Manila' }),
     ]);
 
-    const search = fixture.debugElement.query(
-      By.css('input[type=search]'),
-    ).nativeElement;
-    search.value = 'manila';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+    search('manila');
     expect(titles()).toEqual(['HR Associate', 'QA Tester']);
 
-    const hr = fixture.debugElement
-      .queryAll(By.css('.departments button'))
-      .find((b) => b.nativeElement.textContent.trim() === 'HR')!;
-    hr.nativeElement.click();
-    fixture.detectChanges();
+    click(chip('HR'));
     expect(titles()).toEqual(['HR Associate']);
+    expect(chip('HR').getAttribute('aria-pressed')).toBe('true');
+
+    click(chip('All'));
+    expect(titles()).toEqual(['HR Associate', 'QA Tester']);
+  });
+
+  it('searches requirements too', async () => {
+    await render([
+      posting({}),
+      posting({ id: 2, title: 'Designer', requirements: 'Figma' }),
+    ]);
+    search('figma');
+    expect(titles()).toEqual(['Designer']);
+  });
+
+  it('sorts newest first, or by title', async () => {
+    await render([
+      posting({ id: 1, title: 'Older', created_at: '2026-10-01T00:00:00Z' }),
+      posting({ id: 2, title: 'Newer', created_at: '2026-11-01T00:00:00Z' }),
+    ]);
+    expect(titles()).toEqual(['Newer', 'Older']);
+
+    const sort = fixture.debugElement.query(By.css('.sort select'))
+      .nativeElement as HTMLSelectElement;
+    sort.value = 'title';
+    sort.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(titles()).toEqual(['Newer', 'Older'].sort());
+  });
+
+  it('shows ten roles a page', async () => {
+    await render(
+      Array.from({ length: 12 }, (_, i) =>
+        posting({ id: i + 1, title: `Role ${i + 1}` }),
+      ),
+    );
+    expect(titles()).toHaveLength(10);
+    expect(text()).toContain('Showing 1–10 of 12');
   });
 
   it('says when nothing matches and can clear the filters', async () => {
     await render([posting({})]);
-    const search = fixture.debugElement.query(
-      By.css('input[type=search]'),
-    ).nativeElement;
-    search.value = 'astronaut';
-    search.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
+    search('astronaut');
     expect(text()).toContain('No roles match.');
 
-    fixture.debugElement.query(By.css('.no-match .link')).nativeElement.click();
-    fixture.detectChanges();
+    click(fixture.debugElement.query(By.css('.empty .link')).nativeElement);
     expect(titles()).toEqual(['Software Developer']);
+  });
+
+  it("shows a signed-in applicant's applications beside the roles", async () => {
+    await render(
+      [posting({}), posting({ id: 2, title: 'HR Associate' })],
+      [
+        {
+          id: 9,
+          job_posting_id: 1,
+          posting_title: 'Software Developer',
+          posting_department: 'IT',
+          posting_location: 'Manila',
+          posting_description: 'About the role.',
+          posting_requirements: 'Angular\nTypeScript',
+          posting_salary_min: null,
+          posting_salary_max: null,
+          posting_employment_type: null,
+          posting_work_setup: null,
+          submitted_at: '2026-11-01T00:00:00Z',
+          status: ApplicantStatus.INTERVIEW,
+          can_respond: false,
+          next_interview: null,
+          offer_responded_at: null,
+        },
+      ],
+    );
+    expect(text()).toContain('Applied · Interview');
+    expect(text()).toContain('1 sent · 1 at interview');
+  });
+
+  it('asks signed-out visitors to sign in to track applications', async () => {
+    await render([posting({})]);
+    expect(text()).toContain('Track your applications');
   });
 
   it('shows a friendly message when nothing is open', async () => {

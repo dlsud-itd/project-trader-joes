@@ -35,79 +35,106 @@
       </select>
     </label>
 
-    @if (canFilterMine()) {
-      <label class="toggle">
-        <input type="checkbox" formControlName="assignedOnly" />
-        <span>My postings</span>
-      </label>
-    }
-
     <ng-content />
   </div>
 
-  <div class="row" role="group" aria-label="Filter and sort">
-    <label class="select">
-      <span>Stage</span>
-      <select formControlName="stage">
-        <option [ngValue]="null">All stages</option>
-        @for (stage of stages; track stage) {
-          <option [ngValue]="stage">{{ stage }}</option>
-        }
-      </select>
-    </label>
+  <!-- Fit chips (from the page) on the left; stage, sort, and filters on
+       the right, all the same height so they line up on one row. -->
+  <div class="row row--compact" role="group" aria-label="Filter and sort">
+    <ng-content select="[toolbarStart]" />
 
-    <label class="select">
-      <span>Applied</span>
-      <select formControlName="applied">
-        @for (option of appliedOptions; track option) {
-          <option [ngValue]="option">{{ appliedLabel[option] }}</option>
-        }
-      </select>
-    </label>
+    <!-- One group that stays on the right even when it wraps, so the More
+         filters panel (which opens leftward) always has room. -->
+    <div class="row__end">
+      <label class="select">
+        <span>Stage</span>
+        <select formControlName="stage">
+          <option [ngValue]="null">All stages</option>
+          @for (stage of stages; track stage) {
+            <option [ngValue]="stage">{{ stage }}</option>
+          }
+        </select>
+      </label>
 
-    <label class="select">
-      <span>Resume</span>
-      <select formControlName="resume">
-        @for (option of resumeOptions; track option) {
-          <option [ngValue]="option">{{ resumeLabel[option] }}</option>
-        }
-      </select>
-    </label>
+      <label class="select">
+        <span>Sort by</span>
+        <select formControlName="sort">
+          @for (option of sortOptions; track option) {
+            <option [ngValue]="option">{{ sortLabel[option] }}</option>
+          }
+        </select>
+      </label>
 
-    <label class="select">
-      <span>My rating</span>
-      <select formControlName="review">
-        @for (option of reviewOptions; track option) {
-          <option [ngValue]="option">{{ reviewLabel[option] }}</option>
-        }
-      </select>
-    </label>
+      <details class="more">
+        <summary class="more__button">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <path
+              d="M2 4h12M4.5 8h7M7 12h2"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
+          More filters
+          @if (moreCount()) {
+            <span class="more__count">{{ moreCount() }}</span>
+          }
+        </summary>
+        <div class="more__panel">
+          <label class="field">
+            <span>Applied</span>
+            <select formControlName="applied">
+              @for (option of appliedOptions; track option) {
+                <option [ngValue]="option">{{ appliedLabel[option] }}</option>
+              }
+            </select>
+          </label>
 
-    <label class="select">
-      <span>Sort by</span>
-      <select formControlName="sort">
-        @for (option of sortOptions; track option) {
-          <option [ngValue]="option">{{ sortLabel[option] }}</option>
-        }
-      </select>
-    </label>
+          <label class="field">
+            <span>Resume</span>
+            <select formControlName="resume">
+              @for (option of resumeOptions; track option) {
+                <option [ngValue]="option">{{ resumeLabel[option] }}</option>
+              }
+            </select>
+          </label>
 
-    <label class="select">
-      <span>Then by</span>
-      <select formControlName="thenBy">
-        <option [ngValue]="null">Nothing</option>
-        @for (option of thenByOptions(); track option) {
-          <option [ngValue]="option">{{ sortLabel[option] }}</option>
-        }
-      </select>
-    </label>
+          <label class="field">
+            <span>Review</span>
+            <select formControlName="review">
+              @for (option of reviewOptions; track option) {
+                <option [ngValue]="option">{{ reviewLabel[option] }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Then sort by</span>
+            <select formControlName="thenBy">
+              <option [ngValue]="null">Nothing</option>
+              @for (option of thenByOptions(); track option) {
+                <option [ngValue]="option">{{ sortLabel[option] }}</option>
+              }
+            </select>
+          </label>
+        </div>
+      </details>
+    </div>
+
+    @for (chip of chips(); track chip.key) {
+      <button
+        class="active-chip"
+        type="button"
+        [attr.aria-label]="'Remove filter ' + chip.label"
+        (click)="removeFilter(chip.key)"
+      >
+        {{ chip.label }}
+        <span aria-hidden="true">×</span>
+      </button>
+    }
 
     @if (activeCount()) {
-      <button
-        class="tf-btn tf-btn--ghost tf-btn--sm clear"
-        type="button"
-        (click)="clear()"
-      >
+      <button class="clear" type="button" (click)="clear()">
         Clear filters ({{ activeCount() }})
       </button>
     }

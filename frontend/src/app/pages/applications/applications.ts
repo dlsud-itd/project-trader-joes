@@ -6,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  linkedSignal,
   OnInit,
   signal,
   untracked,
@@ -27,16 +28,18 @@ import {
   ApplicationRow,
   ApplicationsService,
   KanbanStage,
+  RejectReason,
+  waitingDays,
   StageUpdate,
+  BulkMoveResult,
+  BulkMoveService,
 } from '../../core/applications';
 import { UserRole } from '../../core/auth/auth.models';
+import { ScheduleInterviewResponse } from '../../core/interviews';
 import { AuthService } from '../../core/auth/auth.service';
-import {
-  JobAssignmentWithUser,
-  JobAssignmentsService,
-} from '../../core/job-assignments';
 import { FitScoreBadge } from '../../shared/fit-score-badge';
 import { RatingAverageBadge } from '../../shared/rating-average';
+import { Pager, pageOf } from '../../shared/pager';
 import {
   ApplicantCompare,
   COMPARE_PARAM,
@@ -62,22 +65,12 @@ import {
 import { ApplicationsBoard, StageMove } from './applications-board';
 import { ApplicationsView, VIEW_PARAM } from './applications-view';
 import { initials } from './initials';
+import { ScheduleQueue, ScheduleQueueResult } from './schedule-queue';
+import { ViewPurpose } from './view-purpose';
 import { ViewToggle } from './view-toggle';
 
 /** Quick filters: every applicant, a fit tier, or not scored yet. */
 export type FitFilter = 'all' | FitTier | 'unscored';
-
-/** The posting ids a recruiter is assigned to, from every assignment. */
-export function assignedPostingIds(
-  assignments: readonly JobAssignmentWithUser[],
-  userId: number,
-): ReadonlySet<number> {
-  return new Set(
-    assignments
-      .filter((a: JobAssignmentWithUser) => a.user_id === userId)
-      .map((a: JobAssignmentWithUser) => a.job_posting_id),
-  );
-}
 
 /** Shown when a stage change could not be saved; the card moves back. */
 export const moveFailedMessage = ({ row, stage }: StageMove): string =>
@@ -90,6 +83,9 @@ export function fitGroup(row: ApplicationRow): Exclude<FitFilter, 'all'> {
   if (!isScored || s?.fit_score == null) return 'unscored';
   return fitTier(s.fit_score);
 }
+
+/** Rows per page in the List view. */
+const LIST_PAGE_SIZE = 20;
 
 const LOAD_FAILED_MESSAGE = 'Could not load applicants.';
 export const SCORE_FAILED_MESSAGE = 'Could not score this resume. Try again.';
@@ -107,6 +103,11 @@ export const NO_RESUME_MESSAGE =
  */
 @Component({
   selector: 'app-applications',
+  host: {
+    '[style.--stuck-bottom.px]': 'stuckBottom()',
+    // The compare bar floats at the bottom; the detail panel ends above it.
+    '[class.has-picks]': 'picked().length > 0',
+  },
   imports: [
     DatePipe,
     NgTemplateOutlet,
@@ -115,7 +116,10 @@ export const NO_RESUME_MESSAGE =
     ApplicantCompare,
     ApplicantDetail,
     ApplicationsBoard,
+    Pager,
+    ScheduleQueue,
     SearchToolbar,
+    ViewPurpose,
     ViewToggle,
   ],
   templateUrl: './applications.html',
@@ -124,12 +128,19 @@ export const NO_RESUME_MESSAGE =
 export class Applications implements OnInit {
   private readonly applicationsApi = inject(ApplicationsService);
   private readonly screeningsApi = inject(AiScreeningsService);
-  private readonly assignmentsApi = inject(JobAssignmentsService);
+  private readonly bulkApi = inject(BulkMoveService);
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly detail = viewChild<ElementRef<HTMLElement>>('detail');
+  private readonly stuck = viewChild<ElementRef<HTMLElement>>('stuck');
+  private readonly scheduleQueue = viewChild(ScheduleQueue);
+  /**
+   * Where the sticky title and filters end, from the top of the window.
+   * The column row and the side panel stick just below it.
+   */
+  protected readonly stuckBottom = signal(0);
 
   protected readonly ApplicationsView = ApplicationsView;
   protected readonly view = toSignal(
@@ -142,16 +153,19 @@ export class Applications implements OnInit {
     ),
     { initialValue: ApplicationsView.LIST },
   );
-  /** Only managers move applicants; recruiters see the board read-only. */
-  protected readonly canMove = computed(() =>
+  /**
+   * Managers and recruiters both move applicants. Recruiters only see the
+   * postings they are assigned to, and the API checks that too.
+   */
+  protected readonly canMove = computed(
+    () =>
+      this.auth.hasRole(UserRole.MANAGER) ||
+      this.auth.hasRole(UserRole.RECRUITER),
+  );
+  /** Making an offer is the recruitment manager's call. */
+  protected readonly canOffer = computed(() =>
     this.auth.hasRole(UserRole.MANAGER),
   );
-  /** Recruiters can narrow the list to their assigned postings. */
-  protected readonly isRecruiter = computed(() =>
-    this.auth.hasRole(UserRole.RECRUITER),
-  );
-  /** The recruiter's posting ids; null until loaded, and for managers. */
-  protected readonly assigned = signal<ReadonlySet<number> | null>(null);
   /** Applications with a stage change still saving. */
   protected readonly moving = signal<ReadonlySet<number>>(new Set());
 
@@ -186,6 +200,16 @@ export class Applications implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   /** Why the last Score / Re-score could not run (not a failed screening). */
   protected readonly actionError = signal<string | null>(null);
+  /** True while a manager's bulk move is saving. */
+  protected readonly isBulkMoving = signal(false);
+  /** Scores made before a manager changed the posting's requirements. */
+  protected readonly outdatedCount = computed(
+    () =>
+      this.rows().filter((r: ApplicationRow) => r.screening_outdated).length,
+  );
+  protected readonly isRescoring = signal(false);
+  /** What a bulk move did, e.g. "Moved 4 to Rejected. 1 couldn't move: …". */
+  protected readonly bulkNotice = signal<string | null>(null);
   /** Search, filters, and sort from the toolbar. */
   protected readonly search = signal<ApplicantQuery>(DEFAULT_QUERY);
   protected readonly filter = signal<FitFilter>('all');
@@ -198,10 +222,9 @@ export class Applications implements OnInit {
   /** Rows matching the search and filters, before the fit filter. */
   private readonly searched = computed(() => {
     const query = this.search();
-    const assigned = this.assigned();
     const now = new Date();
     return this.rows().filter((r: ApplicationRow) =>
-      matchesQuery(r, query, now, assigned),
+      matchesQuery(r, query, now),
     );
   });
 
@@ -228,6 +251,10 @@ export class Applications implements OnInit {
     ] satisfies { id: FitFilter; label: string; count: number }[];
   });
 
+  /** The shown applicants' ids, so the profile can step to the next one. */
+  protected readonly visibleIds = computed(() =>
+    this.visible().map((row: ApplicationRow) => row.id),
+  );
   protected readonly visible = computed(() => {
     const f = this.filter();
     const list = this.searched().filter(
@@ -237,11 +264,22 @@ export class Applications implements OnInit {
     return sortApplications(list, [sort, thenBy]);
   });
 
+  protected readonly pageSize = LIST_PAGE_SIZE;
+  /** The List view's page; back to 1 whenever the matches change. */
+  protected readonly page = linkedSignal({
+    source: () => [this.search(), this.filter()],
+    computation: () => 1,
+  });
+  protected readonly pageRows = computed(() =>
+    pageOf(this.visible(), this.page(), LIST_PAGE_SIZE),
+  );
+
   protected readonly selected = computed(
     () => this.rows().find((r) => r.id === this.selectedId()) ?? null,
   );
 
   protected readonly initials = initials;
+  protected readonly waitingDays = waitingDays;
 
   /** The filter params last applied, so switching views keeps your edits. */
   private appliedParamsKey = '';
@@ -253,11 +291,22 @@ export class Applications implements OnInit {
       const ids = this.compareIds();
       if (ids.length) untracked(() => this.picked.set(ids));
     });
+    // The filters wrap onto more rows on narrow screens, so measure them.
+    effect((onCleanup) => {
+      const el = this.stuck()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() =>
+        this.stuckBottom.set(
+          (parseFloat(getComputedStyle(el).top) || 0) + el.offsetHeight,
+        ),
+      );
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
+    });
   }
 
   ngOnInit(): void {
     this.followFilterLinks();
-    this.loadAssignments();
     this.load();
   }
 
@@ -275,27 +324,8 @@ export class Applications implements OnInit {
         this.appliedParamsKey = key;
         const query = queryFromParams(params, this.search());
         if (!query) return;
-        // Only recruiters have a "My postings" filter.
-        this.search.set({
-          ...query,
-          assignedOnly: query.assignedOnly && this.isRecruiter(),
-        });
+        this.search.set(query);
         this.filter.set('all');
-      });
-  }
-
-  /** Recruiters' own postings, for the "My postings" filter. */
-  private loadAssignments(): void {
-    const user = this.auth.user();
-    if (!user || !this.isRecruiter()) return;
-    this.assignmentsApi
-      .list()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (list: JobAssignmentWithUser[]) =>
-          this.assigned.set(assignedPostingIds(list, user.id)),
-        // Without the list, "My postings" just doesn't narrow anything.
-        error: () => this.assigned.set(null),
       });
   }
 
@@ -353,7 +383,7 @@ export class Applications implements OnInit {
     this.setScoring(row.id, true);
 
     this.screeningsApi
-      .screenOrRetry(row.id, row.screening !== null)
+      .screenOrRetry(row.id, row.screening !== null, !!row.screening_outdated)
       .pipe(
         finalize(() => this.setScoring(row.id, false)),
         takeUntilDestroyed(this.destroyRef),
@@ -362,7 +392,9 @@ export class Applications implements OnInit {
         next: (screening: AiScreening) =>
           this.rows.update((rows: ApplicationRow[]) =>
             rows.map((r: ApplicationRow) =>
-              r.id === row.id ? { ...r, screening } : r,
+              r.id === row.id
+                ? { ...r, screening, screening_outdated: false }
+                : r,
             ),
           ),
         error: (err: unknown) =>
@@ -437,8 +469,73 @@ export class Applications implements OnInit {
    * Moves the card straight away, then saves the new stage. If saving
    * fails, the card goes back to where it was and the error is shown.
    */
+  /**
+   * Moves several applicants at once (managers). The cards move when the
+   * server answers; anyone it couldn't move stays put and is listed.
+   */
+  protected bulkMove(
+    rows: ApplicationRow[],
+    stage: KanbanStage,
+    reason: RejectReason | null = null,
+  ): void {
+    if (this.isBulkMoving()) return;
+    this.isBulkMoving.set(true);
+    this.actionError.set(null);
+    this.bulkNotice.set(null);
+    this.bulkApi
+      .move(
+        rows.map((r: ApplicationRow) => r.id),
+        stage,
+        reason,
+      )
+      .pipe(
+        finalize(() => this.isBulkMoving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (results: BulkMoveResult[]) => {
+          for (const r of results) {
+            if (r.ok) this.setStage(r.id, r.kanban_stage);
+          }
+          const failed = results.filter(
+            (r): r is Extract<BulkMoveResult, { ok: false }> => !r.ok,
+          );
+          const moved = results.length - failed.length;
+          const name = (id: number) =>
+            rows.find((r: ApplicationRow) => r.id === id)?.full_name ??
+            `#${id}`;
+          const parts = [`Moved ${moved} to ${stage}.`];
+          if (failed.length) {
+            parts.push(
+              `${failed.length} couldn't move: ` +
+                failed.map((f) => `${name(f.id)} (${f.error})`).join('; '),
+            );
+          }
+          this.bulkNotice.set(parts.join(' '));
+          // Into Interview: schedule each one now, in board order.
+          if (stage === KanbanStage.INTERVIEW) {
+            const movedIds = new Set(
+              results.filter((r) => r.ok).map((r) => r.id),
+            );
+            this.scheduleQueue()?.start(
+              rows.filter(
+                (r: ApplicationRow) => movedIds.has(r.id) && !r.next_interview,
+              ),
+            );
+          }
+        },
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(
+              err,
+              'Could not move the selected applicants. Try again.',
+            ),
+          ),
+      });
+  }
+
   protected moveStage(move: StageMove): void {
-    const { row, stage } = move;
+    const { row, stage, reason } = move;
     if (this.moving().has(row.id)) return;
     this.actionError.set(null);
     const previous = row.kanban_stage;
@@ -446,7 +543,7 @@ export class Applications implements OnInit {
     this.moving.update((ids: ReadonlySet<number>) => toggle(ids, row.id, true));
 
     this.applicationsApi
-      .updateStage(row.id, stage)
+      .updateStage(row.id, stage, reason)
       .pipe(
         finalize(() =>
           this.moving.update((ids: ReadonlySet<number>) =>
@@ -463,6 +560,64 @@ export class Applications implements OnInit {
           this.actionError.set(apiErrorMessage(err, moveFailedMessage(move)));
         },
       });
+  }
+
+  /** The board booked an interview: the API moved them to Interview. */
+  /**
+   * Managers: rescore everyone whose posting requirements changed. It runs
+   * in the background; the list reloads a little later to show new scores.
+   */
+  protected rescoreOutdated(): void {
+    if (this.isRescoring()) return;
+    this.isRescoring.set(true);
+    this.actionError.set(null);
+    this.screeningsApi
+      .rescoreOutdated()
+      .pipe(
+        finalize(() => this.isRescoring.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: ({ message, queued }) => {
+          this.bulkNotice.set(
+            queued
+              ? `${message} New scores show up here as they finish; refresh in a minute.`
+              : 'Nothing to rescore right now.',
+          );
+          // Hidden until the reload says otherwise, so it isn't pressed twice.
+          this.rows.update((rows: ApplicationRow[]) =>
+            rows.map((r: ApplicationRow) => ({
+              ...r,
+              screening_outdated: false,
+            })),
+          );
+        },
+        error: (err: unknown) =>
+          this.actionError.set(
+            apiErrorMessage(err, 'Could not start rescoring. Try again.'),
+          ),
+      });
+  }
+
+  /** The scheduling walkthrough ended: add how it went to the notice. */
+  protected scheduleDone({ scheduled, left }: ScheduleQueueResult): void {
+    const result = left
+      ? `${scheduled} scheduled; ${left} still ${left === 1 ? 'needs' : 'need'} a time (use Schedule on the card).`
+      : `All ${scheduled} scheduled.`;
+    this.bulkNotice.update((n: string | null) =>
+      n ? `${n} ${result}` : result,
+    );
+  }
+
+  protected onInterviewScheduled(
+    id: number,
+    { kanban_stage, interview }: ScheduleInterviewResponse,
+  ): void {
+    this.rows.update((rows: ApplicationRow[]) =>
+      rows.map((r: ApplicationRow) =>
+        r.id === id ? { ...r, kanban_stage, next_interview: interview } : r,
+      ),
+    );
   }
 
   private setStage(id: number, stage: KanbanStage): void {

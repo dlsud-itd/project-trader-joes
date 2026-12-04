@@ -10,6 +10,7 @@ import { User, UserRole } from './auth.models';
 import { AuthService } from './auth.service';
 
 const LOGIN_URL = `${environment.apiUrl}/auth/login`;
+const ME_URL = `${environment.apiUrl}/auth/me`;
 const REGISTER_APPLICANT_URL = `${environment.apiUrl}/auth/register-applicant`;
 const TOKEN_KEY = 'talentflow.token';
 const FAKE_TOKEN = 'abc';
@@ -51,6 +52,23 @@ describe('AuthService', () => {
     auth.login({ email: user.email, password: VALID_PASSWORD }).subscribe();
     http.expectOne(LOGIN_URL).flush({ token: FAKE_TOKEN, user });
   }
+
+  it('restores a refreshed session with one request for all callers', () => {
+    localStorage.setItem(TOKEN_KEY, FAKE_TOKEN);
+    const restored = TestBed.runInInjectionContext(() => new AuthService());
+    const answers: boolean[] = [];
+    // Two guards and the careers header ask at the same time.
+    for (let i = 0; i < 3; i++) {
+      restored
+        .restoreSession()
+        .subscribe((isSignedIn: boolean) => answers.push(isSignedIn));
+    }
+
+    http.expectOne(ME_URL).flush(manager);
+
+    expect(answers).toEqual([true, true, true]);
+    expect(restored.user()).toEqual(manager);
+  });
 
   it('saves the token after login', () => {
     signIn();
@@ -98,6 +116,7 @@ describe('AuthService', () => {
       password: 'Password123',
       first_name: 'Ana',
       last_name: 'Cruz',
+      accepted_privacy: true,
     };
     auth.registerApplicant(body).subscribe();
 
@@ -107,5 +126,26 @@ describe('AuthService', () => {
       message: 'Account created successfully.',
       user: { ...manager, role: UserRole.APPLICANT },
     });
+  });
+
+  it('keeps the new token after changing the password', () => {
+    signIn();
+    auth.changePassword('OldPass123', 'NewPass123').subscribe();
+    http
+      .expectOne(`${environment.apiUrl}/auth/change-password`)
+      .flush({ message: 'Password changed.', token: 'fresh-token' });
+
+    expect(auth.token()).toBe('fresh-token');
+    expect(localStorage.getItem(TOKEN_KEY)).toBe('fresh-token');
+  });
+
+  it('knows when the email is confirmed, after re-reading the user', () => {
+    signIn();
+    expect(auth.isEmailConfirmed()).toBe(false);
+    auth.refreshUser().subscribe();
+    http
+      .expectOne(ME_URL)
+      .flush({ ...manager, email_verified_at: '2026-12-04T00:00:00Z' });
+    expect(auth.isEmailConfirmed()).toBe(true);
   });
 });

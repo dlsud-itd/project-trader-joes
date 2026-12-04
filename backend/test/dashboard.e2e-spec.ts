@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
 import { DB, type Database } from '../src/database/database.module.js';
 import { applications, jobPostings, users } from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 type AuthHeader = { Authorization: string };
 
@@ -92,7 +93,13 @@ describe('Dashboard (e2e)', () => {
   const apply = async (postingId: number, email: string) => {
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: postingId, full_name: 'E2E Dash', email })
+      .set(await applicantAuth(app, email))
+      .send({
+        job_posting_id: postingId,
+        accepted_privacy: true,
+        full_name: 'E2E Dash',
+        email,
+      })
       .expect(201);
     return body.application.id as number;
   };
@@ -134,6 +141,7 @@ describe('Dashboard (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     applicant = (await signIn(applicantEmail, 'Password123')).header;
@@ -199,6 +207,7 @@ describe('Dashboard (e2e)', () => {
     await db
       .delete(users)
       .where(inArray(users.email, [applicantEmail, newRecruiterEmail]));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 

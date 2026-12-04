@@ -7,7 +7,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { JobPosting, JobPostingStatus } from '../../core/job-postings';
+import {
+  EmploymentType,
+  JobPosting,
+  JobPostingStatus,
+  WorkSetup,
+} from '../../core/job-postings';
 import { PostingForm } from './posting-form';
 
 const API = `${environment.apiUrl}/job-postings`;
@@ -19,6 +24,10 @@ const existing: JobPosting = {
   location: 'Cavite',
   description: 'Develop and maintain software applications.',
   requirements: 'JavaScript\nSQL',
+  salary_min: null,
+  salary_max: null,
+  employment_type: null,
+  work_setup: null,
   status: JobPostingStatus.OPEN,
   created_by: 1,
   created_at: '2026-10-23T00:00:00Z',
@@ -92,6 +101,10 @@ describe('Posting form', () => {
       location: 'Makati',
       description: 'Plan and run manual and automated tests.',
       requirements: 'Test planning\nCypress',
+      salary_min: null,
+      salary_max: null,
+      employment_type: null,
+      work_setup: null,
       status: JobPostingStatus.OPEN,
     });
     req.flush({ message: 'ok', job_posting: { ...existing, id: 9 } });
@@ -99,6 +112,79 @@ describe('Posting form', () => {
     expect(navigate).toHaveBeenCalledWith(['/postings'], {
       queryParams: { saved: 9, action: 'created' },
     });
+  });
+
+  it('sends pay, job type, and work setup, and previews them', async () => {
+    await render();
+    set('title', 'QA Tester');
+    set('department', 'IT');
+    set('location', 'Makati');
+    set('description', 'Plan and run manual and automated tests.');
+    page['form'].controls.requirements.setValue('Test planning');
+    set('salary_min', '25000');
+    set('salary_max', '35000');
+    page['form'].controls.employment_type.setValue(EmploymentType.FULL_TIME);
+    page['form'].controls.work_setup.setValue(WorkSetup.HYBRID);
+    fixture.detectChanges();
+    const preview = fixture.debugElement.query(By.css('.tf-job'))
+      .nativeElement as HTMLElement;
+    expect(preview.textContent).toContain('₱25,000 – ₱35,000 a month');
+    expect(preview.textContent).toContain('Full-time');
+    expect(preview.textContent).toContain('Hybrid');
+    submit();
+
+    const req = http.expectOne(API);
+    expect(req.request.body).toMatchObject({
+      salary_min: 25000,
+      salary_max: 35000,
+      employment_type: 'Full-time',
+      work_setup: 'Hybrid',
+    });
+    req.flush({ message: 'ok', job_posting: { ...existing, id: 9 } });
+    await fixture.whenStable();
+  });
+
+  it('refuses a pay range that is the wrong way round', async () => {
+    await render();
+    set('salary_min', '40000');
+    set('salary_max', '30000');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'the same as or more than the lowest pay',
+    );
+    expect(page['form'].hasError('payRange')).toBe(true);
+    submit();
+    http.expectNone(API);
+  });
+
+  it('takes requirements one per line and tidies pasted lists', async () => {
+    await render();
+    set('title', 'QA Tester');
+    set('department', 'IT');
+    set('location', 'Makati');
+    set('description', 'Plan and run manual and automated tests.');
+    set('requirements', '- Test planning\n\n  2. Cypress  \n• SQL');
+    fixture.detectChanges();
+    expect(
+      fixture.debugElement.queryAll(By.css('.preview__reqs li')).length,
+    ).toBe(3);
+    submit();
+
+    const req = http.expectOne(API);
+    expect(req.request.body.requirements).toBe('Test planning\nCypress\nSQL');
+    req.flush({ message: 'ok', job_posting: { ...existing, id: 9 } });
+    await fixture.whenStable();
+  });
+
+  it('limits requirements to 25 lines', async () => {
+    await render();
+    const lines = Array.from({ length: 26 }, (_, i) => `Skill ${i + 1}`);
+    set('requirements', lines.join('\n'));
+    submit();
+    expect(
+      fixture.debugElement.query(By.css('textarea#requirements + .split'))
+        .nativeElement.textContent,
+    ).toContain('Keep it to 25 requirements or fewer.');
   });
 
   it('updates the live preview as you type', async () => {
@@ -131,6 +217,39 @@ describe('Posting form', () => {
     req.flush({ message: 'ok', job_posting: existing });
     await fixture.whenStable();
     expect(page.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('offers Try again when the posting fails to load', async () => {
+    TestBed.configureTestingModule({
+      imports: [PostingForm],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    fixture = TestBed.createComponent(PostingForm);
+    http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    http.expectOne(API).flush([existing]);
+    http
+      .expectOne(`${API}/7`)
+      .flush({ error: 'Server down' }, { status: 500, statusText: 'Error' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const text = () => fixture.nativeElement.textContent as string;
+    expect(text()).toContain('Server down');
+
+    fixture.debugElement
+      .query(By.css('.tf-alert button'))
+      .triggerEventHandler('click');
+    http.expectOne(`${API}/7`).flush(existing);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(text()).not.toContain('Server down');
+    expect(fixture.debugElement.query(By.css('form'))).not.toBeNull();
   });
 
   it('shows the API error when saving fails', async () => {

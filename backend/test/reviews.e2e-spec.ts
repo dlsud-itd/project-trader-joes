@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
 import { DB, type Database } from '../src/database/database.module.js';
 import { applications, jobPostings, users } from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 type AuthHeader = { Authorization: string };
 
@@ -15,7 +16,6 @@ const RECRUITER = {
   email: 'recruiter@talentflow.dev',
   password: 'Recruiter123!',
 };
-const NOT_ALLOWED = /Only managers and recruiters assigned/;
 
 /**
  * Notes and star ratings (WBS 4.5.2.2). Runs against the database in
@@ -54,8 +54,10 @@ describe('Notes and ratings (e2e)', () => {
   const apply = async (email: string) => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, email))
       .send({
         job_posting_id: postingId,
+        accepted_privacy: true,
         full_name: 'E2E Rated Applicant',
         email,
       })
@@ -92,6 +94,7 @@ describe('Notes and ratings (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     applicant = (await signIn(applicantEmail, 'Password123')).header;
@@ -122,6 +125,7 @@ describe('Notes and ratings (e2e)', () => {
       await db.delete(jobPostings).where(inArray(jobPostings.id, [postingId]));
     }
     await db.delete(users).where(eq(users.email, applicantEmail));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 
@@ -168,16 +172,15 @@ describe('Notes and ratings (e2e)', () => {
         .expect(400);
     });
 
-    it('lets unassigned recruiters read notes but not add (403)', async () => {
-      const { body } = await api().get(notesUrl()).set(recruiter).expect(200);
-      expect(body).toHaveLength(1);
+    it('hides notes from unassigned recruiters (404)', async () => {
+      const { body } = await api().get(notesUrl()).set(recruiter).expect(404);
+      expect(body.error).toBe('Application not found.');
 
-      const denied = await api()
+      await api()
         .post(notesUrl())
         .set(recruiter)
         .send({ body: 'Not my posting.' })
-        .expect(403);
-      expect(denied.body.error).toMatch(NOT_ALLOWED);
+        .expect(404);
     });
 
     it('lets assigned recruiters add notes; newest first', async () => {
@@ -360,7 +363,7 @@ describe('Notes and ratings (e2e)', () => {
       expect(theirs.my_rating).toBeNull();
     });
 
-    it('blocks recruiters again once taken off the posting (403)', async () => {
+    it('hides the application again once taken off the posting (404)', async () => {
       const { body: assignments } = await api()
         .get('/api/job-assignments')
         .set(manager)
@@ -373,14 +376,13 @@ describe('Notes and ratings (e2e)', () => {
         .set(manager)
         .expect(200);
 
-      const { body } = await api().get(ratingUrl()).set(recruiter).expect(200);
-      expect(body.can_review).toBe(false);
-      const denied = await api()
+      await api().get(ratingUrl()).set(recruiter).expect(404);
+      await api()
         .put(ratingUrl())
         .set(recruiter)
         .send({ rating: 4 })
-        .expect(403);
-      expect(denied.body.error).toMatch(NOT_ALLOWED);
+        .expect(404);
+      await api().get(notesUrl()).set(recruiter).expect(404);
     });
   });
 

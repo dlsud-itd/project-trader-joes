@@ -1,157 +1,327 @@
-.head {
-  margin-bottom: 24px;
-
-  h1 {
-    font-size: clamp(26px, 4vw, 32px);
-    letter-spacing: -0.01em;
-  }
-
-  p {
-    margin: 8px 0 0;
-    max-width: 60ch;
-    color: var(--tf-muted);
-  }
-}
-
-.list {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.card {
+/*
+ * Fills the screen under the header, so the page stays put and each column
+ * scrolls its own cards.
+ */
+:host {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
   gap: 16px;
-  padding: 18px 22px;
+  height: calc(100vh - 64px - 56px);
+  min-height: 460px;
+}
+
+.head h1 {
+  font-size: var(--tf-title);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px;
   border: 1px solid var(--tf-line);
   border-radius: var(--tf-radius);
   background: var(--tf-surface);
+}
 
-  &.skeleton {
-    height: 84px;
-    background: linear-gradient(
-        90deg,
-        var(--tf-surface),
-        var(--tf-bg),
-        var(--tf-surface)
-      )
-      0 0 / 200% 100%;
-    animation: shimmer 1.4s linear infinite;
-  }
+.tabs {
+  display: flex;
+  gap: 4px;
 
-  &__main {
-    display: grid;
-    gap: 4px;
-    min-width: 0;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--tf-radius-sm);
+    background: none;
+    color: var(--tf-ink-soft);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
 
-    h2 {
-      font-size: 17px;
-      overflow-wrap: anywhere;
+    &.is-active {
+      background: var(--tf-accent-soft);
+      color: var(--tf-accent-strong);
     }
   }
 
-  &__meta {
-    margin: 0;
-    color: var(--tf-muted);
-    font-size: 14px;
+  &__count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--tf-bg);
+    font-size: 12px;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(280px, 100%);
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-bg);
+  color: var(--tf-muted);
+
+  svg {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
   }
 
-  a {
+  // Beats the app-wide input styles.
+  input,
+  input:hover,
+  input:focus {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    font: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+}
+
+/* ----------------------------------------------------------- board */
+
+.board {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(220px, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+  overflow-x: auto;
+}
+
+/* Neutral columns like the staff board; the dot carries the status colour. */
+.column {
+  --c: var(--tf-muted);
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-bg);
+
+  &.is-offer {
+    --c: var(--tf-success);
+  }
+
+  &.is-interview {
+    --c: var(--tf-amber);
+  }
+
+  &.is-review {
+    --c: var(--tf-accent);
+  }
+
+  &.is-submitted {
+    --c: #2563eb;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 14px 10px;
+    color: var(--tf-ink-soft);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__count {
+    color: var(--tf-muted);
+  }
+
+  /* Only this part scrolls, so the column title stays in view. */
+  &__cards {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    gap: 10px;
+    min-height: 0;
+    margin: 0;
+    padding: 0 10px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  &__none {
+    padding: 12px;
+    color: var(--tf-muted);
+    font-size: 13px;
+    text-align: center;
+  }
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-surface);
+  color: var(--tf-ink);
+  transition: box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: var(--tf-shadow);
+  }
+
+  /* An offer waiting for an answer stands out. */
+  &.is-open-offer {
+    border-color: var(--tf-success);
+    box-shadow: 0 0 0 3px var(--tf-success-soft);
+  }
+
+  /* The top of the card opens the role; the offer buttons sit below it. */
+  &__link {
+    display: grid;
+    gap: 6px;
     color: inherit;
     text-decoration: none;
+    border-radius: var(--tf-radius-sm);
 
-    &:hover {
-      color: var(--tf-accent-strong);
+    &:hover .card__title {
       text-decoration: underline;
     }
   }
-}
 
-/* The status text is always shown, so color is never the only cue. */
-.status {
-  --c: var(--tf-accent-strong);
-  --c-soft: var(--tf-accent-soft);
-
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--c-soft);
-  color: var(--c);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
   }
 
-  &--submitted {
-    --c: var(--tf-ink-soft);
-    --c-soft: var(--tf-bg);
+  &__title {
+    overflow: hidden;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  &--in-progress {
-    --c: var(--tf-amber);
-    --c-soft: var(--tf-amber-soft);
-  }
-
-  &--offer {
-    --c: var(--tf-success);
-    --c-soft: var(--tf-success-soft);
-  }
-
-  &--closed {
-    --c: var(--tf-muted);
-    --c-soft: var(--tf-bg);
-  }
-}
-
-.empty {
-  padding: 48px 24px;
-  border: 1px dashed var(--tf-line);
-  border-radius: var(--tf-radius);
-  background: var(--tf-surface);
-  text-align: center;
-
-  h2 {
-    font-size: 20px;
-  }
-
-  p {
-    margin: 8px 0 20px;
+  &__meta {
     color: var(--tf-muted);
+    font-size: 12.5px;
+  }
+
+  /* What to do next, for offers and interviews. */
+  &__note {
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-bg);
+    color: var(--tf-ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+
+    &--good {
+      display: grid;
+      gap: 2px;
+      background: var(--tf-success-soft);
+      color: var(--tf-ink-soft);
+      font-weight: 500;
+
+      strong {
+        color: var(--tf-success);
+      }
+    }
   }
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+/* After answering an offer: a quiet link-style button to write to the team. */
+.card__contact {
+  justify-self: start;
+  margin-top: 2px;
+  font-size: 12.5px;
 }
 
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
+.offer {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-success-soft);
+
+  &__title {
+    margin: 0;
+    color: var(--tf-success);
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  &__text {
+    margin: 0;
+    color: var(--tf-ink-soft);
+    font-size: 12.5px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+
+    .tf-btn--ghost {
+      background: var(--tf-surface);
+    }
   }
 }
 
-@media (max-width: 640px) {
-  .card {
-    flex-direction: column;
-    align-items: flex-start;
+.notice {
+  &:empty {
+    display: none;
   }
+
+  .tf-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__close {
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+}
+
+/* ------------------------------------------------------- compare offers */
+
+.column__compare {
+  margin: 0 10px 10px;
+  background: var(--tf-surface);
 }

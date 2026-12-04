@@ -8,13 +8,13 @@ import {
   input,
   OnInit,
   signal,
-  viewChild,
   viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
+  FormGroup,
   FormControlName,
   ReactiveFormsModule,
   Validators,
@@ -23,24 +23,81 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, finalize, map, of } from 'rxjs';
 import { apiErrorMessage } from '../../core/api/api-error';
 import {
+  EMPLOYMENT_TYPES,
+  EmploymentType,
+  formatPay,
   JobPosting,
   JobPostingInput,
   JobPostingStatus,
   JobPostingsService,
   PostingLimit,
+  SALARY_LIMIT,
   splitRequirements,
+  WORK_SETUPS,
+  WorkSetup,
 } from '../../core/job-postings';
-import { RequirementsInput } from '../../shared/requirements-input';
 
-type RequirementsError = { required: string } | null;
+/** A whole number of pesos, 0 to the API's limit; empty is fine. */
+const PAY_VALIDATORS = [
+  Validators.min(0),
+  Validators.max(SALARY_LIMIT),
+  Validators.pattern(/^\d+$/),
+];
 
-/** At least one non-blank line. */
-function requirementsRequired(
+/** The top of the pay range can't be below the bottom. */
+function payRangeValid(group: AbstractControl): { payRange: true } | null {
+  const { salary_min, salary_max } = (group as FormGroup).getRawValue() as {
+    salary_min: number | null;
+    salary_max: number | null;
+  };
+  return salary_min !== null &&
+    salary_max !== null &&
+    Number(salary_max) < Number(salary_min)
+    ? { payRange: true }
+    : null;
+}
+
+/** An empty number input gives null or ''; keep only real numbers. */
+function payValue(value: number | string | null): number | null {
+  if (value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+/** List markers pasted from documents: "- ", "* ", "• ", "1. ", "2) ". */
+const LIST_MARKER = /^\s*(?:[-*•]|\d+[.)])\s+/;
+
+/** One requirement per non-blank line, without pasted list markers. */
+function requirementLines(text: string | null | undefined): string[] {
+  return splitRequirements(text)
+    .map((line: string) => line.replace(LIST_MARKER, '').trim())
+    .filter(Boolean);
+}
+
+type RequirementsError = { requirements: string } | null;
+
+/** 1 to 25 lines, each short enough for the AI prompt. */
+function requirementsValid(
   control: AbstractControl<string>,
 ): RequirementsError {
-  return splitRequirements(control.value).length
+  const lines = requirementLines(control.value);
+  if (!lines.length) {
+    return { requirements: 'Add at least one requirement.' };
+  }
+  if (lines.length > PostingLimit.REQUIREMENTS_MAX) {
+    return {
+      requirements: `Keep it to ${PostingLimit.REQUIREMENTS_MAX} requirements or fewer.`,
+    };
+  }
+  const tooLong = lines.findIndex(
+    (line: string) => line.length > PostingLimit.REQUIREMENT_LENGTH_MAX,
+  );
+  return tooLong === -1
     ? null
-    : { required: 'Add at least one requirement.' };
+    : {
+        requirements:
+          `Requirement ${tooLong + 1} is too long. Keep each one under ` +
+          `${PostingLimit.REQUIREMENT_LENGTH_MAX} characters.`,
+      };
 }
 
 /**
@@ -49,7 +106,7 @@ function requirementsRequired(
  */
 @Component({
   selector: 'app-posting-form',
-  imports: [ReactiveFormsModule, RouterLink, RequirementsInput],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './posting-form.html',
   styleUrl: './posting-form.scss',
 })
@@ -62,6 +119,9 @@ export class PostingForm implements OnInit {
   readonly id = input<string>();
 
   protected readonly limit = PostingLimit;
+  protected readonly salaryLimit = SALARY_LIMIT;
+  protected readonly employmentTypes = EMPLOYMENT_TYPES;
+  protected readonly workSetups = WORK_SETUPS;
   protected readonly status = JobPostingStatus;
   protected readonly isEditing = computed(() => this.id() !== undefined);
   protected readonly isLoading = signal(false);
@@ -71,48 +131,55 @@ export class PostingForm implements OnInit {
   protected readonly original = signal<JobPosting | null>(null);
   protected readonly departments = signal<string[]>([]);
 
-  protected readonly form = inject(FormBuilder).nonNullable.group({
-    title: [
-      '',
-      {
-        validators: [
-          Validators.required,
-          Validators.minLength(PostingLimit.TITLE_MIN),
-          Validators.maxLength(PostingLimit.TITLE_MAX),
-        ],
-      },
-    ],
-    department: [
-      '',
-      {
-        validators: [
-          Validators.required,
-          Validators.maxLength(PostingLimit.DEPARTMENT_MAX),
-        ],
-      },
-    ],
-    location: [
-      '',
-      {
-        validators: [
-          Validators.required,
-          Validators.maxLength(PostingLimit.LOCATION_MAX),
-        ],
-      },
-    ],
-    description: [
-      '',
-      {
-        validators: [
-          Validators.required,
-          Validators.minLength(PostingLimit.DESCRIPTION_MIN),
-          Validators.maxLength(PostingLimit.DESCRIPTION_MAX),
-        ],
-      },
-    ],
-    requirements: ['', { validators: [requirementsRequired] }],
-    status: [JobPostingStatus.OPEN],
-  });
+  protected readonly form = inject(FormBuilder).nonNullable.group(
+    {
+      title: [
+        '',
+        {
+          validators: [
+            Validators.required,
+            Validators.minLength(PostingLimit.TITLE_MIN),
+            Validators.maxLength(PostingLimit.TITLE_MAX),
+          ],
+        },
+      ],
+      department: [
+        '',
+        {
+          validators: [
+            Validators.required,
+            Validators.maxLength(PostingLimit.DEPARTMENT_MAX),
+          ],
+        },
+      ],
+      location: [
+        '',
+        {
+          validators: [
+            Validators.required,
+            Validators.maxLength(PostingLimit.LOCATION_MAX),
+          ],
+        },
+      ],
+      description: [
+        '',
+        {
+          validators: [
+            Validators.required,
+            Validators.minLength(PostingLimit.DESCRIPTION_MIN),
+            Validators.maxLength(PostingLimit.DESCRIPTION_MAX),
+          ],
+        },
+      ],
+      requirements: ['', { validators: [requirementsValid] }],
+      salary_min: [null as number | null, { validators: PAY_VALIDATORS }],
+      salary_max: [null as number | null, { validators: PAY_VALIDATORS }],
+      employment_type: [null as EmploymentType | null],
+      work_setup: [null as WorkSetup | null],
+      status: [JobPostingStatus.OPEN],
+    },
+    { validators: [payRangeValid] },
+  );
 
   /** Drives the live preview. */
   protected readonly value = toSignal(this.form.valueChanges, {
@@ -122,9 +189,13 @@ export class PostingForm implements OnInit {
     const merged = { ...this.form.getRawValue(), ...this.value() };
     return {
       ...merged,
-      requirements: splitRequirements(merged.requirements),
+      requirements: requirementLines(merged.requirements),
+      pay: formatPay(payValue(merged.salary_min), payValue(merged.salary_max)),
     };
   });
+  protected readonly requirementCount = computed(
+    () => this.preview().requirements.length,
+  );
   protected readonly descriptionLength = computed(
     () => (this.value().description ?? '').trim().length,
   );
@@ -134,14 +205,29 @@ export class PostingForm implements OnInit {
   private readonly fieldElements = viewChildren(FormControlName, {
     read: ElementRef<HTMLElement>,
   });
-  private readonly requirementsInput = viewChild(RequirementsInput);
 
   private isSaved = false;
 
   ngOnInit(): void {
     this.loadDepartments();
+    this.retryLoad();
+  }
+
+  /** Loads the posting being edited; also "Try again" after a failure. */
+  retryLoad(): void {
     const id = this.id();
     if (id !== undefined) this.loadPosting(Number(id));
+  }
+
+  /** The pay range is the wrong way round, once either end was touched. */
+  protected hasPayRangeError(): boolean {
+    const { salary_min, salary_max } = this.form.controls;
+    const isTouched =
+      salary_min.touched ||
+      salary_min.dirty ||
+      salary_max.touched ||
+      salary_max.dirty;
+    return this.form.hasError('payRange') && isTouched;
   }
 
   hasFieldError(field: keyof typeof this.form.controls): boolean {
@@ -210,6 +296,7 @@ export class PostingForm implements OnInit {
 
   private loadPosting(id: number): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.postings
       .get(id)
       .pipe(
@@ -225,6 +312,10 @@ export class PostingForm implements OnInit {
             location: posting.location,
             description: posting.description,
             requirements: posting.requirements,
+            salary_min: posting.salary_min,
+            salary_max: posting.salary_max,
+            employment_type: posting.employment_type,
+            work_setup: posting.work_setup,
             status: posting.status,
           });
         },
@@ -237,15 +328,13 @@ export class PostingForm implements OnInit {
 
   /** Moves the cursor to the first field with an error. */
   private focusFirstInvalid(): void {
+    // A reversed pay range is an error on the form, not one field.
     const index = this.fields().findIndex(
-      (field: FormControlName) => field.invalid,
+      (field: FormControlName) =>
+        field.invalid ||
+        (field.name === 'salary_max' && this.form.hasError('payRange')),
     );
-    if (index === -1) return;
-    if (this.fields()[index].name === 'requirements') {
-      this.requirementsInput()?.focus();
-    } else {
-      this.fieldElements()[index].nativeElement.focus();
-    }
+    if (index !== -1) this.fieldElements()[index].nativeElement.focus();
   }
 
   /** When editing, send only the fields that changed. */
@@ -256,7 +345,11 @@ export class PostingForm implements OnInit {
       department: raw.department.trim(),
       location: raw.location.trim(),
       description: raw.description.trim(),
-      requirements: raw.requirements,
+      requirements: requirementLines(raw.requirements).join('\n'),
+      salary_min: payValue(raw.salary_min),
+      salary_max: payValue(raw.salary_max),
+      employment_type: raw.employment_type || null,
+      work_setup: raw.work_setup || null,
       status: raw.status,
     };
     const before = this.original();

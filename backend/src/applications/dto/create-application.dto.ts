@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  Equals,
   IsEmail,
   IsInt,
   IsOptional,
@@ -34,6 +35,15 @@ export class CreateApplicationDto {
   @Min(1, { message: 'Choose a job posting.' })
   job_posting_id: number;
 
+  @ApiProperty({
+    example: true,
+    description: 'Ticked "I agree to the privacy notice". Must be true.',
+  })
+  @Equals(true, {
+    message: 'Agree to the privacy notice to continue.',
+  })
+  accepted_privacy: boolean;
+
   @ApiProperty({ example: 'Juan Dela Cruz' })
   @Transform(trim)
   @IsString()
@@ -41,13 +51,15 @@ export class CreateApplicationDto {
   @MaxLength(150, { message: 'Full name must be 150 characters or fewer.' })
   full_name: string;
 
-  @ApiProperty({ example: 'juan@example.com' })
+  /** Ignored: the signed-in applicant's account email is used instead. */
+  @ApiPropertyOptional({ example: 'juan@example.com' })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
+  @IsOptional()
   @IsEmail({}, { message: 'Enter a valid email address.' })
   @MaxLength(255, { message: 'Email must be 255 characters or fewer.' })
-  email: string;
+  email?: string;
 
   @ApiPropertyOptional({ example: '+63 917 123 4567' })
   @Transform(trimOptional)

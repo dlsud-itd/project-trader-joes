@@ -8,6 +8,22 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+
+  /* Stage, Sort by, and More filters: kept together on the right. */
+  &__end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+
+  /* Same height as the page's fit chips (32px). */
+  &--compact .select,
+  &--compact .more__button {
+    height: 32px;
+  }
 }
 
 .search {
@@ -73,48 +89,134 @@
   }
 }
 
-.clear {
-  height: 40px;
-}
-
-/* "My postings": a pill that fills in when on. */
-.toggle {
+/* "More filters": a pill that opens a small panel underneath. */
+.more {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 14px 0 36px;
-  border: 1px solid var(--tf-line);
-  border-radius: 999px;
-  background: var(--tf-surface);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tf-ink-soft);
-  cursor: pointer;
-  user-select: none;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
 
-  input {
-    position: absolute;
-    left: 14px;
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    accent-color: var(--tf-accent);
+  &__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--tf-line);
+    border-radius: 999px;
+    background: var(--tf-surface);
+    color: var(--tf-ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
     cursor: pointer;
+    user-select: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      border-color: var(--tf-ink-soft);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--tf-focus);
+      outline: none;
+    }
   }
 
-  &:has(input:checked) {
+  &[open] &__button {
     border-color: var(--tf-accent);
-    background: var(--tf-accent-soft);
     color: var(--tf-accent-strong);
   }
 
-  &:focus-within {
-    box-shadow: var(--tf-focus);
+  &__count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--tf-accent);
+    color: #fff;
+    font-size: 11.5px;
+  }
+
+  &__panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    gap: 12px;
+    width: max-content;
+    max-width: min(440px, calc(100vw - 48px));
+    padding: 16px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius);
+    background: var(--tf-surface);
+    box-shadow: var(--tf-shadow);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+
+  span {
+    color: var(--tf-muted);
+    font-weight: 600;
+  }
+
+  select {
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--tf-line);
+    border-radius: var(--tf-radius-sm);
+    background: var(--tf-surface);
+    font-size: 13.5px;
+    cursor: pointer;
+
+    &:focus {
+      border-color: var(--tf-accent);
+      box-shadow: var(--tf-focus);
+      outline: none;
+    }
+  }
+}
+
+/* A set filter from the panel; clicking it removes the filter. */
+.active-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--tf-accent);
+  border-radius: 999px;
+  background: var(--tf-accent-soft);
+  color: var(--tf-accent-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--tf-accent-soft-hover);
+  }
+}
+
+.clear {
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--tf-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
   }
 }
 
@@ -122,5 +224,26 @@
   .select {
     flex: 1 1 100%;
     justify-content: space-between;
+  }
+
+  /* The button stays on the right; the panel opens below it, full width
+     and in the page flow, so it never runs off the screen. */
+  .more {
+    flex: 1 1 100%;
+  }
+
+  .more__button {
+    display: flex;
+    width: fit-content;
+    margin-left: auto;
+  }
+
+  .more__panel {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    width: auto;
+    max-width: none;
+    margin-top: 8px;
+    box-shadow: none;
   }
 }

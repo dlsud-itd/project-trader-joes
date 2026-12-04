@@ -7,7 +7,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
+import type { AuthUser } from '../common/types/auth-user.js';
 import { DB, type Database } from '../database/database.module.js';
+import { confirmedEmail } from '../applications/confirmed-email.js';
+import { canSeePosting } from '../job-assignments/posting-access.js';
 import { applications, resumes } from '../database/schema.js';
 import {
   cleanFileName,
@@ -16,6 +19,7 @@ import {
   RESUME_MIME_TYPE,
   type UploadedResumeFile,
 } from './resume-file.js';
+import { ResumeEvents } from './resume-events.js';
 import { ResumeStorage } from './resume-storage.js';
 import { ResumeTextService } from './resume-text.service.js';
 
@@ -38,14 +42,20 @@ export class ResumesService {
     @Inject(DB) private readonly db: Database,
     private readonly resumeText: ResumeTextService,
     private readonly storage: ResumeStorage,
+    private readonly events: ResumeEvents,
   ) {}
 
   /**
    * Checks the file, stores it, then reads its text for AI screening.
-   * Each application has one resume. The PDF goes to Appwrite when it is
+   * Each application has one resume, added by the applicant who sent it
+   * (matched on their account email). The PDF goes to Appwrite when it is
    * set up, otherwise into the database.
    */
-  async upload(applicationId: number, file: UploadedResumeFile | undefined) {
+  async upload(
+    applicationId: number,
+    file: UploadedResumeFile | undefined,
+    owner: AuthUser,
+  ) {
     if (!file || file.size === 0) {
       throw new BadRequestException('Invalid or missing resume document.');
     }
@@ -59,9 +69,20 @@ export class ResumesService {
     const application = await this.db.query.applications.findFirst({
       where: eq(applications.id, applicationId),
       columns: { id: true },
-      with: { resume: { columns: { id: true } } },
+      with: {
+        resume: { columns: { id: true } },
+        profile: { columns: { email: true } },
+      },
     });
-    if (!application) throw new NotFoundException('Application not found.');
+    // Someone else's application looks the same as a missing one, and so
+    // does every application until the owner confirms their email.
+    const ownerEmail = await confirmedEmail(this.db, owner);
+    const isOwner =
+      !!ownerEmail &&
+      application?.profile?.email.toLowerCase() === ownerEmail.toLowerCase();
+    if (!application || !isOwner) {
+      throw new NotFoundException('Application not found.');
+    }
     if (application.resume) {
       throw new ConflictException(
         'A resume was already uploaded for this application.',
@@ -107,6 +128,8 @@ export class ResumesService {
       .catch((err: unknown) =>
         this.logger.error(`Resume ${saved.id}: text not saved`, err),
       );
+    // Starts AI screening in the background; the upload doesn't wait.
+    this.events.uploaded(applicationId);
     return saved;
   }
 
@@ -119,18 +142,25 @@ export class ResumesService {
       );
   }
 
-  /** The file bytes and what to call them, for staff downloads. */
-  async getFile(id: number) {
+  /**
+   * The file bytes and what to call them, for staff downloads. Recruiters get
+   * 404 for resumes outside the postings they are assigned to.
+   */
+  async getFile(id: number, user: AuthUser) {
     const [row] = await this.db
       .select({
         file_name: resumes.file_name,
         mime_type: resumes.mime_type,
         storage_file_id: resumes.storage_file_id,
         data: resumes.data,
+        job_posting_id: applications.job_posting_id,
       })
       .from(resumes)
+      .innerJoin(applications, eq(applications.id, resumes.application_id))
       .where(eq(resumes.id, id));
-    if (!row) throw new NotFoundException('Resume not found.');
+    if (!row || !(await canSeePosting(this.db, user, row.job_posting_id))) {
+      throw new NotFoundException('Resume not found.');
+    }
     const data = await this.storage.read(row);
     return { file_name: row.file_name, mime_type: row.mime_type, data };
   }

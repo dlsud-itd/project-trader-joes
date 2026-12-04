@@ -12,6 +12,53 @@ export const STATUS_LABELS: Record<JobPostingStatus, string> = {
   [JobPostingStatus.CLOSED]: 'Closed',
 };
 
+/** How the job is held. Values match the API. */
+export enum EmploymentType {
+  FULL_TIME = 'Full-time',
+  PART_TIME = 'Part-time',
+  CONTRACT = 'Contract',
+  INTERNSHIP = 'Internship',
+}
+
+/** Where the work happens. Values match the API. */
+export enum WorkSetup {
+  ON_SITE = 'On-site',
+  HYBRID = 'Hybrid',
+  REMOTE = 'Remote',
+}
+
+export const EMPLOYMENT_TYPES = Object.values(EmploymentType);
+export const WORK_SETUPS = Object.values(WorkSetup);
+
+/** Highest monthly pay the API accepts, in pesos. */
+export const SALARY_LIMIT = 10_000_000;
+
+const peso = new Intl.NumberFormat('en-PH', {
+  style: 'currency',
+  currency: 'PHP',
+  maximumFractionDigits: 0,
+});
+
+/**
+ * Monthly pay for people to read: "₱25,000 – ₱35,000 a month",
+ * "From ₱25,000 a month", "Up to ₱35,000 a month", or null when not given.
+ */
+export function formatPay(
+  min: number | null | undefined,
+  max: number | null | undefined,
+): string | null {
+  const hasMin = min !== null && min !== undefined;
+  const hasMax = max !== null && max !== undefined;
+  if (hasMin && hasMax) {
+    return min === max
+      ? `${peso.format(min)} a month`
+      : `${peso.format(min)} – ${peso.format(max)} a month`;
+  }
+  if (hasMin) return `From ${peso.format(min)} a month`;
+  if (hasMax) return `Up to ${peso.format(max)} a month`;
+  return null;
+}
+
 /** Limits enforced by the API (backend CreateJobPostingDto). */
 export enum PostingLimit {
   TITLE_MIN = 3,
@@ -39,11 +86,18 @@ export type JobPosting = {
   description: string;
   /** One requirement per line. Use splitRequirements() to get a list. */
   requirements: string;
+  /** Monthly pay in pesos; either end may be missing. */
+  salary_min: number | null;
+  salary_max: number | null;
+  employment_type: EmploymentType | null;
+  work_setup: WorkSetup | null;
   status: JobPostingStatus;
   created_by: number;
   created_at: string;
   updated_at: string;
   author?: PostingAuthor | null;
+  /** Staff list only. Postings with applicants can be closed, not deleted. */
+  applicant_count?: number;
 };
 
 export type JobPostingInput = {
@@ -52,6 +106,10 @@ export type JobPostingInput = {
   location: string;
   description: string;
   requirements: string;
+  salary_min?: number | null;
+  salary_max?: number | null;
+  employment_type?: EmploymentType | null;
+  work_setup?: WorkSetup | null;
   status?: JobPostingStatus;
 };
 

@@ -1,6 +1,48 @@
-<a class="back" routerLink="/applications"
-  ><span aria-hidden="true">←</span> All applications</a
->
+<!-- Only the slim top row stays pinned, so the resume gets the height. -->
+<div class="tf-sticky stuck" #stuck>
+  <nav class="top" aria-label="Applicants">
+    <a class="back" routerLink="/applications"
+      ><span aria-hidden="true">←</span> All applications</a
+    >
+    @if (position() !== -1 && order().length > 1) {
+      <span class="stepper">
+        @if (previousId(); as prev) {
+          <a
+            class="stepper__btn"
+            [routerLink]="['/applications', prev]"
+            [state]="{ order: order() }"
+            aria-label="Previous applicant"
+            >‹</a
+          >
+        } @else {
+          <button
+            class="stepper__btn"
+            type="button"
+            disabled
+            aria-label="Previous applicant"
+          >
+            ‹
+          </button>
+        }
+        <span class="stepper__count"
+          >{{ position() + 1 }} of {{ order().length }}</span
+        >
+        @if (nextId(); as next) {
+          <a
+            class="stepper__btn stepper__next"
+            [routerLink]="['/applications', next]"
+            [state]="{ order: order() }"
+            >Next <span aria-hidden="true">›</span></a
+          >
+        } @else {
+          <button class="stepper__btn stepper__next" type="button" disabled>
+            Next <span aria-hidden="true">›</span>
+          </button>
+        }
+      </span>
+    }
+  </nav>
+</div>
 
 @if (isLoading()) {
   <p class="loading-page" role="status">Loading applicant…</p>
@@ -16,80 +58,154 @@
     </button>
   </div>
 } @else if (application(); as a) {
-  <header class="hero">
-    <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-    <div class="hero__text">
-      <h1>{{ a.full_name }}</h1>
-      <p>
-        Applied for <strong>{{ a.posting_title }}</strong> on
-        {{ a.submitted_at | date: 'MMM d, y' }}
-      </p>
+  <section class="card head" aria-labelledby="applicant-name">
+    <div class="head__top">
+      <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="head__who">
+        <div class="head__name">
+          <h1 id="applicant-name">{{ a.full_name }}</h1>
+          <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
+            a.kanban_stage
+          }}</span>
+          @if (a.rating.average !== null) {
+            <app-rating-average [rating]="a.rating" />
+          }
+        </div>
+        <p>
+          Applied for
+          <a
+            routerLink="/applications"
+            [queryParams]="{ posting: a.job_posting_id }"
+            >{{ a.posting_title }}</a
+          >
+          · {{ a.submitted_at | date: 'MMM d, y' }}
+        </p>
+      </div>
+      <div class="head__actions">
+        <a class="tf-btn tf-btn--ghost tf-btn--sm" [href]="'mailto:' + a.email">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="9" rx="1.5" />
+            <path d="M2.5 4.5L8 8.5l5.5-4" />
+          </svg>
+          Email
+        </a>
+        @if (canMove() && nextAction(); as step) {
+          <button
+            class="tf-btn tf-btn--primary tf-btn--sm"
+            type="button"
+            [disabled]="isMoving()"
+            (click)="askMove(step.stage)"
+          >
+            {{ step.label }} <span aria-hidden="true">→</span>
+          </button>
+        }
+      </div>
     </div>
-    <div class="hero__side">
-      <app-rating-average [rating]="a.rating" />
-      <span class="tf-stage" [class]="'tf-stage--' + a.kanban_stage">{{
-        a.kanban_stage
-      }}</span>
-      <a class="tf-btn tf-btn--ghost tf-btn--sm" [href]="'mailto:' + a.email"
-        >Email applicant</a
-      >
-    </div>
-  </header>
+
+    <app-stage-track
+      [stage]="a.kanban_stage"
+      [offerAcceptedAt]="
+        a.offer_response === 'accepted' ? a.offer_responded_at : null
+      "
+      [canMove]="canMove()"
+      [canOffer]="canOffer()"
+      [busy]="isMoving()"
+      (pick)="askMove($event)"
+    />
+  </section>
 
   <div class="layout">
+    <app-resume-viewer
+      class="viewer"
+      [resume]="a.resume"
+      [applicantName]="a.full_name"
+    />
+
     <div class="side">
-      <section class="card" aria-labelledby="contact-title">
-        <h2 id="contact-title">Contact</h2>
-        <dl class="contact">
-          <div>
-            <dt>Email</dt>
-            <dd>
-              <a [href]="'mailto:' + a.email">{{ a.email }}</a>
-            </dd>
-          </div>
-          <div>
-            <dt>Phone</dt>
-            <dd>
-              @if (a.phone) {
-                <a [href]="'tel:' + a.phone">{{ a.phone }}</a>
-              } @else {
-                <span class="none">Not given</span>
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>Portfolio</dt>
-            <dd>
-              @if (a.portfolio_url) {
-                <a [href]="a.portfolio_url" target="_blank" rel="noopener">{{
-                  displayUrl(a.portfolio_url)
-                }}</a>
-              } @else {
-                <span class="none">Not given</span>
-              }
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section class="card" aria-labelledby="note-title">
-        <h2 id="note-title">Cover note</h2>
-        @if (a.cover_note) {
-          <p class="note">{{ a.cover_note }}</p>
-        } @else {
-          <p class="none">The applicant didn’t add a note.</p>
-        }
-      </section>
-
       @if (actionError(); as message) {
         <p class="tf-alert tf-alert--error" role="alert">{{ message }}</p>
       }
+      <app-recommendation-card
+        [applicationId]="a.id"
+        [applicantName]="a.full_name"
+        [postingTitle]="a.posting_title"
+        [stage]="a.kanban_stage"
+        (stageChanged)="onRecommendationMoved($event)"
+      />
+      <app-interview-list
+        [applicationId]="a.id"
+        [applicantName]="a.full_name"
+        [stage]="a.kanban_stage"
+        [canEdit]="canMove()"
+        (scheduled)="onInterviewScheduled($event)"
+        (skipped)="changeStage(KanbanStage.INTERVIEW)"
+      />
       <app-fit-score-card
         [screening]="a.screening"
+        [outdated]="!!a.screening_outdated"
         [busy]="isScoring()"
         (run)="score()"
         (retry)="score()"
       />
+      <app-activity-log [applicationId]="a.id" [version]="activityVersion()" />
+
+      <section class="card" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact</h2>
+        <ul class="contact">
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="2" y="3.5" width="12" height="9" rx="1.5" />
+              <path d="M2.5 4.5L8 8.5l5.5-4" />
+            </svg>
+            <a [href]="'mailto:' + a.email">{{ a.email }}</a>
+            <button
+              class="tf-icon-btn copy"
+              type="button"
+              title="Copy email"
+              aria-label="Copy email"
+              (click)="copyEmail(a.email)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+                <path d="M3.5 10.5h-1v-8h8v1" />
+              </svg>
+            </button>
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M4.5 2.5h2l1 3-1.5 1a8 8 0 0 0 3.5 3.5l1-1.5 3 1v2a1.5 1.5 0 0 1-1.5 1.5A10.5 10.5 0 0 1 3 4a1.5 1.5 0 0 1 1.5-1.5z"
+              />
+            </svg>
+            @if (a.phone) {
+              <a [href]="'tel:' + a.phone">{{ a.phone }}</a>
+            } @else {
+              <span class="none">No phone number</span>
+            }
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M6.5 9.5l3-3M7 4.5l1-1a2.8 2.8 0 0 1 4 4l-1 1M9 11.5l-1 1a2.8 2.8 0 0 1-4-4l1-1"
+              />
+            </svg>
+            @if (a.portfolio_url) {
+              <a [href]="a.portfolio_url" target="_blank" rel="noopener">{{
+                displayUrl(a.portfolio_url)
+              }}</a>
+            } @else {
+              <span class="none">No portfolio link</span>
+            }
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" aria-labelledby="note-title">
+        <h2 id="note-title">Cover note</h2>
+        <p class="note" [class.none]="!a.cover_note">
+          {{ a.cover_note || 'No cover note was added.' }}
+        </p>
+      </section>
 
       <app-notes-and-rating
         [applicationId]="a.id"
@@ -97,19 +213,77 @@
         (noteCountChange)="updateNoteCount($event)"
       />
     </div>
-
-    <app-resume-viewer
-      class="viewer"
-      [resume]="a.resume"
-      [applicantName]="a.full_name"
-    />
   </div>
 } @else {
   <section class="missing">
     <h1>Applicant not found</h1>
-    <p>This application may have been removed, or the link is wrong.</p>
     <a class="tf-btn tf-btn--primary" routerLink="/applications"
       >Back to applications</a
     >
   </section>
 }
+
+<!-- Moves that email the applicant ask first. -->
+<dialog
+  #moveDialog
+  class="tf-dialog confirm"
+  aria-labelledby="move-title"
+  (cancel)="cancelMove()"
+>
+  @if (pendingConfirm(); as c) {
+    <h2 id="move-title">{{ c.title }}</h2>
+    @if (c.warning) {
+      <div class="tf-alert tf-alert--error confirm__warning" role="alert">
+        {{ c.warning }}
+      </div>
+    }
+    <p>{{ c.body }}</p>
+    @if (pendingMove() === KanbanStage.REJECTED) {
+      <app-reject-reason [(reason)]="rejectReason" />
+    }
+    <div class="confirm__actions">
+      <button class="tf-btn tf-btn--ghost" type="button" (click)="cancelMove()">
+        Cancel
+      </button>
+      <button
+        type="button"
+        [class]="
+          'tf-btn ' + (c.isDanger ? 'tf-btn--danger' : 'tf-btn--primary')
+        "
+        [disabled]="pendingMove() === KanbanStage.REJECTED && !rejectReason()"
+        (click)="confirmMove()"
+      >
+        {{ c.confirmLabel }}
+      </button>
+    </div>
+  }
+</dialog>
+
+<div class="tf-toasts">
+  @if (stageError(); as message) {
+    <div class="tf-alert tf-alert--error tf-toast" role="alert">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="stageError.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (flash(); as message) {
+    <div class="tf-alert tf-alert--success tf-toast" role="status">
+      <span>{{ message }}</span>
+      <button
+        class="tf-toast__close"
+        type="button"
+        aria-label="Dismiss"
+        (click)="flash.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</div>

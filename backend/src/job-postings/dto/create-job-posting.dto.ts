@@ -2,18 +2,31 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   MaxLength,
   MinLength,
   Validate,
   ValidatorConstraint,
+  type ValidationArguments,
   type ValidatorConstraintInterface,
 } from 'class-validator';
 import {
+  employmentTypeEnum,
+  type EmploymentType,
   jobPostingStatusEnum,
   type JobPostingStatus,
+  workSetupEnum,
+  type WorkSetup,
 } from '../../database/schema.js';
+
+/** Monthly pay limits, in pesos. */
+export const SALARY_MAX = 10_000_000;
+export const SALARY_RANGE_MESSAGE =
+  'The highest pay must be the same as or more than the lowest.';
 
 export const MAX_REQUIREMENTS = 25;
 export const MAX_REQUIREMENT_LENGTH = 200;
@@ -45,6 +58,20 @@ export function normalizeRequirements(value: unknown): unknown {
     }
   }
   return clean.join('\n');
+}
+
+/** salary_max can't be below salary_min when both are sent. */
+@ValidatorConstraint({ name: 'salaryRange' })
+class SalaryRange implements ValidatorConstraintInterface {
+  validate(max: unknown, args?: ValidationArguments): boolean {
+    const min = (args?.object as { salary_min?: unknown } | undefined)
+      ?.salary_min;
+    return typeof max !== 'number' || typeof min !== 'number' || max >= min;
+  }
+
+  defaultMessage(): string {
+    return SALARY_RANGE_MESSAGE;
+  }
 }
 
 @ValidatorConstraint({ name: 'requirementsList' })
@@ -103,6 +130,43 @@ export class CreateJobPostingDto {
   @Transform(({ value }) => normalizeRequirements(value))
   @Validate(RequirementsList)
   requirements: string;
+
+  @ApiPropertyOptional({
+    description: 'Lowest monthly pay in pesos. Send null to clear it.',
+    example: 25000,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsInt({ message: 'Pay must be a whole number of pesos.' })
+  @Min(0, { message: 'Pay can’t be negative.' })
+  @Max(SALARY_MAX, { message: 'Pay looks too high. Enter a monthly amount.' })
+  salary_min?: number | null;
+
+  @ApiPropertyOptional({
+    description: 'Highest monthly pay in pesos. Send null to clear it.',
+    example: 35000,
+    nullable: true,
+  })
+  @IsOptional()
+  @IsInt({ message: 'Pay must be a whole number of pesos.' })
+  @Min(0, { message: 'Pay can’t be negative.' })
+  @Max(SALARY_MAX, { message: 'Pay looks too high. Enter a monthly amount.' })
+  @Validate(SalaryRange)
+  salary_max?: number | null;
+
+  @ApiPropertyOptional({ enum: employmentTypeEnum.enumValues, nullable: true })
+  @IsOptional()
+  @IsIn(employmentTypeEnum.enumValues, {
+    message: `Job type must be one of: ${employmentTypeEnum.enumValues.join(', ')}.`,
+  })
+  employment_type?: EmploymentType | null;
+
+  @ApiPropertyOptional({ enum: workSetupEnum.enumValues, nullable: true })
+  @IsOptional()
+  @IsIn(workSetupEnum.enumValues, {
+    message: `Work setup must be one of: ${workSetupEnum.enumValues.join(', ')}.`,
+  })
+  work_setup?: WorkSetup | null;
 
   @ApiPropertyOptional({
     enum: jobPostingStatusEnum.enumValues,

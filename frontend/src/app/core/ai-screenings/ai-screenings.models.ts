@@ -34,6 +34,11 @@ export type AiScreening = {
   status: ScreeningStatus;
   /** Why the last screening failed; null once it passes. */
   failure_reason: string | null;
+  /**
+   * Why staff should double-check a completed score, e.g. a very short
+   * resume or matches the AI couldn't back up; null when it looks solid.
+   */
+  low_confidence_reason: string | null;
   retry_count: number;
   screened_at: string;
 };

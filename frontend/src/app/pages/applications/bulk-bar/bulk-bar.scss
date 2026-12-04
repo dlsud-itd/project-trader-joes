@@ -1,0 +1,48 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--tf-radius);
+  background: var(--tf-ink);
+  color: #fff;
+
+  &__count {
+    font-size: 14px;
+  }
+
+  &__stage {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+
+    /* Dark text: the bar's white would make the options unreadable. */
+    select {
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid var(--tf-line);
+      border-radius: var(--tf-radius-sm);
+      background: var(--tf-surface);
+      color: var(--tf-ink);
+    }
+  }
+
+  &__note {
+    color: rgb(255 255 255 / 70%);
+    font-size: 12.5px;
+  }
+
+  .tf-btn--ghost {
+    background: transparent;
+    color: #fff;
+    border-color: rgb(255 255 255 / 30%);
+  }
+}
+
+.note {
+  color: var(--tf-muted);
+  font-size: 13px;
+}

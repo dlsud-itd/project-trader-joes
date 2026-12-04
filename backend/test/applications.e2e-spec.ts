@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import 'dotenv/config';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter.js';
@@ -14,6 +14,7 @@ import {
   resumes,
   users,
 } from '../src/database/schema.js';
+import { applicantAuth, removeApplicantAccounts } from './applicant-session.js';
 
 /**
  * Runs against the database in backend/.env (seeded sample accounts required).
@@ -95,13 +96,32 @@ describe('Applications (e2e)', () => {
     await db
       .delete(users)
       .where(inArray(users.email, [applicantEmail, mineEmail]));
+    await removeApplicantAccounts(app);
     await app.close();
   });
 
-  it('lets anyone apply to an open posting without signing in', async () => {
+  it('needs a signed-in applicant to apply (401 visitor, 403 staff)', async () => {
+    const body = {
+      job_posting_id: openPostingId,
+      accepted_privacy: true,
+      ...applicant,
+    };
+    await api().post('/api/applications').send(body).expect(401);
+    await api().post('/api/applications').set(manager).send(body).expect(403);
+  });
+
+  it("applies with the signed-in applicant's own email", async () => {
+    const juan = await applicantAuth(app, applicant.email);
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: openPostingId, ...applicant })
+      .set(juan)
+      // A different email in the form is ignored.
+      .send({
+        job_posting_id: openPostingId,
+        accepted_privacy: true,
+        ...applicant,
+        email: 'someone.else@example.com',
+      })
       .expect(201);
 
     expect(body.message).toBe('Application submitted successfully.');
@@ -109,7 +129,7 @@ describe('Applications (e2e)', () => {
       job_posting_id: openPostingId,
       kanban_stage: 'Applied',
     });
-    expect(body.upload_token).toMatch(/^[0-9a-f]{64}$/);
+    expect(body).not.toHaveProperty('upload_token');
 
     const profile = await db.query.applicantProfiles.findFirst({
       where: eq(applicantProfiles.application_id, body.application.id),
@@ -117,11 +137,32 @@ describe('Applications (e2e)', () => {
     expect(profile).toMatchObject(applicant);
   });
 
-  it('rejects a second application with the same email (409)', async () => {
+  it('shows nothing to an account until its email is confirmed', async () => {
+    const juan = await applicantAuth(app, applicant.email);
+    const confirm = (at: Date | null) =>
+      db
+        .update(users)
+        .set({ email_verified_at: at })
+        .where(eq(users.email, applicant.email));
+    await confirm(null);
+    try {
+      const { body } = await api()
+        .get('/api/applications/mine')
+        .set(juan)
+        .expect(200);
+      expect(body).toEqual([]);
+    } finally {
+      await confirm(new Date());
+    }
+  });
+
+  it('rejects a second application from the same account (409)', async () => {
     const { body } = await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, applicant.email))
       .send({
         job_posting_id: openPostingId,
+        accepted_privacy: true,
         ...applicant,
         email: 'E2E.Juan@Example.com',
       })
@@ -132,7 +173,12 @@ describe('Applications (e2e)', () => {
   it('rejects applications to a closed posting (400)', async () => {
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: closedPostingId, ...applicant })
+      .set(await applicantAuth(app, applicant.email))
+      .send({
+        job_posting_id: closedPostingId,
+        accepted_privacy: true,
+        ...applicant,
+      })
       .expect(400);
     expect(body.error).toMatch(/no longer accepting/);
   });
@@ -140,14 +186,25 @@ describe('Applications (e2e)', () => {
   it('returns 404 for a posting that does not exist', async () => {
     await api()
       .post('/api/applications')
-      .send({ job_posting_id: 999_999_999, ...applicant })
+      .set(await applicantAuth(app, applicant.email))
+      .send({
+        job_posting_id: 999_999_999,
+        accepted_privacy: true,
+        ...applicant,
+      })
       .expect(404);
   });
 
   it('lists every invalid field', async () => {
     const { body } = await api()
       .post('/api/applications')
-      .send({ job_posting_id: openPostingId, full_name: '', email: 'nope' })
+      .set(await applicantAuth(app, applicant.email))
+      .send({
+        job_posting_id: openPostingId,
+        accepted_privacy: true,
+        full_name: '',
+        email: 'nope',
+      })
       .expect(400);
     expect(body.error).toBe('Some fields are invalid.');
     expect(body.details).toEqual(
@@ -161,8 +218,10 @@ describe('Applications (e2e)', () => {
   it('does not let applicants choose their own pipeline stage', async () => {
     await api()
       .post('/api/applications')
+      .set(await applicantAuth(app, 'e2e.stage@example.com'))
       .send({
         job_posting_id: openPostingId,
+        accepted_privacy: true,
         ...applicant,
         email: 'e2e.stage@example.com',
         kanban_stage: 'Offer',
@@ -294,6 +353,7 @@ describe('Applications (e2e)', () => {
         password: 'Password123',
         first_name: 'E2E',
         last_name: 'Applicant',
+        accepted_privacy: true,
       })
       .expect(201);
     const asApplicant = await signIn(applicantEmail, 'Password123');
@@ -308,6 +368,22 @@ describe('Applications (e2e)', () => {
       .expect(403);
     await api().get('/api/ai-screenings/1').set(asApplicant).expect(403);
     await api().get('/api/applications').expect(401);
+  });
+
+  it('makes applicants confirm their email before applying (403)', async () => {
+    // applicantEmail was registered above and never confirmed.
+    const asApplicant = await signIn(applicantEmail, 'Password123');
+    const { body } = await api()
+      .post('/api/applications')
+      .set(asApplicant)
+      .send({
+        job_posting_id: openPostingId,
+        full_name: 'E2E Applicant',
+        email: applicantEmail,
+        accepted_privacy: true,
+      })
+      .expect(403);
+    expect(body.error).toContain('Confirm your email');
   });
 
   describe('PATCH /api/applications/:id/stage', () => {
@@ -337,6 +413,41 @@ describe('Applications (e2e)', () => {
       await moveTo(id, 'Offer').set(manager).expect(200);
       const { body } = await moveTo(id, 'Screening').set(manager).expect(200);
       expect(body.application.kanban_stage).toBe('Screening');
+    });
+
+    it('records a decline the applicant gave outside the app', async () => {
+      const id = await addApplication('e2e.stage.declined@example.com');
+      await moveTo(id, 'Offer').set(manager).expect(200);
+      const { body } = await moveTo(id, 'Declined').set(manager).expect(200);
+      expect(body.application.kanban_stage).toBe('Declined');
+
+      const saved = await db.query.applications.findFirst({
+        where: eq(applications.id, id),
+        columns: { offer_response: true, offer_responded_at: true },
+      });
+      expect(saved?.offer_response).toBe('declined');
+      expect(saved?.offer_responded_at).toBeInstanceOf(Date);
+
+      const { body: log } = await api()
+        .get(`/api/applications/${id}/activity`)
+        .set(manager)
+        .expect(200);
+      expect(log).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: 'offer_declined',
+            to_stage: 'Declined',
+            detail: expect.stringContaining('Recorded by the team'),
+          }),
+        ]),
+      );
+    });
+
+    it('marks only applicants at Offer as Declined (403)', async () => {
+      const id = await addApplication('e2e.stage.declined.early@example.com');
+      await moveTo(id, 'Interview').set(manager).expect(200);
+      const { body } = await moveTo(id, 'Declined').set(manager).expect(403);
+      expect(body.error).toContain('Only an applicant at Offer');
     });
 
     it('rejects a stage that does not exist (400)', async () => {
@@ -385,6 +496,7 @@ describe('Applications (e2e)', () => {
           password: 'Password123',
           first_name: 'E2E',
           last_name: 'Mine',
+          accepted_privacy: true,
         })
         .expect(201);
       asApplicant = await signIn(mineEmail, 'Password123');
@@ -414,9 +526,20 @@ describe('Applications (e2e)', () => {
 
       const item = (await mine()).find((a) => a.id === id);
       expect(Object.keys(item ?? {}).sort()).toEqual([
+        'can_respond',
         'id',
         'job_posting_id',
+        'next_interview',
+        'offer_responded_at',
+        'posting_department',
+        'posting_description',
+        'posting_employment_type',
+        'posting_location',
+        'posting_requirements',
+        'posting_salary_max',
+        'posting_salary_min',
         'posting_title',
+        'posting_work_setup',
         'status',
         'submitted_at',
       ]);
@@ -448,6 +571,177 @@ describe('Applications (e2e)', () => {
       await api().get('/api/applications/mine').set(manager).expect(403);
       await api().get('/api/applications/mine').set(recruiter).expect(403);
       await api().get('/api/applications/mine').expect(401);
+    });
+
+    describe('answering an offer', () => {
+      const answer = (id: number | string, response: 'accept' | 'decline') =>
+        api().post(`/api/applications/${id}/offer/${response}`);
+      /**
+       * A fresh open offer. Earlier offers of this applicant go back to
+       * Interview, so the one-accepted-offer rule starts clean each time.
+       */
+      const atOffer = async () => {
+        const mine = db
+          .select({ id: applicantProfiles.application_id })
+          .from(applicantProfiles)
+          .where(eq(applicantProfiles.email, mineEmail));
+        await db
+          .update(applications)
+          .set({
+            kanban_stage: 'Interview',
+            offer_response: null,
+            offer_responded_at: null,
+          })
+          .where(
+            and(
+              inArray(applications.id, mine),
+              eq(applications.kanban_stage, 'Offer'),
+            ),
+          );
+        const id = await addApplication(mineEmail);
+        await db
+          .update(applications)
+          .set({ kanban_stage: 'Offer' })
+          .where(eq(applications.id, id));
+        return id;
+      };
+
+      it('shows an open offer as one they can answer', async () => {
+        const id = await atOffer();
+        const item = (await mine()).find((a) => a.id === id);
+        expect(item).toMatchObject({ status: 'Offer', can_respond: true });
+      });
+
+      it('accepts once, and keeps the application at Offer', async () => {
+        const id = await atOffer();
+        const { body } = await answer(id, 'accept')
+          .set(asApplicant)
+          .expect(200);
+        expect(body.application).toMatchObject({
+          id,
+          status: 'Offer accepted',
+          can_respond: false,
+        });
+        expect(body.application.offer_responded_at).toEqual(expect.any(String));
+
+        const again = await answer(id, 'accept').set(asApplicant).expect(409);
+        expect(again.body.error).toBe('You already accepted this offer.');
+        await answer(id, 'decline').set(asApplicant).expect(409);
+
+        const { body: staffView } = await api()
+          .get(`/api/applications/${id}`)
+          .set(manager)
+          .expect(200);
+        expect(staffView).toMatchObject({
+          kanban_stage: 'Offer',
+          offer_response: 'accepted',
+        });
+      });
+
+      it('declines, moving the application to Declined', async () => {
+        const id = await atOffer();
+        const { body } = await answer(id, 'decline')
+          .set(asApplicant)
+          .expect(200);
+        expect(body.application).toMatchObject({
+          status: 'Offer declined',
+          can_respond: false,
+        });
+        const again = await answer(id, 'accept').set(asApplicant).expect(409);
+        expect(again.body.error).toBe('You already declined this offer.');
+
+        // Reopened by a manager, the offer can be answered again.
+        await api()
+          .patch(`/api/applications/${id}/stage`)
+          .send({ kanban_stage: 'Offer' })
+          .set(manager)
+          .expect(200);
+        const item = (await mine()).find((a) => a.id === id);
+        expect(item).toMatchObject({ status: 'Offer', can_respond: true });
+      });
+
+      it('takes one offer at a time, declining the other open ones', async () => {
+        const first = await atOffer();
+        const second = await addApplication(mineEmail);
+        await db
+          .update(applications)
+          .set({ kanban_stage: 'Offer' })
+          .where(eq(applications.id, second));
+
+        await answer(first, 'accept').set(asApplicant).expect(200);
+        const item = (await mine()).find((a) => a.id === second);
+        expect(item).toMatchObject({
+          status: 'Offer declined',
+          can_respond: false,
+        });
+
+        // A new offer while one is accepted can't be accepted too.
+        const third = await addApplication(mineEmail);
+        await db
+          .update(applications)
+          .set({ kanban_stage: 'Offer' })
+          .where(eq(applications.id, third));
+        const { body } = await answer(third, 'accept')
+          .set(asApplicant)
+          .expect(409);
+        expect(body.error).toContain('You already accepted the offer for');
+        // Declining it is still fine.
+        await answer(third, 'decline').set(asApplicant).expect(200);
+      });
+
+      it('refuses when there is no open offer (409)', async () => {
+        const id = await addApplication(mineEmail);
+        const { body } = await answer(id, 'accept')
+          .set(asApplicant)
+          .expect(409);
+        expect(body.error).toBe('There is no open offer on this application.');
+      });
+
+      it("hides other people's applications (404)", async () => {
+        const otherId = await addApplication('e2e.offer.other@example.com');
+        await db
+          .update(applications)
+          .set({ kanban_stage: 'Offer' })
+          .where(eq(applications.id, otherId));
+        await answer(otherId, 'accept').set(asApplicant).expect(404);
+        await answer(999_999_999, 'decline').set(asApplicant).expect(404);
+        await answer('abc', 'decline').set(asApplicant).expect(404);
+      });
+
+      it('is for applicants only', async () => {
+        const id = await atOffer();
+        await answer(id, 'accept').set(manager).expect(403);
+        await answer(id, 'accept').expect(401);
+      });
+
+      describe('messaging the hiring team', () => {
+        const contact = (id: number, message: unknown) =>
+          api().post(`/api/applications/${id}/contact`).send({ message });
+
+        it('waits until the applicant has answered the offer (409)', async () => {
+          const id = await atOffer();
+          const { body } = await contact(id, 'Can I start a week later?')
+            .set(asApplicant)
+            .expect(409);
+          expect(body.error).toContain('once you have answered an offer');
+        });
+
+        it('checks the message length (400)', async () => {
+          const id = await atOffer();
+          await answer(id, 'accept').set(asApplicant).expect(200);
+          await contact(id, '  hi  ').set(asApplicant).expect(400);
+          await contact(id, 'x'.repeat(2001)).set(asApplicant).expect(400);
+        });
+
+        it("hides other people's applications and keeps staff out", async () => {
+          const otherId = await addApplication('e2e.contact.other@example.com');
+          await contact(otherId, 'Hello there, team!')
+            .set(asApplicant)
+            .expect(404);
+          await contact(otherId, 'Hello there, team!').set(manager).expect(403);
+          await contact(otherId, 'Hello there, team!').expect(401);
+        });
+      });
     });
   });
 });

@@ -1,0 +1,139 @@
+:host {
+  display: block;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  padding: 20px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  color: var(--tf-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--tf-line-strong);
+    box-shadow: var(--tf-shadow);
+
+    .go {
+      background: var(--tf-accent);
+      color: #fff;
+    }
+  }
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--tf-radius-sm);
+  background: var(--tf-accent-soft);
+  color: var(--tf-accent-strong);
+  font-weight: 700;
+}
+
+.main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+
+  h3 {
+    font-size: 17px;
+  }
+}
+
+.new {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tf-success-soft);
+  color: var(--tf-success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--tf-muted);
+  font-size: 13px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  svg {
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+}
+
+.reqs {
+  display: grid;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tf-ink-soft);
+  font-size: 13.5px;
+
+  li {
+    display: flex;
+    gap: 8px;
+
+    &::before {
+      content: '✓';
+      color: var(--tf-success);
+      font-weight: 700;
+    }
+  }
+}
+
+.more {
+  color: var(--tf-accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.go {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius-sm);
+  color: var(--tf-accent);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+@media (max-width: 560px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .avatar {
+    display: none;
+  }
+}

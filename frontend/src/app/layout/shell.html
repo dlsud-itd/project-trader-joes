@@ -1,3 +1,7 @@
+<!-- First thing a keyboard reaches: jumps past the navigation. -->
+<button class="tf-skip" type="button" (click)="main.focus()">
+  Skip to content
+</button>
 <!-- Small screens: top bar with a menu button -->
 <header class="topbar">
   <button
@@ -84,17 +88,32 @@
         </svg>
         Team accounts
       </a>
+      <a routerLink="/activity" routerLinkActive="is-active">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.5" />
+          <path d="M10 6.5V10l2.5 1.5" />
+        </svg>
+        Activity log
+      </a>
     }
   </nav>
 
   <div class="side__bottom">
-    <div class="account">
+    <a
+      class="account"
+      [routerLink]="accountPath"
+      routerLinkActive="is-active"
+      title="Your account"
+    >
       <span class="account__avatar" aria-hidden="true">{{ initials() }}</span>
       <span class="account__text">
         <span class="account__name">{{ auth.fullName() }}</span>
         <span class="account__role">{{ roleLabel() }}</span>
       </span>
-    </div>
+      <svg class="account__go" viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M8 5l5 5-5 5" />
+      </svg>
+    </a>
     <button class="logout" type="button" (click)="auth.logout()">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d="M8 4H5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 5 16h3" />
@@ -105,6 +124,6 @@
   </div>
 </aside>
 
-<main class="content">
+<main class="content" #main tabindex="-1">
   <router-outlet />
 </main>

@@ -1,8 +1,8 @@
 .back {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 6px;
-  margin-bottom: 12px;
   color: var(--tf-muted);
   font-size: 14px;
   font-weight: 500;
@@ -14,10 +14,8 @@
 }
 
 .head {
-  margin-bottom: 24px;
-
   h1 {
-    font-size: 28px;
+    font-size: var(--tf-title);
   }
 
   p {
@@ -64,6 +62,31 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.pay {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--tf-line);
+  border-radius: var(--tf-radius);
+
+  legend {
+    padding: 0 6px;
+    font-weight: 700;
+  }
+
+  .optional {
+    margin-left: 4px;
+    color: var(--tf-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  > .tf-hint {
+    margin: -4px 0 0;
+  }
 }
 
 .split {
@@ -134,7 +157,8 @@
 
 .preview {
   position: sticky;
-  top: 88px;
+  /* Just under the sticky header bar. */
+  top: calc(var(--tf-sticky-top, 0px) + 170px);
   display: grid;
   gap: 10px;
 

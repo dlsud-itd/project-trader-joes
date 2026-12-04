@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.box {
+  padding: 18px 20px 8px;
+  border: 1px solid var(--tf-line);
+  border-left: 3px solid var(--tf-accent);
+  border-radius: var(--tf-radius);
+  background: var(--tf-surface);
+  box-shadow: var(--tf-shadow);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 17px;
+    }
+  }
+
+  &__count {
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--tf-accent-soft);
+    color: var(--tf-accent-strong);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+
+  & + & {
+    border-top: 1px solid var(--tf-line);
+  }
+
+  .avatar {
+    flex: none;
+    border-radius: 50%;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+
+    p {
+      margin: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__job,
+  &__by {
+    color: var(--tf-muted);
+    font-size: 13px;
+  }
+
+  &__note {
+    margin-top: 2px;
+    font-size: 13px;
+    font-style: italic;
+  }
+}
