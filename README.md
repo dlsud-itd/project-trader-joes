@@ -2,12 +2,15 @@
 
 AI-powered applicant screening and pipeline system by **Trader Joe's** for COMP019.
 
+**▶ Watch our TalentFlow Defense: https://youtu.be/pxZS2kPRhPg**
+
 Recruiters post jobs, applicants apply through an online form, an AI service scores each resume against the posting, and the hiring team moves candidates through a shared pipeline (Applied → Screening → Interview → Offer / Rejected).
 
 ## Live links
 
 | | URL |
 |---|---|
+| Defense video | https://youtu.be/pxZS2kPRhPg |
 | Web app | https://talentflow.appwrite.network |
 | API | https://talentflow-api-0j7m.onrender.com (status: [`/api/health`](https://talentflow-api-0j7m.onrender.com/api/health)) |
 | API docs | https://talentflow-api-0j7m.onrender.com/api/docs (only while `API_DOCS=true` is set on Render) |
